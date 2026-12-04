@@ -46,7 +46,10 @@ export function prochainObjectif(zones, compte, joueur) {
     if (!c || c.reveillees >= c.total) continue;
     const p = pointEntree(z);
     const dedans = joueur && joueur.x >= z.x0 && joueur.x <= z.x1 && joueur.z >= z.z0 && joueur.z <= z.z1;
-    const d = !joueur ? 0 : dedans ? -1 : Math.hypot(p.x - joueur.x, p.z - joueur.z);
+    // sans visiteur, toutes se valent ; la salle où l'on est passe avant toutes les autres
+    let d = 0;
+    if (dedans) d = -1;
+    else if (joueur) d = Math.hypot(p.x - joueur.x, p.z - joueur.z);
     if (d < dmin) {
       dmin = d;
       meilleur = { zone: z, restants: c.total - c.reveillees, ici: Boolean(dedans) };
@@ -150,7 +153,7 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
     // une salle pas encore vue a le bord en pointillés, comme le cartel d'un souvenir du futur
     c2d.setLineDash?.(vue ? [] : [2, 4]);
     c2d.lineWidth = z.id === zone ? 2 : 1;
-    c2d.strokeStyle = z.id === zone ? k.lampe : vue ? k.brume : k.brume;
+    c2d.strokeStyle = z.id === zone ? k.lampe : k.brume;
     c2d.globalAlpha = vue || z.id === zone ? 1 : 0.6;
     c2d.strokeRect(x + 0.5, y + 0.5, l - 1, h - 1);
     c2d.globalAlpha = 1;
