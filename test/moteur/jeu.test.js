@@ -914,3 +914,56 @@ describe('lancerJeu : l’ancre d’une salle', () => {
     expect(jeu.allerA('#salle-inconnue')).toBe(false);
   });
 });
+
+describe('lancerJeu : la vue à la troisième personne', () => {
+  it('V, le bouton « vue » ou le réglage passent de la première à la troisième personne ; C change d’épaule', async () => {
+    let ctxI = null;
+    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
+    const { jeu, fenetre, images } = lancer({ importerModule });
+    images(3);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ctxI.vue.mode).toBe('1re');
+    const { camera } = jeu.moteur;
+    const pied = () => ({ x: jeu.troisieme.objet.position.x, z: jeu.troisieme.objet.position.z });
+    clavier(fenetre, 'keydown', 'KeyV');
+    expect(jeu.reglages.valeurs.vue).toBe('3e');
+    expect(ctxI.vue.mode).toBe('3e');
+    images(2);
+    expect(jeu.troisieme.objet.visible).toBe(true);
+    const p = pied();
+    // la caméra recule derrière le Veilleur et monte au-dessus de ses yeux (ou s'arrête avant un mur)
+    expect(Math.hypot(camera.position.x - p.x, camera.position.z - p.z)).toBeGreaterThan(0.3);
+    expect(camera.position.y).toBeGreaterThan(HAUTEUR_YEUX);
+    // l'épaule change (C), seulement en troisième personne
+    const x0 = camera.position.clone();
+    clavier(fenetre, 'keydown', 'KeyC');
+    images(30);
+    expect(camera.position.distanceTo(x0)).toBeGreaterThan(0.05);
+    expect(ctxI.vue.changerEpaule()).toBe(1);
+    // le bouton « vue » de la manette revient à la première personne
+    manette(fenetre, { type: 'bouton', id: 'vue', appui: true });
+    expect(jeu.reglages.valeurs.vue).toBe('1re');
+    images(1);
+    expect(jeu.troisieme.objet.visible).toBe(false);
+    expect(camera.position.y).toBeCloseTo(HAUTEUR_YEUX, 1);
+    clavier(fenetre, 'keydown', 'KeyC');
+    // l'interface règle la vue (le choix est enregistré par ses réglages)
+    jeu.reglages.definir('vue', '3e');
+    expect(jeu.troisieme.actif).toBe(true);
+    ctxI.vue.basculer();
+    expect(jeu.troisieme.actif).toBe(false);
+  });
+
+  it('assis, on regarde avec ses yeux ; une vue enregistrée s’applique au lancement', () => {
+    const fenetre = fausseFenetre();
+    const stock = new Map([['nl-reglages', JSON.stringify({ vue: '3e' })]]);
+    fenetre.localStorage = { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v), removeItem: (k) => stock.delete(k) };
+    const { jeu, images } = lancer({ fenetre });
+    expect(jeu.troisieme.actif).toBe(true);
+    images(2);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 3 } });
+    images(2);
+    expect(jeu.troisieme.objet.visible).toBe(false);
+  });
+});

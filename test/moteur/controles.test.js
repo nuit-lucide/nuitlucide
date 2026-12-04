@@ -654,6 +654,7 @@ describe('la manette v2 du téléphone', () => {
     expect(actionBouton('courir')).toBe('courir');
     expect(actionBouton('son')).toBe('son');
     expect(actionBouton('menu')).toBe('menu');
+    expect(actionBouton('vue')).toBe('vue');
     expect(actionBouton('signe-4')).toBe('signe-4');
     expect(actionBouton('signe-5')).toBeNull();
     expect(actionBouton(undefined)).toBeNull();
