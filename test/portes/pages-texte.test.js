@@ -34,6 +34,18 @@ describe('la page du jury au terminal', () => {
     }
   });
 
+  it('relit aussi les crédits, la confidentialité et les mentions', async () => {
+    for (const [chemin, titre, passage] of [['/credits', 'CRÉDITS', 'Auteur et licence'], ['/confidentialite', 'CONFIDENTIALITÉ', 'aucun cookie'], ['/mentions-legales', 'MENTIONS', 'ESIEA']]) {
+      const r = await request(app).get(chemin).set(CURL);
+      expect(r.headers['content-type'], chemin).toContain('text/plain');
+      expect(r.text).toContain(titre);
+      expect(r.text.replace(/\s+/g, ' ')).toContain(passage);
+      expect(r.text).not.toMatch(/<[a-z/]/i);
+      expect(r.text.split('\n').filter((l) => displayWidth(l) > 80), chemin).toEqual([]);
+      expect((await request(app).get(chemin).set(NAVIGATEUR)).headers['content-type']).toContain('text/html');
+    }
+  });
+
   it('prévient le gestionnaire d’erreurs quand la page ne se lit pas', async () => {
     const seule = express();
     routesPagesTexte(seule, { site: 'https://musee.test', pages: { '/vide': async () => { throw new Error('illisible'); }, '/courte': async () => '<main><p>Bonjour</p></main>' } });
