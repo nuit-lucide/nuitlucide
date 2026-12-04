@@ -110,7 +110,8 @@ const el = (doc, nom, attributs = {}, texte = null) => {
 
 // le cartel rendu, avec les classes du site (même dessin que les cartels des œuvres) ; son texte reste en français
 export function elementCartel(doc, s, t = FR) {
-  const c = el(doc, 'article', { class: 'cartel cartel-futur monde-cartel', 'data-etat': 'reveille' });
+  // écrit en français, comme tous les cartels : lang le dit au lecteur d'écran sur le site en anglais
+  const c = el(doc, 'article', { class: 'cartel cartel-futur monde-cartel', 'data-etat': 'reveille', lang: 'fr' });
   c.append(
     el(doc, 'h3', { class: 'cartel-titre' }, s.titre ?? ''),
     el(doc, 'p', { class: 'cartel-qui' }, s.qui ?? ''),
