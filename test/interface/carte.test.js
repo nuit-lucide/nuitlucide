@@ -10,6 +10,7 @@ import {
   monterCarte,
   monterMiniCarte,
   PERIODE_MINI,
+  prochainObjectif,
   pointEntree,
   RECUL,
   rectEcran,
@@ -41,7 +42,7 @@ const memoire = (depart = {}) => {
 const toile2d = () => {
   const appels = [];
   const c = { appels, measureText: (t) => ({ width: t.length * 6 }) };
-  for (const m of ['setTransform', 'fillRect', 'strokeRect', 'fillText', 'beginPath', 'arc', 'fill', 'moveTo', 'closePath']) {
+  for (const m of ['setTransform', 'fillRect', 'strokeRect', 'fillText', 'beginPath', 'arc', 'fill', 'moveTo', 'closePath', 'setLineDash']) {
     c[m] = (...a) => appels.push([m, ...a]);
   }
   return c;
@@ -147,6 +148,39 @@ describe('le plan du musée : dessin', () => {
     const t = c.appels.find((a) => a[0] === 'fillText')[1];
     expect(t.endsWith('…')).toBe(true);
     expect(c.appels.some((a) => a[0] === 'arc')).toBe(false);
+  });
+});
+
+describe('l’objectif suivant', () => {
+  const zones = zonesDuPlan(plan);
+  const compte = new Map([['sante', { total: 2, reveillees: 1 }], ['espace', { total: 3, reveillees: 0 }], ['hall', { total: 3, reveillees: 3 }]]);
+
+  it('choisit la salle la plus proche où dorment des souvenirs, ou celle où l’on est', () => {
+    expect(prochainObjectif(zones, compte, { x: -8, z: -15 })).toMatchObject({ restants: 1, ici: true, zone: { id: 'sante' } });
+    expect(prochainObjectif(zones, compte, { x: 8, z: -30 }).zone.id).toBe('espace');
+    expect(prochainObjectif(zones, new Map([['hall', { total: 3, reveillees: 3 }]]), { x: 0, z: 5 })).toBeNull();
+    expect(prochainObjectif(zones, compte, null).zone.id).toBe('sante');
+  });
+
+  it('le plan le met en tête, et propose d’y aller si la salle est déjà visitée', () => {
+    document.body.innerHTML = '<canvas id=scene></canvas><div class=ligne></div>';
+    const suivi = creerSuivi({ doc: document, depart: { visitees: ['hall', 'espace'], reveillees: ['a'] } });
+    const aller = vi.fn();
+    const c = monterCarte({ doc: document, conteneur: document.querySelector('.ligne'), suivi, planDe: () => plan, joueur: () => ({ x: 0, z: -30, cap: 0 }), aller, stockage: memoire(), minuterie: (fn) => fn(), calme: () => true });
+    c.dialogue.querySelector('canvas').getContext = () => toile2d();
+    c.ouvrir();
+    const texte = c.dialogue.querySelector('.nl-objectif-texte').textContent;
+    expect(texte).toContain('Prochain souvenir');
+    expect(texte).toContain('Santé');
+    // Santé n'a pas encore été visitée : pas de voyage
+    expect(c.dialogue.querySelector('.nl-objectif-aller').hidden).toBe(true);
+    expect(c.dialogue.querySelector('.nl-legende').textContent).toContain('pointillés');
+  });
+
+  it('dessine l’objectif cerclé et la barre des souvenirs', () => {
+    const t = toile2d();
+    dessinerPlan(t, { largeur: 820, hauteur: 340, zones, visitees: new Set(['hall']), zone: 'hall', compte, joueur: null, couleurs, objectif: 'espace' });
+    expect(t.appels.filter((a) => a[0] === 'strokeRect').length).toBe(zones.length + 1);
   });
 });
 

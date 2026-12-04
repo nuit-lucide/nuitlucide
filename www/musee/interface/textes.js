@@ -72,6 +72,12 @@ export const EN = {
   'pas encore visitée': 'not visited yet',
   'Lucioles retrouvées : {n} / {t}': 'Fireflies found: {n} / {t}',
   'Le hall': 'The hall',
+  'Y aller': 'Go there',
+  'Retour au musée · Échap': 'Back to the museum · Esc',
+  'Prochain souvenir : ici, {n} à réveiller.': 'Next memory: right here, {n} to wake up.',
+  'Prochain souvenir : {salle}, {n} à réveiller.': 'Next memory: {salle}, {n} to wake up.',
+  'Tous les souvenirs sont réveillés. Reste les lucioles : {n} / {t}.': 'Every memory is awake. Fireflies left: {n} / {t}.',
+  'Trait plein : salle visitée · pointillés : à découvrir · barre de lumière : souvenirs réveillés · point vert : luciole retrouvée': 'Solid line: visited room · dotted: still to find · bar of light: memories awakened · green dot: firefly found',
   'La grande galerie': 'The great gallery',
   // le didacticiel
   'Allume ou éteins ta lampe': 'Turn your torch on or off',

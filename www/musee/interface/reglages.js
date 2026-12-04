@@ -21,8 +21,8 @@ export const SCHEMA = {
   texte: choix(['normal', 'grand', 'tres-grand'], 'normal'),
   contraste: bascule(),
   mouvementReduit: bascule(),
-  // la mini-carte, en bas à droite sur ordinateur : choisie, jamais imposée
-  miniCarte: bascule(),
+  // la mini-carte, en bas à droite sur ordinateur (elle n'existe que là) : affichée d'office, on peut la retirer
+  miniCarte: bascule(true),
   vue: choix(['1re', '3e'], '1re'),
 };
 
