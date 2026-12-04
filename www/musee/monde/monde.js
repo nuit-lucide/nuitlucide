@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
 import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
+import { creerDescription, decrireBaie, momentDe } from './description.js';
+import { langueVisiteur } from '../interface/textes.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
@@ -235,6 +237,34 @@ export function creerModuleMonde({
     return true;
   }
 
+  // le réglage de lecture de l'interface
+  function mouvementReduit() {
+    return doc?.documentElement?.dataset?.mouvement === 'reduit';
+  }
+
+  // mouvement réduit en cours de visite : l'orbite, les nuages et l'aurore s'arrêtent là où ils sont, le cargo s'efface
+  function calmer(oui) {
+    if (!st || st.calme === oui) return;
+    st.calme = oui;
+    st.orbite.calmer(oui);
+    st.evenements.calmer(oui);
+  }
+
+  // la phrase de la baie : seulement quand le moment change (lever, jour, coucher, nuit) ou qu'un événement commence ;
+  // à l'arrivée, elle dit aussi ce qu'est cette Terre
+  function decrire(o, ev) {
+    const moment = momentDe(o.theta);
+    const nom = ev?.nom ?? null;
+    const nouvelEvenement = nom !== null && nom !== st.evenementDecrit;
+    st.evenementDecrit = nom;
+    if (moment === st.momentDecrit && !nouvelEvenement) return false;
+    const arrivee = st.momentDecrit === null;
+    st.momentDecrit = moment;
+    st.ciel.pointFaceBaie(st.point);
+    const langue = langueVisiteur(doc, fenetre?.localStorage);
+    return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }));
+  }
+
   // une texture de la Terre au GPU par image ; toutes envoyées : la Terre les prend
   function envoyerUneTexture(ctx) {
     const t = st.aEnvoyer.shift();
@@ -381,7 +411,8 @@ export function creerModuleMonde({
     monter(ctx) {
       const debut = globalThis.performance?.now?.() ?? 0;
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
-      const calme = ctx.calme ?? Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      // mouvement réduit : la préférence du système, ou le réglage de l'interface (data-mouvement sur <html>)
+      const calme = Boolean(ctx.calme ?? fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || mouvementReduit();
       const orbite = creerOrbite({ calme });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
@@ -456,6 +487,11 @@ export function creerModuleMonde({
         calque,
         css,
         sousTitre: creerSousTitre(calque, { doc }),
+        // la vue de la baie en mots, pour les lecteurs d'écran
+        description: creerDescription(calque, { doc }),
+        momentDecrit: null,
+        evenementDecrit: null,
+        point: { lat: 0, lon: 0 },
         voix: creerVoix({ sons: ctx.sons }),
         suite: creerSuite(indexerRepliques(null)),
         assis: null,
@@ -463,6 +499,9 @@ export function creerModuleMonde({
         choix: null,
         ouverture: false,
         temps: 0,
+        // l'horloge des nuages et de l'aurore : arrêtée en mouvement réduit
+        tempsCiel: 0,
+        calme,
         cible: guerison(0, TOTAL_SOUVENIRS),
         dejaVenu: false,
         bancsDits: new Set(),
@@ -493,6 +532,12 @@ export function creerModuleMonde({
         st.cartelTerre?.maj(n);
       };
       doc.addEventListener('souvenir-reveille', st.surReveil);
+      // le réglage « Mouvement réduit » de l'interface, suivi en cours de visite
+      const Observateur = fenetre?.MutationObserver ?? globalThis.MutationObserver;
+      if (Observateur && doc.documentElement) {
+        st.observateur = new Observateur(() => calmer(mouvementReduit()));
+        st.observateur.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-mouvement'] });
+      }
       void chargerRepliques(envoyer).then((index) => {
         if (st) st.suite = creerSuite(index);
       });
@@ -535,17 +580,22 @@ export function creerModuleMonde({
       // que les pixels vus par une ouverture)
       st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
-      st.ciel.maj(o, ctx.camera, ev, st.temps);
+      if (!st.calme) st.tempsCiel += dt;
+      st.ciel.maj(o, ctx.camera, ev, st.tempsCiel);
       st.flaque?.maj(o);
+      const dedans = dansLaBaie(pos, st.baie);
+      // pour les lecteurs d'écran : la vue en mots, à l'arrivée, puis à chaque moment et à chaque événement
+      if (dedans) decrire(o, ev);
+      else st.momentDecrit = null;
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
-      if (dansLaBaie(pos, st.baie)) {
+      if (dedans) {
         st.prochainMur -= dt;
         if (st.prochainMur <= 0) {
           st.prochainMur = INTERVALLE_MUR;
           void rafraichirMur();
         }
       }
-      if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
+      if (!st.dejaVenu && dedans) {
         st.dejaVenu = true;
         st.orbite.recaler(8);
         // la révélation, sous-titrée (la voix seulement si le visiteur a mis le son) ; elle ne se répète pas
@@ -561,7 +611,9 @@ export function creerModuleMonde({
       const { ctx } = st;
       st.panneau?.fermer();
       st.voix.arreter();
+      st.observateur?.disconnect();
       st.sousTitre.element.remove();
+      st.description.element.remove();
       st.css.remove();
       doc.removeEventListener('souvenir-reveille', st.surReveil);
       st.ciel.groupe.userData.retire = true;

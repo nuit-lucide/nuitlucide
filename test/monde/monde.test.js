@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
 import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
-import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
+import { PHASE_CALME, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
 const reponse = (corps, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => corps });
@@ -184,6 +184,83 @@ describe('creerModuleMonde', () => {
     m.surImage(9, ctx);
     expect(m.etat.orbite.etat.theta).toBeGreaterThan(RAYON_TERRE);
     m.demonter();
+  });
+
+  it('décrit la baie aux lecteurs d’écran : à l’arrivée, au changement de moment et aux événements', () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    const el = m.etat.description.element;
+    expect(el.getAttribute('aria-live')).toBe('polite');
+    expect(el.parentNode).toBe(ctx.ui);
+    // loin de la baie : rien
+    m.surImage(0.016, ctx);
+    expect(el.textContent).toBe('');
+    ctx.camera.position.set(0, 1.62, -80);
+    m.surImage(0.016, ctx);
+    expect(el.textContent).toMatch(/^Par la baie d’observation : la Terre de 2046/);
+    expect(el.textContent).toContain('de nuit');
+    // le Soleil se lève : une nouvelle phrase, sans la présentation
+    m.surImage(9, ctx);
+    expect(el.textContent).toMatch(/^Le Soleil se lève sur le bord de la Terre, côté /);
+    // un cargo passe : il est dit
+    m.etat.evenements.declencher('vaisseau');
+    m.surImage(0.016, ctx);
+    expect(el.textContent).toContain('Un cargo passe devant la Terre.');
+    // le même moment, le même événement : la phrase ne change pas
+    expect(m.etat.momentDecrit).toBe('lever');
+    // en anglais, si le site l'est ; ressortir puis revenir la redit en entier
+    localStorage.setItem('lang', 'en');
+    ctx.camera.position.set(0, 1.62, -20);
+    m.surImage(0.016, ctx);
+    expect(m.etat.momentDecrit).toBeNull();
+    ctx.camera.position.set(0, 1.62, -80);
+    m.surImage(0.016, ctx);
+    expect(el.textContent).toMatch(/^Through the observation window/);
+    localStorage.removeItem('lang');
+    m.demonter();
+    expect(el.isConnected).toBe(false);
+  });
+
+  it('suit le réglage « Mouvement réduit » de l’interface : orbite, nuages et aurore arrêtés, puis relâchés', async () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(m.etat.calme).toBe(false);
+    m.surImage(1, ctx);
+    const theta = m.etat.orbite.etat.theta;
+    const temps = m.etat.tempsCiel;
+    expect(temps).toBe(1);
+    m.etat.evenements.declencher('vaisseau');
+    document.documentElement.dataset.mouvement = 'reduit';
+    await attendre();
+    expect(m.etat.calme).toBe(true);
+    expect(m.etat.evenements.courant).toBeNull();
+    m.surImage(5, ctx);
+    expect(m.etat.orbite.etat.theta).toBe(theta);
+    expect(m.etat.tempsCiel).toBe(temps);
+    expect(m.etat.ciel.terre.material.uniforms.uTemps.value).toBe(temps);
+    delete document.documentElement.dataset.mouvement;
+    await attendre();
+    expect(m.etat.calme).toBe(false);
+    m.surImage(1, ctx);
+    expect(m.etat.orbite.etat.theta).not.toBe(theta);
+    m.demonter();
+    // démonté : le réglage n'a plus d'effet
+    document.documentElement.dataset.mouvement = 'reduit';
+    await attendre();
+    delete document.documentElement.dataset.mouvement;
+  });
+
+  it('réglage déjà posé au montage : le ciel part figé juste après le lever', () => {
+    document.documentElement.dataset.mouvement = 'reduit';
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(m.etat.calme).toBe(true);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_CALME);
+    m.demonter();
+    delete document.documentElement.dataset.mouvement;
   });
 
   it('la Terre guérit à mesure que l’on réveille des souvenirs, sans saut', () => {

@@ -44,6 +44,9 @@ describe('crédits', () => {
     for (const mot of ['La voix du croupier', 'Les sons du casino', 'Les objets 3D du casino']) expect(html).toContain(mot);
     // La Voie lactée du ciel de la station est sous CC BY : l'attribution est obligatoire.
     expect(html).toContain('<a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier, CC BY 4.0</a>');
+    // Les nuages de la baie sont aussi sous CC BY ; les objets, les salles, le Veilleur et les voix sont nommés.
+    expect(html).toContain('<a href="https://www.solarsystemscope.com/textures/">Solar System Scope, CC BY 4.0</a>');
+    for (const mot of ['Black Marble 2016', 'Les objets 3D des 40 œuvres', 'Les salles du musée en 3D', 'Le Veilleur', 'Les voix du musée']) expect(html).toContain(mot);
   });
 
   it('sont servis sur /credits', async () => {

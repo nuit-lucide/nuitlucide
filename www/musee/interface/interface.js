@@ -17,6 +17,8 @@ import { langueVisiteur } from './textes.js';
 export const NOM = 'interface';
 export const URL_STYLE = '/musee/interface/interface.css';
 // ce qui garde Échap pour soi : le bandeau du guide, le final, une fenêtre ouverte (guide-conservateur, réglages)
+// les fenêtres modales de l'interface
+export const MODALES = 'dialog.nl-dialogue[open]';
 export const OCCUPE = '.guidage:not([hidden]), .fin-1639:not([hidden]), dialog[open]';
 
 // la feuille de style de l'interface, posée une seule fois
@@ -83,6 +85,13 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     } catch {
       // refusé : un clic sur la scène la reprendra
     }
+  };
+  // Une fenêtre de l'interface ouverte (reprise, réglages, plan, commandes, photo) garde le clavier : une touche tapée
+  // hors d'elle (le focus a pu retomber sur la page) n'atteint pas le jeu, qui écoute sur window. Ses propres touches
+  // passent : elle les arrête elle-même. Tab et Échap gardent leur effet natif.
+  const garde = (e) => {
+    const ouverte = doc.querySelector(MODALES);
+    if (ouverte && !ouverte.contains(e.target)) e.stopImmediatePropagation();
   };
   const surTouche = (e) => {
     if (!doc.body?.classList?.contains('tactile')) didacticiel?.changerMode('clavier');
@@ -190,6 +199,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       if (vautReprise(visiteGardee)) progression.suspendre(true);
       else visiteGardee = null;
       fenetre?.addEventListener?.('pagehide', ecrireVisite);
+      fenetre?.addEventListener?.('keydown', garde, true);
       fenetre?.addEventListener?.('keydown', surTouche);
       fenetre?.addEventListener?.('manette', surManette);
     },
@@ -278,6 +288,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     },
     demonter() {
       desabonner();
+      fenetre?.removeEventListener?.('keydown', garde, true);
       fenetre?.removeEventListener?.('keydown', surTouche);
       fenetre?.removeEventListener?.('manette', surManette);
       fenetre?.removeEventListener?.('pagehide', ecrireVisite);

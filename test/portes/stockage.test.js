@@ -37,6 +37,15 @@ describe('stockage', () => {
     expect(memoire.persistant()).toBe(false);
   });
 
+  it('ne se dit plus durable quand le fichier ne peut ni se lire ni se mettre de côté', () => {
+    const logger = createLogger();
+    // Un dossier à la place du fichier : la lecture échoue, la copie de côté aussi.
+    const s = creerStockage({ fichier: dossierTemporaire(), defaut: () => ({ n: 2 }), logger });
+    expect(s.lire()).toEqual({ n: 2 });
+    expect(s.persistant()).toBe(false);
+    expect(logger.list({ component: 'stockage' })[0].message).toContain('Lecture impossible');
+  });
+
   it('limite les passages sur une fenêtre glissante, sans grossir sans fin', () => {
     let t = 0;
     const limite = creerLimite({ max: 2, fenetreMs: 100, maintenant: () => t, clesMax: 3 });

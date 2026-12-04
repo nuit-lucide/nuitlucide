@@ -122,9 +122,38 @@ describe('monterBorne', () => {
     expect(b.element.getAttribute('aria-labelledby')).toBe('monde-borne-titre');
     expect(b.element.querySelector('.monde-borne-intro').textContent).toBe('Choisis.');
     expect(b.element.querySelector('.monde-borne-etape').textContent).toBe('Étape 1 sur 4');
-    expect(b.element.querySelector('legend').textContent).toBe('Dans quel domaine ?');
+    expect(b.element.querySelector('legend').textContent).toBe('Étape 1 sur 4 : Dans quel domaine ?');
+    expect(b.element.querySelector('legend .visuellement-cache').textContent).toBe('Étape 1 sur 4 : ');
+    // l'étape visible n'est pas lue deux fois ; l'intro décrit la boîte
+    expect(b.element.querySelector('.monde-borne-etape').getAttribute('aria-hidden')).toBe('true');
+    expect(b.element.getAttribute('aria-describedby')).toBe('monde-borne-intro');
+    expect(document.getElementById('monde-borne-intro').textContent).toBe('Choisis.');
     expect(document.activeElement.textContent).toBe('Les océans');
     b.fermer();
+  });
+
+  it('rend le focus à l’élément qui l’avait à l’ouverture', () => {
+    const avant = document.createElement('button');
+    document.body.append(avant);
+    avant.focus();
+    const { b } = ouvrir();
+    expect(document.activeElement).not.toBe(avant);
+    b.fermer();
+    expect(document.activeElement).toBe(avant);
+    avant.remove();
+  });
+
+  it('sans intro, pas de description ; un élément parti entre-temps ne reprend pas le focus', () => {
+    const avant = document.createElement('button');
+    document.body.append(avant);
+    avant.focus();
+    const calque = document.createElement('div');
+    document.body.append(calque);
+    const b = monterBorne(calque, { etapes: ETAPES, doc: document });
+    expect(b.element.hasAttribute('aria-describedby')).toBe(false);
+    avant.remove();
+    b.fermer();
+    expect(document.activeElement).not.toBe(avant);
   });
 
   it('compose le souvenir, l’envoie et montre le cartel écrit', async () => {
@@ -137,12 +166,18 @@ describe('monterBorne', () => {
     cliquer(b, 'ont fait repousser une forêt');
     cliquer(b, '2038');
     expect(b.element.querySelector('.monde-borne-phrase').textContent).toContain('Les océans');
+    // le bouton porte la phrase composée, pour le lecteur d'écran
+    expect(document.activeElement.textContent).toBe('Écrire mon souvenir');
+    expect(document.activeElement.getAttribute('aria-describedby')).toBe('monde-borne-phrase');
     cliquer(b, 'Écrire mon souvenir');
     expect(b.element.querySelector('[aria-busy="true"]')).not.toBeNull();
     await b.envoi;
     expect(JSON.parse(envoyer.mock.calls[0][1].body).choix).toEqual({ domaine: 'ocean', porteurs: 'cm2', reussite: 'repousser', annee: '2038' });
     expect(surDepot).toHaveBeenCalledWith(SOUVENIR);
     expect(b.element.querySelector('.cartel-titre').textContent).toBe('La forêt de Brest');
+    expect(document.activeElement.textContent).toBe('Retourner à la baie');
+    expect(document.activeElement.getAttribute('aria-describedby')).toBe('monde-borne-depot monde-borne-cartel');
+    expect(document.getElementById('monde-borne-cartel').classList.contains('cartel')).toBe(true);
     cliquer(b, 'Retourner à la baie');
     expect(surFermer).toHaveBeenCalledTimes(1);
     expect(b.element.isConnected).toBe(false);
