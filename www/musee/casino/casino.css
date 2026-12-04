@@ -3,17 +3,22 @@
   position: fixed; right: var(--e-5); bottom: var(--e-5);
   width: min(25rem, calc(100% - 2 * var(--e-5)));
   max-height: calc(100% - 2 * var(--e-6)); overflow-y: auto;
-  display: grid; gap: var(--e-2); padding: var(--e-3) var(--e-4);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3) var(--e-4);
   background: var(--nuit-voile); color: var(--lune);
   border: 1px solid var(--lampe-halo); border-radius: var(--e-2);
   font-family: var(--police-texte); font-size: var(--t-texte); line-height: var(--interligne);
   pointer-events: auto;
 }
+/* chaque ligne tient dans la largeur du panneau : le titre se raccourcit au lieu de pousser « Se lever » dehors */
+.casino-panneau > * { min-width: 0; }
 .casino-panneau[hidden], .casino-resultat[hidden], .casino-sous-titres[hidden] { display: none; }
-.casino-tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); }
+/* pas les marges ni le retrait du header global des pages (styles.css) : l'en-tête suit la largeur du panneau */
+.casino-tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); margin: 0; padding: 0; max-width: none; }
 .casino-titre { margin: 0; font-family: var(--police-titre); font-size: var(--t-chapeau); color: var(--lampe); }
 .casino-jetons { margin: 0 0 0 auto; color: var(--lampe-coeur); font-weight: var(--graisse-forte); }
-.casino-lever { min-height: 2.75rem; white-space: nowrap; }
+.casino-lever { min-height: 2.75rem; white-space: nowrap; flex: none; }
+/* le titre cède la place : le nombre de jetons et « Se lever » restent entiers */
+.casino-jetons { flex: none; white-space: nowrap; }
 .casino-titre { flex: 1 1 auto; min-width: 0; }
 .casino-message { margin: 0; color: var(--lampe); }
 .casino-message:empty { display: none; }
