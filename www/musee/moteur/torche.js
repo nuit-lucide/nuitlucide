@@ -8,13 +8,19 @@
 // Une œuvre réveillée (uEveil = 1) garde sa couleur même dans le noir.
 import * as THREE from 'three';
 
-export const CONE_EXT = THREE.MathUtils.degToRad(19);
-export const CONE_INT = THREE.MathUtils.degToRad(9);
-export const PORTEE = 11;
+// un faisceau large et puissant, qui porte loin : dans le noir du musée, on doit voir où l'on va
+export const CONE_EXT = THREE.MathUtils.degToRad(27);
+export const CONE_INT = THREE.MathUtils.degToRad(14);
+export const PORTEE = 14;
+// la visée qui réveille une œuvre reste étroite : on réveille ce qu'on vise, pas tout ce que le faisceau effleure
+export const VISEE_EXT = THREE.MathUtils.degToRad(19);
+export const VISEE_INT = THREE.MathUtils.degToRad(9);
+export const VISEE_PORTEE = 11;
 export const AUTRES_MAX = 4;
 
 // valeurs de la direction artistique : lampe #FFD49A, lune #8DA2C8 très faible, voile #121826
-export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8, lune = 0.17, voile = 0x121826 } = {}) {
+// la lune ambiante un peu plus présente : les murs et le sol se devinent hors du faisceau
+export function creerTorche({ couleur = 0xffd49a, force = 5.2, ambiance = 0x8da2c8, lune = 0.3, voile = 0x121826 } = {}) {
   const uniforms = {
     uTorche: { value: new THREE.Vector4(0, 1.6, 0, Math.cos(CONE_EXT)) },
     uTorcheDir: { value: new THREE.Vector4(0, 0, -1, Math.cos(CONE_INT)) },
@@ -110,7 +116,7 @@ export function allumage(t, calme = false) {
 }
 
 // fonction pure : part du faisceau (cône de bord CONE_EXT) reçue par une sphère
-export function eclairageSphere(pos, dir, centre, rayon = 0.4, portee = PORTEE) {
+export function eclairageSphere(pos, dir, centre, rayon = 0.4, portee = VISEE_PORTEE) {
   const dx = centre.x - pos.x;
   const dy = centre.y - pos.y;
   const dz = centre.z - pos.z;
@@ -119,8 +125,8 @@ export function eclairageSphere(pos, dir, centre, rayon = 0.4, portee = PORTEE) 
   const cos = (dx * dir.x + dy * dir.y + dz * dir.z) / d;
   const angle = Math.acos(Math.min(1, Math.max(-1, cos)));
   const marge = Math.atan(rayon / d);
-  if (angle - marge > CONE_EXT) return 0;
-  const cone = 1 - THREE.MathUtils.smoothstep(angle - marge, CONE_INT, CONE_EXT);
+  if (angle - marge > VISEE_EXT) return 0;
+  const cone = 1 - THREE.MathUtils.smoothstep(angle - marge, VISEE_INT, VISEE_EXT);
   return cone * (1 - THREE.MathUtils.smoothstep(d, portee * 0.7, portee));
 }
 
