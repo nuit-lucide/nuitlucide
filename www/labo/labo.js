@@ -27,7 +27,7 @@ function barres(doc, liste, editions, resultat) {
   liste.replaceChildren(
     ...editions.map((e) => {
       const etat = !e.close ? 'en-cours' : e.cas ? 'signalee' : calcul.includes(e.annee) ? 'calcul' : 'autre';
-      const li = creer(doc, 'li', { 'data-etat': etat, title: `${e.annee} : ${ecrire(e.participants)} participants` }, creer(doc, 'span', { class: 'labo-barre' }), creer(doc, 'span', { class: 'labo-annee' }, String(e.annee).slice(2)));
+      const li = creer(doc, 'li', { 'data-etat': etat, title: fine(`${e.annee} : ${ecrire(e.participants)} participants`) }, creer(doc, 'span', { class: 'labo-barre' }), creer(doc, 'span', { class: 'labo-annee' }, String(e.annee).slice(2)));
       li.style.setProperty('--part', String((e.participants ?? 0) / maximum));
       return li;
     }),
@@ -148,7 +148,7 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
     for (const d of decisions) if (!dernieres.has(d.cas)) dernieres.set(d.cas, d);
     for (const e of doc.querySelectorAll('[data-decision-de]')) {
       const d = dernieres.get(e.getAttribute('data-decision-de'));
-      e.textContent = d ? `Dernière décision, ${decisionLisible(d)}` : 'Aucune décision sur ce cas.';
+      e.textContent = d ? fine(`Dernière décision, ${decisionLisible(d)}`) : 'Aucune décision sur ce cas.';
     }
   }
 
@@ -169,7 +169,7 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
     );
     const dire = (texte, classe) => {
       retour.className = `etat ${classe}`;
-      retour.textContent = texte;
+      retour.textContent = fine(texte);
       retour.hidden = false;
     };
     const apaiser = () => {
@@ -248,9 +248,9 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       const r = bilan.resultat;
       if (!r) throw new Error('Les registres des éditions sont vides pour le moment.');
       place('facteur').textContent = r.multiplication.texte;
-      place('phrase').textContent = r.phrase;
-      place('regle').textContent = r.regle;
-      place('calcul').textContent = `${r.multiplication.calcul} = ${r.multiplication.texte}`;
+      place('phrase').textContent = fine(r.phrase);
+      place('regle').textContent = fine(r.regle);
+      place('calcul').textContent = fine(`${r.multiplication.calcul} = ${r.multiplication.texte}`);
       place('sources').replaceChildren(...r.sources.map((s) => creer(doc, 'li', {}, lienSource(doc, s.url, `Archive ${s.annee}`))));
       barres(doc, place('barres'), bilan.editions, r);
       lignes(doc, place('lignes'), bilan.editions);
@@ -271,7 +271,7 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
     try {
       const b = await lire('/api/labo/sources');
       const jour = b.releveLe ? ` Relevé du ${quand(b.releveLe)}.` : '';
-      resume.textContent = `${b.phrase}${jour}`;
+      resume.textContent = fine(`${b.phrase}${jour}`);
       racines(doc, place('racines'), b.racines);
     } catch {
       resume.textContent = 'Le relevé des sources ne répond pas pour le moment.';
