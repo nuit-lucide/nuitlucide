@@ -95,6 +95,12 @@ describe('creerOrbite', () => {
     expect(o.etat.rotation).toBeGreaterThan(0);
     expect(o.etat.visible).toBe(1);
     expect(PHASE_CALME).toBe(PHASE_JOUR);
+    // les étoiles, elles, tournent toujours
+    expect(o.etat.etoiles).not.toBe(PHASE_JOUR);
+    // hors du jour, elles suivent l'orbite
+    const nuit = creerOrbite({ theta: 0.1 });
+    nuit.maj(3);
+    expect(nuit.etat.etoiles).toBe(nuit.etat.theta);
   });
   it('le mouvement réduit demandé en cours de visite arrête le ciel où il est, sans saut, puis le relâche', () => {
     const o = creerOrbite({ theta: 0.5 });

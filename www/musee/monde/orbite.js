@@ -80,6 +80,9 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart =
   let calme = calmeDepart;
   const etat = {
     theta: calme ? PHASE_CALME : jour ? PHASE_JOUR : theta,
+    // les étoiles tournent avec l'orbite ; de jour, elles continuent de tourner (la station tourne toujours sur
+    // elle-même), alors que la Terre reste éclairée
+    etoiles: calme ? PHASE_CALME : jour ? PHASE_JOUR : theta,
     // rotation de la Terre sur elle-même (radians)
     rotation: 0,
     soleil: [0, 0, 0],
@@ -101,6 +104,7 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart =
     maj(dt) {
       if (!calme) {
         if (!jour) etat.theta = angleNormalise(etat.theta + omega * dt);
+        etat.etoiles = jour ? angleNormalise(etat.etoiles + omega * dt) : etat.theta;
         etat.rotation = (etat.rotation + (omega * dt) / ORBITES_PAR_JOUR) % TOUR;
       }
       calculer();

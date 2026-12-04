@@ -481,7 +481,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
     // une image : orbite (etat de creerOrbite), caméra, événement courant, temps (s)
     maj(orbite, camera, evenement = null, temps = 0) {
       groupe.position.copy(camera.position);
-      pivotCiel.rotation.x = orbite.theta;
+      pivotCiel.rotation.x = orbite.etoiles ?? orbite.theta;
       pivotTerre.rotation.x = orbite.theta;
       terre.rotation.y = orbite.rotation;
       soleilLocal.fromArray(orbite.soleil);
