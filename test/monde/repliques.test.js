@@ -62,6 +62,7 @@ describe('creerSousTitre', () => {
     const calque = document.createElement('div');
     const st = creerSousTitre(calque, { doc: document, minuterie: globalThis });
     expect(st.element.getAttribute('aria-live')).toBe('polite');
+    expect(st.element.lang).toBe('fr');
     expect(st.element.hidden).toBe(true);
     expect(st.montrer(null)).toBe(0);
     const s = st.montrer({ texte: 'Oui, c’est bien elle.', duree: 3 });

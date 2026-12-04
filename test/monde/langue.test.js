@@ -83,6 +83,7 @@ describe('borne et mur en anglais', () => {
     const c = elementCartel(document, { titre: 'La forêt de Brest', annee: 2038 }, TEXTES.en);
     expect(c.querySelector('.cartel-date').textContent).toBe('Memory of the future, around 2038');
     expect(c.querySelector('.cartel-titre').textContent).toBe('La forêt de Brest');
+    expect(c.getAttribute('lang')).toBe('fr');
     expect(elementCartel(document, {}, TEXTES.en).querySelector('.cartel-date').textContent).toBe('Memory of the future');
   });
 
