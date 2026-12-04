@@ -66,7 +66,8 @@ describe('borne et mur en anglais', () => {
     const calque = document.createElement('div');
     document.body.append(calque);
     const envoyer = vi.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
-    const b = monterBorne(calque, { ...traduireChoix(CHOIX, 'en'), envoyer, doc: document, textes: TEXTES.en });
+    const b = monterBorne(calque, { ...traduireChoix(CHOIX, 'en'), envoyer, doc: document, textes: TEXTES.en, langue: 'en' });
+    expect(b.element.getAttribute('lang')).toBe('en');
     expect(b.element.querySelector('legend').textContent).toBe('Step 1 of 3: Which field?');
     expect([...b.element.querySelectorAll('button')].map((x) => x.textContent)).toEqual(['The oceans', 'Un domaine neuf', 'Close']);
     b.action('valider');

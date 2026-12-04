@@ -76,7 +76,8 @@ export function decrireBaie({ moment, lat, lon, evenement = null, arrivee = fals
   return `${arrivee ? p.arrivee : ''}${(p[moment] ?? p.jour)(r)}${p[evenement] ?? ''}`;
 }
 
-// la région vivante, invisible à l'écran ; elle ne parle que si la phrase change
+// la région vivante, invisible à l'écran ; elle ne parle que si la phrase change. langue : celle de la phrase (la page
+// peut rester marquée en français quand le site est en anglais)
 export function creerDescription(calque, { doc = globalThis.document } = {}) {
   const el = doc.createElement('p');
   el.className = 'visuellement-cache monde-description';
@@ -85,8 +86,9 @@ export function creerDescription(calque, { doc = globalThis.document } = {}) {
   calque?.appendChild(el);
   return {
     element: el,
-    annoncer(texte) {
+    annoncer(texte, langue = 'fr') {
       if (!texte || el.textContent === texte) return false;
+      el.lang = langue;
       el.textContent = texte;
       return true;
     },

@@ -124,9 +124,10 @@ export function elementCartel(doc, s, t = FR) {
 
 // le panneau de la borne, dans le calque d'interface ; rend { element, fermer, action }
 // textes : ceux de la langue du site (langue.js), le français par défaut
-export function monterBorne(calque, { titre = FR.titre, intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document, textes: t = FR } = {}) {
+export function monterBorne(calque, { titre = FR.titre, intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document, textes: t = FR, langue = 'fr' } = {}) {
   const parcours = creerParcours(etapes);
-  const racine = el(doc, 'section', { class: 'monde-borne', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'monde-borne-titre' });
+  // lang : la langue des textes du panneau (la page peut rester marquée en français quand le site est en anglais)
+  const racine = el(doc, 'section', { class: 'monde-borne', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'monde-borne-titre', lang: langue });
   const tete = el(doc, 'h2', { id: 'monde-borne-titre', class: 'monde-borne-titre' }, titre);
   const corps = el(doc, 'div', { class: 'monde-borne-corps' });
   racine.append(tete, corps);

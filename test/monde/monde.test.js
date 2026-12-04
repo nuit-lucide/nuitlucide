@@ -217,6 +217,7 @@ describe('creerModuleMonde', () => {
     ctx.camera.position.set(0, 1.62, -80);
     m.surImage(0.016, ctx);
     expect(el.textContent).toMatch(/^Through the observation window/);
+    expect(el.lang).toBe('en');
     localStorage.removeItem('lang');
     // monté en anglais : la borne 3D et les invites le sont aussi
     localStorage.setItem('lang', 'en');
