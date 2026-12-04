@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EN, langueVisiteur, tr } from '../../www/musee/interface/textes.js';
+import { EN, langueVisiteur, tr, typo } from '../../www/musee/interface/textes.js';
 import { creerInterface } from '../../www/musee/interface/interface.js';
 import { annonceDe, GROUPES } from '../../www/musee/interface/panneau.js';
 import { ETAPES } from '../../www/musee/interface/didacticiel.js';
@@ -18,6 +18,13 @@ describe('la langue de l’interface', () => {
     document.body.innerHTML = '<div id="manette"><button class="manette-ouvrir"></button></div><div class="calque-modules"></div>';
   });
 
+  it('pose la typographie française à l’affichage, et laisse l’anglais tel quel', () => {
+    expect(typo('Reprendre ta visite ? Échap : sortir ; « Santé » !')).toBe('Reprendre ta visite\u202f? Échap\u00a0: sortir\u202f; «\u00a0Santé\u00a0»\u202f!');
+    expect(tr('fr', 'Reprendre ta visite ?')).toBe('Reprendre ta visite\u202f?');
+    expect(tr('en', 'Reprendre ta visite ?')).toBe('Resume your visit?');
+    expect(tr('en', 'Phrase inconnue : telle quelle')).toBe('Phrase inconnue : telle quelle');
+  });
+
   it('suit la préférence du site, le français par défaut', () => {
     expect(langueVisiteur(document, memoire())).toBe('fr');
     expect(langueVisiteur(document, memoire({ lang: 'en' }))).toBe('en');
@@ -30,7 +37,7 @@ describe('la langue de l’interface', () => {
     expect(tr('en', 'Réglages')).toBe('Settings');
     expect(tr('fr', 'Réglages')).toBe('Réglages');
     expect(tr('en', '{r} / {t} souvenirs', { r: 2, t: 7 })).toBe('2 / 7 memories');
-    expect(tr('fr', 'Lucioles retrouvées : {n} / {t}', { n: 1 })).toBe('Lucioles retrouvées : 1 / {t}');
+    expect(tr('fr', 'Lucioles retrouvées : {n} / {t}', { n: 1 })).toBe('Lucioles retrouvées\u00a0: 1 / {t}');
     expect(tr('en', 'Santé')).toBe('Santé');
   });
 

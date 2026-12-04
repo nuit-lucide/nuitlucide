@@ -67,6 +67,8 @@ export async function chargerRepliques(envoyer = globalThis.fetch) {
 export function creerSousTitre(calque, { doc = globalThis.document, minuterie = globalThis } = {}) {
   const el = doc.createElement('p');
   el.className = 'monde-sous-titre';
+  // le conservateur parle français, même quand le site est en anglais : le lecteur d'écran prend la bonne voix
+  el.lang = 'fr';
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.hidden = true;

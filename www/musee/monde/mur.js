@@ -1,6 +1,7 @@
 // Le mur de l'exposition éphémère « Ton souvenir du futur » : les cartels rapportés par les visiteurs de la nuit,
 // dessinés sur une seule toile (un appel de dessin). Couleurs : jetons de la direction artistique.
 import { couperLignes, POLICE_TEXTE, POLICE_TITRE } from '../moteur/editions3d.js';
+import { TEXTES, remplir } from './langue.js';
 
 // --nuit-800, --nuit-700, --nuit-600, --lune, --brume, --lampe
 const NUIT_800 = '#0B0F18';
@@ -13,7 +14,7 @@ const LAMPE = '#FFD49A';
 // 11 m × 2,75 m sur le mur : 186 pixels par mètre
 export const TOILE_MUR = [2048, 512];
 export const GRILLE = { colonnes: 6, lignes: 2, marge: 40, gouttiere: 24, entete: 76 };
-export const VIDE = 'Le mur attend le premier souvenir de la nuit. Compose le tien à la borne.';
+export const VIDE = TEXTES.fr.murVide;
 
 // places des cartels sur la toile : les plus récents d'abord, de gauche à droite puis de haut en bas
 export function placesCartels(l, h, n, g = GRILLE) {
@@ -29,13 +30,13 @@ export function placesCartels(l, h, n, g = GRILLE) {
 }
 
 // « vers 2038 » et le numéro d'inventaire de l'exposition
-export function ligneDate(s) {
-  const annee = s?.annee ? `vers ${s.annee}` : 'un jour';
+export function ligneDate(s, t = TEXTES.fr) {
+  const annee = s?.annee ? remplir(t.vers, { annee: s.annee }) : t.unJour;
   return s?.numero ? `${annee}, ${s.numero}` : annee;
 }
 
 // un cartel : plaque nuit, bord gauche en pointillés (souvenir du futur), titre, auteurs, date, filet, texte
-export function dessinerCartel(ctx, p, s) {
+export function dessinerCartel(ctx, p, s, t = TEXTES.fr) {
   const pad = 14;
   ctx.fillStyle = NUIT_700;
   ctx.fillRect(p.x, p.y, p.largeur, p.hauteur);
@@ -53,7 +54,7 @@ export function dessinerCartel(ctx, p, s) {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `640 20px ${POLICE_TITRE}`;
   ctx.fillStyle = LUNE;
-  for (const ligne of couperLignes(ctx, s?.titre ?? 'Souvenir sans titre', l, 2)) {
+  for (const ligne of couperLignes(ctx, s?.titre ?? t.sansTitre, l, 2)) {
     y += 22;
     ctx.fillText(ligne, p.x + pad, y);
   }
@@ -64,7 +65,7 @@ export function dessinerCartel(ctx, p, s) {
   ctx.font = `400 13px ${POLICE_TEXTE}`;
   ctx.fillStyle = BRUME;
   y += 17;
-  ctx.fillText(couperLignes(ctx, ligneDate(s), l, 1)[0] ?? '', p.x + pad, y);
+  ctx.fillText(couperLignes(ctx, ligneDate(s, t), l, 1)[0] ?? '', p.x + pad, y);
   y += 9;
   ctx.fillStyle = NUIT_600;
   ctx.fillRect(p.x + pad, y, l, 1);
@@ -78,34 +79,34 @@ export function dessinerCartel(ctx, p, s) {
 }
 
 // l'en-tête compte les souvenirs déposés par les visiteurs (chiffre de l'API), sinon le texte général
-export function enteteMur(depots) {
+export function enteteMur(depots, t = TEXTES.fr) {
   const n = Number(depots);
-  if (!Number.isInteger(n) || n <= 0) return 'Exposition éphémère : les souvenirs rapportés par les visiteurs';
-  return n === 1 ? 'Exposition éphémère : 1 souvenir rapporté par un visiteur' : `Exposition éphémère : ${n} souvenirs rapportés par les visiteurs`;
+  if (!Number.isInteger(n) || n <= 0) return t.entete0;
+  return n === 1 ? t.entete1 : remplir(t.enteteN, { n });
 }
 
 // la toile entière : en-tête, puis les cartels (ou la phrase d'attente)
-export function dessinerMur(ctx, l, h, souvenirs = [], depots = null) {
+export function dessinerMur(ctx, l, h, souvenirs = [], depots = null, t = TEXTES.fr) {
   ctx.fillStyle = NUIT_800;
   ctx.fillRect(0, 0, l, h);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.font = `640 34px ${POLICE_TITRE}`;
   ctx.fillStyle = LAMPE;
-  ctx.fillText('Ton souvenir du futur', GRILLE.marge, 50);
+  ctx.fillText(t.titre, GRILLE.marge, 50);
   ctx.font = `400 18px ${POLICE_TEXTE}`;
   ctx.fillStyle = BRUME;
   ctx.textAlign = 'right';
-  ctx.fillText(enteteMur(depots), l - GRILLE.marge, 50);
+  ctx.fillText(enteteMur(depots, t), l - GRILLE.marge, 50);
   ctx.textAlign = 'left';
   const liste = Array.isArray(souvenirs) ? souvenirs : [];
   if (!liste.length) {
     ctx.font = `400 22px ${POLICE_TEXTE}`;
     ctx.fillStyle = BRUME;
-    ctx.fillText(VIDE, GRILLE.marge, GRILLE.entete + 60);
+    ctx.fillText(t.murVide, GRILLE.marge, GRILLE.entete + 60);
     return 0;
   }
   const places = placesCartels(l, h, liste.length);
-  places.forEach((p, i) => dessinerCartel(ctx, p, liste[i]));
+  places.forEach((p, i) => dessinerCartel(ctx, p, liste[i], t));
   return places.length;
 }

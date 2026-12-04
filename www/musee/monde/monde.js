@@ -9,6 +9,7 @@ import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
 import { creerDescription, decrireBaie, momentDe } from './description.js';
 import { langueVisiteur } from '../interface/textes.js';
+import { actionsBorne, textesDe, traduireChoix } from './langue.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
@@ -16,12 +17,7 @@ import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
 export const HAUTEUR_YEUX = 1.62;
 // la borne sur la manette du téléphone : quatre gros boutons (ids de 20 caractères au plus, libellés de 24)
-export const ACTIONS_BORNE = [
-  { id: 'choix-precedent', libelle: 'Choix précédent' },
-  { id: 'choix-suivant', libelle: 'Choix suivant' },
-  { id: 'choisir', libelle: 'Choisir', style: 'principal' },
-  { id: 'retour', libelle: 'Retour' },
-];
+export const ACTIONS_BORNE = actionsBorne('fr');
 // le bouton A de la manette (et E au clavier) choisit aussi
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
@@ -323,7 +319,7 @@ export function creerModuleMonde({
     st.assis = { zone: 'borne' };
     // la manette du téléphone : parcourir les choix et choisir, en gros boutons (« Se lever » ferme la borne)
     ctx.assise?.prendre?.({
-      actions: ACTIONS_BORNE,
+      actions: actionsBorne(st.langue),
       surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? '') ?? false,
       position: { x: borne.x + avant[0] * 0.95, y: HAUTEUR_YEUX, z: borne.z + avant[1] * 0.95 },
       regard: { yaw: capVers(-avant[0], -avant[1]), pitch: -0.42 },
@@ -336,7 +332,8 @@ export function creerModuleMonde({
     doc.exitPointerLock?.();
     dire(st.suite.suivante('souvenir-futur'));
     st.panneau = monterBorne(st.calque, {
-      ...st.choix,
+      ...traduireChoix(st.choix, st.langue),
+      textes: textesDe(st.langue),
       envoyer,
       doc,
       surDepot: (s) => {
@@ -413,6 +410,9 @@ export function creerModuleMonde({
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
       // mouvement réduit : la préférence du système, ou le réglage de l'interface (data-mouvement sur <html>)
       const calme = Boolean(ctx.calme ?? fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || mouvementReduit();
+      // la langue du site (préférence « lang ») : textes de la borne, du mur et des invites
+      const langue = langueVisiteur(doc, fenetre?.localStorage);
+      const textes = textesDe(langue);
       const orbite = creerOrbite({ calme });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
@@ -434,8 +434,8 @@ export function creerModuleMonde({
       const aConstruire = [
         ['baie', () => creerBancs(amenagement.bancs, ctx.torche), 'bancsBaie'],
         ['galerie', () => creerBancs(bancsGalerie, ctx.torche), 'bancsGalerie'],
-        ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc }), 'borne'],
-        ['baie', () => creerMurSouvenirs(amenagement.mur, ctx.torche, { doc }), 'mur'],
+        ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc, titre: textes.titre }), 'borne'],
+        ['baie', () => creerMurSouvenirs(amenagement.mur, ctx.torche, { doc, textes }), 'mur'],
         ['baie', () => creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS }), 'cartelTerre'],
         ['baie', () => creerFlaqueDeSoleil(baie), 'flaque'],
       ];
@@ -499,6 +499,7 @@ export function creerModuleMonde({
         choix: null,
         ouverture: false,
         temps: 0,
+        langue,
         // l'horloge des nuages et de l'aurore : arrêtée en mouvement réduit
         tempsCiel: 0,
         calme,
@@ -519,10 +520,10 @@ export function creerModuleMonde({
 
       for (const b of [...amenagement.bancs, ...bancsGalerie]) {
         ctx.collisions?.ajouter?.(boiteBanc(b));
-        ctx.interactions?.ajouter?.({ id: `monde:banc:${b.id}`, position: { x: b.x, y: 0.45, z: b.z }, rayon: 1.7, libelle: 's’asseoir', action: () => asseoir(ctx, b) });
+        ctx.interactions?.ajouter?.({ id: `monde:banc:${b.id}`, position: { x: b.x, y: 0.45, z: b.z }, rayon: 1.7, libelle: textes.sAsseoir, action: () => asseoir(ctx, b) });
       }
       const pb = amenagement.borne;
-      ctx.interactions?.ajouter?.({ id: 'monde:borne', position: { x: pb.x, y: 1.1, z: pb.z }, rayon: 1.8, libelle: 'composer ton souvenir du futur', action: () => ouvrirBorne(ctx) });
+      ctx.interactions?.ajouter?.({ id: 'monde:borne', position: { x: pb.x, y: 1.1, z: pb.z }, rayon: 1.8, libelle: textes.composer, action: () => ouvrirBorne(ctx) });
 
       st.surReveil = (e) => {
         if (!st) return;

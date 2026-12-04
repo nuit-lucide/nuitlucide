@@ -136,6 +136,15 @@ describe('appel à Claude avec notre serveur MCP', () => {
     expect((await panneMuette.repondre('Q', [], 'ip')).statut).toBe(502);
   });
 
+  it('répond proprement et note la panne quand ce qui tombe n’est pas une erreur en règle', async () => {
+    const logger = createLogger();
+    const client = { beta: { messages: { create: vi.fn(() => Promise.reject('coupure sèche '.repeat(40))) } } };
+    const r = await creerAssistant({ client, urlMcp: 'u', logger }).repondre('Q', [], 'ip');
+    expect(r).toEqual({ statut: 502, erreur: 'L’assistant ne répond pas pour le moment. Réessaie dans un instant.' });
+    const [{ message }] = logger.list({ component: 'assistant' });
+    expect([message.startsWith('coupure sèche'), message.length]).toEqual([true, 300]);
+  });
+
   it('reste éteint sans clé ou sans adresse MCP', () => {
     expect(creerAssistant({ cle: undefined, urlMcp: 'u' }).actif).toBe(false);
     expect(creerAssistant({ client: fauxClient({}), urlMcp: undefined }).actif).toBe(false);
