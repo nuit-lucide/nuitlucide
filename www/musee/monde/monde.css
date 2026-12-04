@@ -21,11 +21,17 @@
   z-index: 30;
 }
 .monde-sous-titre[hidden] { display: none; }
-/* borne ouverte : le sous-titre se range à gauche du panneau */
-body:has(.monde-borne) .monde-sous-titre {
-  right: auto;
-  margin: 0;
-  max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
+/* téléphone : sous la rangée de boutons de l'interface (Plan, Réglages, Photo) */
+@media (max-width: 720px) {
+  .monde-sous-titre { top: calc(var(--e-7) + var(--e-6) + var(--e-2)); }
+}
+/* borne ouverte, sur grand écran : le sous-titre se range à gauche du panneau (sur téléphone, le panneau couvre tout) */
+@media (min-width: 721px) {
+  body:has(.monde-borne) .monde-sous-titre {
+    right: auto;
+    margin: 0;
+    max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
+  }
 }
 .monde-sous-titre-qui {
   display: block;
@@ -34,13 +40,13 @@ body:has(.monde-borne) .monde-sous-titre {
   font-weight: var(--graisse-forte);
 }
 
+/* sous la rangée de boutons de l'interface (en haut à droite), défilant si l'écran est court */
 .monde-borne {
   position: fixed;
-  top: 50%;
+  top: calc(var(--e-8) + var(--e-7) + var(--e-2));
   right: var(--marge);
-  transform: translateY(-50%);
   width: min(var(--largeur-cartel), calc(100vw - 2 * var(--marge)));
-  max-height: calc(100vh - 2 * var(--e-6));
+  max-height: calc(100vh - var(--e-8) - var(--e-7) - var(--e-2) - var(--e-5));
   overflow-y: auto;
   padding: var(--e-6);
   background: var(--nuit-700);
@@ -68,3 +74,10 @@ body:has(.monde-borne) .monde-sous-titre {
 .monde-borne-actions { display: flex; flex-wrap: wrap; gap: var(--e-3); }
 .monde-borne-erreur { margin: 0 0 var(--e-4); color: var(--signal); }
 .monde-borne .cartel { margin: 0 0 var(--e-5); }
+/* téléphone : le panneau de la borne commence sous la rangée de boutons, plus courte qu'à l'ordinateur */
+@media (max-width: 720px) {
+  .monde-borne {
+    top: calc(var(--e-7) + var(--e-6) + var(--e-2));
+    max-height: calc(100vh - var(--e-7) - var(--e-6) - var(--e-2) - var(--e-4));
+  }
+}

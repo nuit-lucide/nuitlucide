@@ -33,6 +33,7 @@ describe('le panneau Réglages', () => {
     expect(cles).not.toContain('regard.tactile');
     expect(cles).not.toContain('vue');
     expect(p.bouton.textContent).toBe('Réglages');
+    expect(p.bouton.getAttribute('aria-keyshortcuts')).toBe('Escape');
     p.demonter();
     expect(document.querySelector('.nl-reglages')).toBeNull();
   });
@@ -160,6 +161,15 @@ describe('le panneau Réglages', () => {
     reglages.definir('contraste', true);
     p.ouvrir();
     expect(annonce.textContent).toBe('');
+  });
+
+  it('précise ce que veut dire « Essentielles », lu avec le choix des voix', () => {
+    const p = monterReglages({ doc: document, conteneur: coin, reglages });
+    const choix = p.dialogue.querySelector('input[data-cle="voix"]').closest('fieldset');
+    const precision = p.dialogue.querySelector(`#${choix.getAttribute('aria-describedby')}`);
+    expect(precision.textContent).toContain('les œuvres qui se réveillent');
+    const en = monterReglages({ doc: document, conteneur: coin, reglages, lang: 'en' });
+    expect(en.dialogue.querySelector('.nl-precision').textContent).toContain('Essential only');
   });
 
   it('se replie sans <dialog> natif', () => {

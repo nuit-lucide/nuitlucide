@@ -73,7 +73,7 @@ describe('attraper les lucioles', () => {
     expect(document.getElementById('edition-2014').hasAttribute('data-trouvee')).toBe(true);
     expect(document.getElementById('edition-2014').scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
     expect(document.getElementById('nuits-nombre').textContent).toBe('1');
-    expect(document.getElementById('annonce').textContent).toBe('Nuit 2014 retrouvée : 1 sur 20.');
+    expect(document.getElementById('annonce').textContent).toBe('Nuit 2014 retrouvée\u00a0: 1 sur 20.');
     expect(l.trouver('2014')).toBe(false);
     expect(JSON.parse(localStorage.getItem(CLE))).toEqual(['2014']);
   });

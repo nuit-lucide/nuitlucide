@@ -106,12 +106,12 @@ function ajuster(c2d, texte, largeur) {
   return `${t.trimEnd()}…`;
 }
 
-export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs }) {
+export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs, etiquettes = true, marge = MARGE }) {
   const k = couleurs;
   c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   c2d.fillStyle = k.fond;
   c2d.fillRect(0, 0, largeur, hauteur);
-  const cadre = cadrer(bornes(zones), largeur, hauteur);
+  const cadre = cadrer(bornes(zones), largeur, hauteur, marge);
   const { s } = cadre;
   const taille = Math.max(10, Math.min(13, s * 1.6));
   c2d.textBaseline = 'middle';
@@ -124,7 +124,7 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
     c2d.lineWidth = z.id === zone ? 2 : 1;
     c2d.strokeStyle = z.id === zone ? k.lampe : vue ? k.brume : k.filet;
     c2d.strokeRect(x + 0.5, y + 0.5, l - 1, h - 1);
-    if (l < 28 || h < 18) continue;
+    if (!etiquettes || l < 28 || h < 18) continue;
     const c = compte.get(z.id);
     c2d.font = `${taille}px ${k.police}`;
     c2d.fillStyle = vue ? k.lune : k.brume;
@@ -161,6 +161,88 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
     c2d.fill();
   }
   return cadre;
+}
+
+// La mini-carte : tout le musée en petit, le visiteur et sa lampe. Décorative (le plan M en est la version
+// accessible). Redessinée au plus quatre fois par seconde, et seulement si le visiteur a bougé ; rien quand elle
+// est cachée.
+export const PERIODE_MINI = 0.25;
+
+export function monterMiniCarte({ doc = globalThis.document, conteneur, suivi, planDe = () => null, joueur = () => null, stockage = globalThis.localStorage, surClic = null } = {}) {
+  if (!conteneur || !suivi) return null;
+  const toile = doc.createElement('canvas');
+  toile.className = 'nl-mini';
+  toile.setAttribute('aria-hidden', 'true');
+  toile.hidden = true;
+  conteneur.append(toile);
+  // un clic (souris libre) ouvre le plan complet ; au clavier, c'est M
+  if (typeof surClic === 'function') toile.addEventListener('click', () => surClic());
+  let attente = 0;
+  let zones = null;
+  let couleurs = null;
+  let compte = null;
+  let lucioles = [];
+  // la dernière pose dessinée : trois nombres, rien d'alloué d'une image à l'autre
+  let dx = Number.NaN;
+  let dz = 0;
+  let dcap = 0;
+  const preparer = () => {
+    const plan = planDe();
+    if (!plan) return false;
+    zones = zonesDuPlan(plan);
+    compte = compterParSalle(plan, suivi.reveillees);
+    const trouvees = lireLucioles(stockage);
+    lucioles = (plan.lucioles ?? []).filter((l) => trouvees.has(String(l.annee))).map((l) => [l.position[0], l.position[2]]);
+    couleurs = couleursDe(doc);
+    return true;
+  };
+  const dessiner = () => {
+    const j = joueur();
+    if (!j || (!zones && !preparer())) return false;
+    const largeur = toile.clientWidth || 220;
+    const hauteur = toile.clientHeight || 100;
+    const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
+    if (toile.width !== Math.round(largeur * dpr)) toile.width = Math.round(largeur * dpr);
+    if (toile.height !== Math.round(hauteur * dpr)) toile.height = Math.round(hauteur * dpr);
+    const c2d = toile.getContext?.('2d');
+    if (!c2d) return false;
+    dessinerPlan(c2d, { largeur, hauteur, dpr, zones, visitees: suivi.visitees, zone: suivi.zone, compte, joueur: j, lucioles, couleurs, etiquettes: false, marge: 6 });
+    dx = j.x;
+    dz = j.z;
+    dcap = j.cap;
+    return true;
+  };
+  // une salle de plus, un souvenir, une luciole : le décor change, il est relu au prochain dessin
+  const oublier = () => {
+    zones = null;
+    dx = Number.NaN;
+  };
+  const desabonner = suivi.surChangement(oublier);
+  return {
+    toile,
+    afficher(v) {
+      toile.hidden = !v;
+      if (v) oublier();
+      return v;
+    },
+    // le contraste élevé change les couleurs : elles sont relues
+    rafraichir: oublier,
+    maj(dt, x, z, cap) {
+      if (toile.hidden) return false;
+      attente -= dt;
+      if (attente > 0) return false;
+      attente = PERIODE_MINI;
+      if (x === dx && z === dz && cap === dcap) return false;
+      return dessiner();
+    },
+    get visible() {
+      return !toile.hidden;
+    },
+    demonter() {
+      desabonner();
+      toile.remove();
+    },
+  };
 }
 
 export function monterCarte({

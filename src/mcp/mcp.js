@@ -15,7 +15,9 @@ import { sansBarreFinale } from '../render/adresse.js';
 import { pageBranchement, texteBranchement } from '../render/branchement.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
 import { texteMur } from '../render/exposition.js';
+import { routesMachine } from '../render/machine.js';
 import { isTerminalClient, sendText } from '../render/negotiate.js';
+import { routesPagesTexte } from '../render/pages-texte.js';
 import { accorder, composer, creerExposition, REFUS_EXPOSITION, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from './pilote.js';
@@ -302,24 +304,28 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
     },
   );
 
+  // Les salles proposées à la saisie d'un argument, parmi celles qui conviennent à l'invite.
+  const sallesProposees = (convient) => (saisie) => musee.salles
+    .filter((s) => musee.dansSalle(s.id).some(convient))
+    .map((s) => s.nom)
+    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
   server.registerPrompt(
     'visite_guidee',
-    { title: 'Visite guidée', description: 'Une visite du musée sur le thème de ton choix', argsSchema: { theme: z.string().max(80) } },
+    {
+      title: 'Visite guidée',
+      description: 'Une visite du musée sur le thème de ton choix : une salle, ou un mot comme « océan »',
+      argsSchema: { theme: completable(z.string().max(80), sallesProposees(Boolean)) },
+    },
     ({ theme }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Fais-moi visiter le musée Nuit Lucide sur le thème « ${theme} » : lance la visite, compose-la pour que je puisse la suivre dans le musée, raconte l’étape la plus belle avec sa racine réelle et sa source, puis propose-moi de la réveiller.` } }],
     }),
   );
-  // Les salles proposées à la saisie : celles qui mènent à au moins une racine sourcée.
-  const sallesEnracinees = (saisie) => musee.salles
-    .filter((s) => musee.dansSalle(s.id).some((o) => o.racine?.source))
-    .map((s) => s.nom)
-    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
   server.registerPrompt(
     'reussite_reelle',
     {
       title: 'La réussite bien réelle',
       description: 'Derrière un souvenir imaginé, le fait réel et sa source',
-      argsSchema: { salle: completable(z.string().max(60), sallesEnracinees) },
+      argsSchema: { salle: completable(z.string().max(60), sallesProposees((o) => o.racine?.source)) },
     },
     ({ salle }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Dans la salle « ${salle} » du musée Nuit Lucide, cherche les souvenirs qui mènent à une source, choisis-en un et raconte sa racine : la réussite bien réelle, sa date et sa source. Sépare clairement le fait réel du souvenir imaginé.` } }],
@@ -378,6 +384,8 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
   routesExposition(app, { exposition, visiteurDe, logger });
   routesVisites(app, { musee, visites, site: adresse });
   routesCartels(app, { musee, site: adresse });
+  routesPagesTexte(app, { site: adresse });
+  routesMachine(app, { musee, site: adresse });
 
   const erreur = (res, statut, message) => res.status(statut).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
   app.post('/mcp', async (req, res, next) => {

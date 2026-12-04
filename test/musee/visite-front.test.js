@@ -44,7 +44,7 @@ describe('visite sans 3D : le script', () => {
     document.getElementById('tout-eclairer').click();
     const cartels = document.querySelectorAll('[data-reveil]');
     expect([...cartels].every((c) => c.dataset.etat === 'reveille')).toBe(true);
-    expect(document.getElementById('annonce').textContent).toBe(`Tout le musée est éclairé : ${cartels.length} souvenirs réveillés.`);
+    expect(document.getElementById('annonce').textContent).toBe(`Tout le musée est éclairé\u00a0: ${cartels.length} souvenirs réveillés.`);
   });
 
   it('taper 1639 allume toute la visite, et la lampe révèle les lucioles', async () => {

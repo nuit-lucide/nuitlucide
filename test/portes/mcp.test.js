@@ -1,6 +1,7 @@
 // Serveur MCP du musée : initialize, tools/list et chaque tools/call, cas réussis et cas refusés.
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { NOM_SERVEUR } from '../../src/mcp/mcp.js';
 import { creerMusee } from '../../src/mcp/musee.js';
@@ -42,6 +43,14 @@ describe('protocole', () => {
     expect(JSON.parse(plan.body.result.contents[0].text).oeuvres).toBe(7);
     const compteur = await rpc(app, 'resources/read', { uri: 'musee://compteur' });
     expect(JSON.parse(compteur.body.result.contents[0].text).total).toBe(0);
+  });
+
+  it('propose les salles du musée à la saisie du thème d’une visite', async () => {
+    const { app } = appMcp();
+    const completer = async (value) => (await rpc(app, 'completion/complete', { ref: { type: 'ref/prompt', name: 'visite_guidee' }, argument: { name: 'theme', value } })).body.result.completion.values;
+    expect(await completer('esp')).toEqual(['Espace']);
+    expect((await completer('')).length).toBeGreaterThan(1);
+    expect(await completer('zzz')).toEqual([]);
   });
 
   it('propose pour la réussite réelle les seules salles qui ont une source', async () => {
@@ -240,5 +249,18 @@ describe('dans l’application complète', () => {
     expect(salle.erreur).toBe(false);
     expect(salle.phrase).toContain('Salle « Espace »');
     expect((await request(app).get('/api/souvenirs')).body.libelle).toBe('souvenirs réveillés par les visiteurs');
+  });
+});
+
+describe('une panne du serveur MCP', () => {
+  it('part au journal sous le nom « mcp », sans laisser la requête en suspens', async () => {
+    const { app } = appMcp();
+    app.use((err, _req, res, _next) => res.status(500).json({ composant: err.component, message: err.message }));
+    const panne = vi.spyOn(McpServer.prototype, 'connect').mockRejectedValueOnce(new Error('liaison refusée'));
+    const r = await rpc(app, 'tools/list');
+    panne.mockRestore();
+    expect(r.status).toBe(500);
+    expect(r.body).toEqual({ composant: 'mcp', message: 'liaison refusée' });
+    expect((await rpc(app, 'tools/list')).body.result.tools).toHaveLength(8);
   });
 });

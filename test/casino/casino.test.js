@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
-import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
+import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
-import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
-import { caisseMemoire, fauxCtx, fauxWS, MUSEE } from './aides.js';
+import { gagnerDans, lectureTable, ligneEtat, mainEnMots, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
+import { caisseMemoire, fauxCtx, fauxWS, hasardAGraine, MUSEE } from './aides.js';
 
 const tourner = (c, secondes, pas = 0.1) => {
   for (let t = 0; t < secondes; t += pas) c.maj(pas);
@@ -19,7 +19,13 @@ async function monter({ hasard = () => 0.5, caisse = caisseMemoire(10), ...optio
   return { module, ctx, c, caisse };
 }
 
+// des parties reproductibles : le sabot de la table solo n'est plus tiré au vrai hasard (un double blackjack
+// d'entrée réglait la manche tout de suite et rendait la mise : « expected 10 to be 8 », une fois sur 500)
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
   document.head.innerHTML = '';
   document.body.innerHTML = '';
 });
@@ -57,7 +63,9 @@ describe('les machines à sous', () => {
     ctx.interactionsFaites[0].action();
     expect(ctx.assises[0].position.y).toBeGreaterThan(1);
     expect(c.assis).toEqual({ type: 'machine', i: 0 });
-    expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(AIDE.machine);
+    // l'aide affichée suit la typographie française (insécable avant les deux-points)
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(typo(AIDE.machine));
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toContain('Entrée\u00a0:');
     expect(boutons(ctx)).toEqual(['moins', 'tirer', 'plus']);
     // un second geste pendant qu'on est assis ne rassoit pas
     c.asseoirTable(0);
@@ -89,7 +97,7 @@ describe('les machines à sous', () => {
     expect(debloques).toEqual(['jackpot']);
     // le succès débloqué s'annonce au panneau
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { id: 'jackpot', titre: 'Jackpot', jetons: 2 } }));
-    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès « Jackpot » : +2 jetons.');
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès «\u00a0Jackpot\u00a0»\u00a0: +2 jetons.');
     expect(ctx.ui.querySelector('.casino-resultat').dataset.rarete).toBe('Jackpot, légendaire');
     await vi.waitFor(() => expect(ctx.ui.querySelector('.casino-source').textContent).toMatch(/écrit à l’avance/));
     tourner(c, DUREE_JACKPOT + 0.5);
@@ -169,6 +177,12 @@ describe('la table de blackjack', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     c.maj(0.1);
     expect(c.table.vue.places[0].mise).toBeGreaterThan(0);
+    // les cartes données sont lues au lecteur d'écran, en toutes lettres, sans être affichées
+    const lecture = ctx.ui.querySelector('.casino-lecture');
+    expect(lecture.getAttribute('aria-live')).toBe('polite');
+    expect(lecture.textContent).toMatch(/^Vos cartes\u00a0: .+ de (pique|cœur|carreau|trèfle)/);
+    c.lever();
+    expect(lecture.textContent).toBe('');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
   });
   it('« Aller voir l’œuvre » relève le visiteur', async () => {
@@ -224,6 +238,93 @@ describe('le carnet de succès', () => {
   });
 });
 
+describe('le focus du panneau', () => {
+  it('la barre d’actions : un seul bouton dans l’ordre de tabulation, celui qui est choisi', () => {
+    const calque = document.createElement('div');
+    document.body.append(calque);
+    const ui = creerInterface(calque);
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }, { id: 'b', libelle: 'B', actif: false }, { id: 'c', libelle: 'C' }], () => {});
+    const tab = () => [...calque.querySelectorAll('.casino-action')].map((b) => b.tabIndex);
+    expect(tab()).toEqual([0, -1, -1]);
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.deplacer(1);
+    expect(tab()).toEqual([-1, -1, 0]);
+    expect(document.activeElement.dataset.action).toBe('c');
+    calque.remove();
+  });
+  it('se lever rend le focus à ce qui l’avait avant (la scène), ou le libère', () => {
+    const scene = document.createElement('canvas');
+    scene.tabIndex = 0;
+    const calque = document.createElement('div');
+    document.body.append(scene, calque);
+    const ui = creerInterface(calque);
+    scene.focus();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.fermer();
+    expect(document.activeElement).toBe(scene);
+    // sans élément d'origine (la page elle-même), le bouton perd le focus au lieu de le garder caché
+    document.body.focus();
+    scene.remove();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    ui.fermer();
+    expect(calque.contains(document.activeElement)).toBe(false);
+    // fermer sans focus dans le panneau ne déplace rien
+    const autre = document.createElement('button');
+    document.body.append(autre);
+    autre.focus();
+    ui.fermer();
+    expect(document.activeElement).toBe(autre);
+    calque.remove();
+    autre.remove();
+  });
+});
+
+describe('le nom du panneau', () => {
+  it('dit où l’on est assis : machine, table de blackjack, poker', () => {
+    const calque = document.createElement('div');
+    const ui = creerInterface(calque);
+    const panneau = calque.querySelector('.casino-panneau');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs');
+    ui.ouvrir('Table de blackjack', 'aide');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs, Table de blackjack');
+    ui.ouvrir('', 'aide');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs');
+  });
+});
+
+describe('la typographie française des textes affichés', () => {
+  it('insécable avant « : ; ! ? », à l’intérieur des guillemets, sans toucher aux adresses ni aux heures', () => {
+    const n = '\u00a0';
+    expect(typo('Commune : Le pavé')).toBe(`Commune${n}: Le pavé`);
+    expect(typo('Carte ?')).toBe(`Carte${n}?`);
+    expect(typo('Vingt et un !')).toBe(`Vingt et un${n}!`);
+    expect(typo('Rien ; fin')).toBe(`Rien${n}; fin`);
+    expect(typo('Succès « Jackpot » : +2')).toBe(`Succès «${n}Jackpot${n}»${n}: +2`);
+    expect(typo('Pot: 3')).toBe(`Pot${n}: 3`);
+    expect(typo('https://nuitlucide.fr/musee/')).toBe('https://nuitlucide.fr/musee/');
+    expect(typo('ouvert de 16:39 à 8:01')).toBe('ouvert de 16:39 à 8:01');
+    expect(typo('?début')).toBe('?début');
+    expect(typo(`déjà${n}: bon`)).toBe(`déjà${n}: bon`);
+    expect(typo(null)).toBeNull();
+  });
+  it('le panneau l’applique à ses messages, résultats, commentaires et sous-titres', () => {
+    const calque = document.createElement('div');
+    const ui = creerInterface(calque);
+    ui.message('Pot : 3');
+    ui.resultat({ rarete: 'Commune', titre: 'Le pavé : un toit', gain: 'Nouveau !' });
+    ui.commentaire('Pourquoi ? Parce que.', 'Source : le guide');
+    ui.sousTitre('Carte ?');
+    const textes = [...calque.querySelectorAll('p, h3')].map((e) => e.textContent).join(' | ');
+    expect(textes).not.toMatch(/ [:;!?]/);
+    expect(textes).toContain('Pot\u00a0: 3');
+    expect(calque.querySelector('.casino-sous-titres').textContent).toBe('Carte\u00a0?');
+  });
+});
+
 describe('petites règles de la table et de l’interface', () => {
   it('cap et inclinaison du regard, comme le moteur (cap 0 vers −z)', () => {
     const o = orientation({ x: 0, y: 1.5, z: 1 }, { x: 0, y: 1, z: 0 });
@@ -260,6 +361,17 @@ describe('petites règles de la table et de l’interface', () => {
     expect(ligneEtat({ ...vue, croupier: { total: 19 }, places: [{ cartes: [1, 2], total: 20, resultat: 'gagne', retour: 4 }] })).toBe('Vous : 20 · Croupier : 19 · Gagné, +4 jetons');
     expect(ligneEtat({ ...vue, croupier: { total: 19 }, places: [{ cartes: [1, 2], total: 17, resultat: 'perd', retour: 0 }] })).toBe('Vous : 17 · Croupier : 19 · Perdu');
     expect(pluriel(1, 'jeton')).toBe('1 jeton');
+  });
+  it('les cartes en toutes lettres pour le lecteur d’écran', () => {
+    expect(mainEnMots([])).toBe('');
+    expect(mainEnMots([0])).toBe('As de pique');
+    expect(mainEnMots([22, 6, null])).toBe('Dix de cœur, Sept de pique et une carte cachée');
+    const vue = { moi: 0, croupier: { cartes: [], total: 0 }, places: [{ cartes: [] }] };
+    expect(lectureTable(vue)).toBe('');
+    expect(lectureTable(null)).toBe('');
+    const enJeu = { moi: 0, croupier: { cartes: [6, null], total: 7 }, places: [{ cartes: [22, 12], total: 20 }] };
+    expect(lectureTable(enJeu)).toBe('Vos cartes : Dix de cœur et Roi de pique, total 20. Croupier : Sept de pique et une carte cachée, 7.');
+    expect(lectureTable({ ...enJeu, croupier: { cartes: [], total: 0 } })).toBe('Vos cartes : Dix de cœur et Roi de pique, total 20.');
   });
   it('l’interface : menu sans bouton actif, déplacement, style chargé une fois', () => {
     const liens = [];

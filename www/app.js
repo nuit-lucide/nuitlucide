@@ -19,7 +19,7 @@ globalThis.addEventListener('unhandledrejection', (e) =>
 export const DICT = {
   fr: {
     skip: 'Aller aux portes du musée',
-    offline: 'Connexion perdue : tu restes sur la version enregistrée.',
+    offline: 'Connexion perdue\u00a0: tu restes sur la version enregistrée.',
     message: 'Tes souvenirs du futur s’effacent.',
     pitch: 'Le musée des réussites de l’Humanité, de 2026 à 2046. La nuit, ses souvenirs dorment dans le noir. Ta lampe les réveille.',
     entrer: 'Entrer dans le musée',
@@ -34,7 +34,7 @@ export const DICT = {
     privacy: 'Confidentialité',
     planche: 'Planche de style',
     switch: 'English',
-    pleinFeu: 'Il est 16 h 39 : tout le musée s’allume.',
+    pleinFeu: 'Il est 16 h 39\u00a0: tout le musée s’allume.',
     hasard: 'Ou laisse le hasard choisir un souvenir',
     hasardTire: 'Le hasard a tiré',
     hasardVoir: 'Aller le voir',
@@ -76,8 +76,8 @@ export const DICT = {
 // Les répliques de Pythie, l'IA du prompt d'entrée : [français, anglais].
 export const TEXTES_PYTHIE = {
   promptMarque: ['Pythie 0.3 · assistant expérimental · décembre 2026', 'Pythia 0.3 · experimental assistant · December 2026'],
-  promptAccueil: ['Bonjour ! Je réponds à tout. Ou presque.', 'Hello! I can answer anything. Almost.'],
-  promptLabel: ['Pose-moi une question, n’importe laquelle :', 'Ask me a question, any question:'],
+  promptAccueil: ['Bonjour\u00a0! Je réponds à tout. Ou presque.', 'Hello! I can answer anything. Almost.'],
+  promptLabel: ['Pose-moi une question, n’importe laquelle\u00a0:', 'Ask me a question, any question:'],
   promptEnvoyer: ['Envoyer', 'Send'],
   promptNote: ['Rien de ce que tu tapes ne quitte ton navigateur.', 'Nothing you type leaves your browser.'],
   promptReflechit: ['Pythie réfléchit…', 'Pythia is thinking…'],
@@ -92,7 +92,7 @@ for (const [cle, [francais, anglais]] of Object.entries(TEXTES_PYTHIE)) {
 // 3 bis) Les lucioles en direct : combien de visiteurs parcourent le musée partagé en ce moment
 // (GET /api/lucioles, servi par l'edge). Rien ne s'affiche si l'appel échoue.
 export const TEXTES_DIRECT = {
-  directAucune: ['Aucune luciole dans le musée pour l’instant : sois la première ce soir.', 'No firefly in the museum yet: be the first tonight.'],
+  directAucune: ['Aucune luciole dans le musée pour l’instant\u00a0: sois la première ce soir.', 'No firefly in the museum yet: be the first tonight.'],
   directUne: ['Une luciole visite le musée en ce moment.', 'One firefly is visiting the museum right now.'],
   directPlusieurs: ['{n} lucioles visitent le musée en ce moment.', '{n} fireflies are visiting the museum right now.'],
 };

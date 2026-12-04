@@ -48,6 +48,11 @@ describe('le didacticiel de la première visite', () => {
     expect(d.etape).toBe('plan');
     carte = true;
     d.maj(0.1);
+    // la dernière consigne dit où retrouver toutes les commandes, puis s'efface d'elle-même
+    expect(d.etape).toBe('aide');
+    expect(d.element.querySelector('.nl-touche').textContent).toBe('H');
+    expect(d.maj(1)).toBe(false);
+    d.maj(3);
     expect(d.fini).toBe(true);
     expect(d.actif).toBe(false);
     expect(stockage.m.get(CLE)).toBe('1');

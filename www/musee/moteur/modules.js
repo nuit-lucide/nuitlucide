@@ -148,6 +148,7 @@ export function creerModules({
   oeuvres = () => [],
   reveiller = () => false,
   reglages = null,
+  vue = null,
   dire = null,
   aller = null,
   planActuel = () => null,
@@ -206,6 +207,8 @@ export function creerModules({
     // pour l'interface : les réglages communs (sensibilités, voix, volume, vue), le voyage vers un point du plan,
     // le plan du moment, et le réveil (état, compte, reprise silencieuse d'une visite)
     reglages,
+    // la vue (première ou troisième personne) : { mode, basculer() }, absente si le jeu ne la propose pas
+    vue,
     aller,
     planActuel,
     reveil,

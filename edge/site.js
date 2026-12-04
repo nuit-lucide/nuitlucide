@@ -23,6 +23,8 @@ import { codeValide, origineAcceptee, tirerCode } from './manette/protocole.js';
 const MARQUE = 'X-Nuitlucide-Edge';
 // Qui a servi, et quel commit de main est en ligne à l'edge (passé par edge/deployer.sh).
 const marque = (env, qui) => ({ [MARQUE]: qui, 'X-Nuitlucide-Version': env.VERSION_SITE ?? 'locale' });
+// Server-Timing : ce que coûte la réponse, visible dans les outils du navigateur (edge ou origine, en ms)
+const temps = (nom, debut, fin) => ({ 'Server-Timing': `${nom};dur=${Math.max(0, Math.round(fin - debut))}` });
 const ESSAIS_CODE = 5;
 
 function avecEntetes(reponse, entetes) {
@@ -102,6 +104,7 @@ export function creerSite({
     let reponse = null;
     // Jamais pour curl : le cache du datacenter ne distingue pas le rendu texte du rendu page.
     const duree = terminal ? 0 : dureeCacheEdge(requete.method, url);
+    const debut = horloge();
     try {
       reponse = await versOrigine(requeteOrigine(requete, url, env), duree ? { cf: { cacheEverything: true, cacheTtl: duree } } : undefined);
     } catch {
@@ -120,7 +123,8 @@ export function creerSite({
       });
       ctx.waitUntil(cacheSecours().put(cle, copie).catch(() => undefined));
     }
-    return reponse;
+    // une poignée de main WebSocket (101) passe telle quelle
+    return reponse.status === 101 ? reponse : avecEntetes(reponse, temps('origine', debut, horloge()));
   }
 
   // ---------- Fichiers statiques ----------
@@ -140,6 +144,7 @@ export function creerSite({
     const tous = candidats(url.pathname);
     const connus = tous.length > 1 ? await fichiersConnus(env, url) : null;
     const essais = tous.filter(({ fichier }) => !connus || connus.has(fichier));
+    const debut = horloge();
     for (const { fichier, rediriger } of essais) {
       const reponse = await env.ASSETS.fetch(new Request(new URL(fichier, url), { method: requete.method, headers: requete.headers }));
       if (reponse.status === 404) continue;
@@ -148,7 +153,7 @@ export function creerSite({
       if (requete.method === 'GET' && reponse.status === 200 && page) compterVue(requete, url, env, ctx);
       // Une page a aussi une version texte pour curl, à la même adresse.
       const negociation = page ? { Vary: 'Accept, User-Agent' } : {};
-      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique') });
+      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique'), ...temps('edge', debut, horloge()) });
     }
     return origine(requete, url, env, ctx); // pas de fichier : peut-être une route du serveur
   }
@@ -190,6 +195,57 @@ export function creerSite({
     const reponse = Response.json(corps, { headers: { 'Cache-Control': 'public, max-age=15' } });
     ctx.waitUntil(cacheSecours().put(cle, reponse.clone()).catch(() => undefined));
     return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'lucioles') });
+  }
+
+  // ---------- Preuve du service par l'edge ----------
+  // /edge.json : le centre de données qui répond, la version servie, et ce que l'edge mesure à l'instant :
+  // le temps de réponse de l'origine (/sante), l'âge de la copie de secours de l'accueil, les lucioles en ligne.
+  // Gardé 5 s par centre de données : un afflux sur cette page ne retombe pas sur l'origine.
+  async function etat(requete, url, env, ctx) {
+    const cle = `${url.origin}/__edge/etat`;
+    const garde = await cacheSecours().match(cle).catch(() => undefined);
+    if (garde) return avecEntetes(garde, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
+    const base = env.ORIGINE ? new URL(env.ORIGINE) : url;
+    const debut = horloge();
+    const mesure = (statut) => ({ statut, ms: Math.round(horloge() - debut) });
+    const [sante, copie, enLigne] = await Promise.all([
+      versOrigine(new Request(new URL('/sante', base), { headers: { 'user-agent': 'nuitlucide-edge-etat-bot' } })).then((r) => mesure(r.status), () => mesure(0)),
+      env.SECOURS?.getWithMetadata(cleDurable(new URL('/', base), false), 'arrayBuffer').then((c) => c?.metadata?.quand ?? null, () => null) ?? null,
+      lucioles(url, env, ctx).then((r) => r.json()).then((c) => c.lucioles, () => null),
+    ]);
+    const corps = {
+      servi_par: 'Cloudflare Workers',
+      centre: requete.cf?.colo ?? null,
+      version: env.VERSION_SITE ?? 'locale',
+      origine: sante,
+      copie_de_secours_accueil: copie,
+      lucioles_en_ligne: enLigne,
+      heure: new Date(horloge()).toISOString(),
+    };
+    const reponse = Response.json(corps, { headers: { 'Cache-Control': 'public, max-age=5' } });
+    ctx.waitUntil(cacheSecours().put(cle, reponse.clone()).catch(() => undefined));
+    return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
+  }
+
+  // /edge.txt : le même état, lisible dans un terminal (80 colonnes)
+  async function etatTexte(requete, url, env, ctx) {
+    const e = await (await etat(requete, url, env, ctx)).json();
+    const o = e.origine;
+    const copie = e.copie_de_secours_accueil ? `accueil recopié le ${e.copie_de_secours_accueil}` : 'aucune';
+    const lignes = [
+      "Nuit Lucide, servie depuis l'edge (Cloudflare Workers)",
+      '',
+      `  centre de données   ${e.centre ?? 'inconnu'}`,
+      `  version             ${e.version}`,
+      o.statut ? `  origine             ${o.statut} en ${o.ms} ms (mesuré à l'instant, /sante)` : `  origine             injoignable après ${o.ms} ms : l'edge sert ses copies`,
+      `  copie de secours    ${copie}`,
+      `  lucioles en ligne   ${e.lucioles_en_ligne ?? 'inconnu'}`,
+      '',
+      `  heure               ${e.heure}`,
+      `  en JSON             ${url.origin}/edge.json`,
+    ];
+    const texte = new Response(`${lignes.join('\n')}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' } });
+    return avecEntetes(texte, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
   }
 
   async function multiSocket(requete, url, env) {
@@ -289,6 +345,10 @@ export function creerSite({
         return casinoSocket(requete, url, env);
       case 'lucioles':
         return lucioles(url, env, ctx);
+      case 'etat':
+        return etat(requete, url, env, ctx);
+      case 'etat-texte':
+        return etatTexte(requete, url, env, ctx);
       case 'multi-socket':
         return multiSocket(requete, url, env);
       case 'manette-qr':

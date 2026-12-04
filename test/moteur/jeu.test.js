@@ -74,10 +74,12 @@ function preparerPage() {
 }
 
 // lance le jeu et rend une boucle pilotable
-function lancer({ fenetre = fausseFenetre(), params, sansPage = false, importerModule = async () => ({ default: null }) } = {}) {
+function lancer({ fenetre = fausseFenetre(), params, sansPage = false, verrouille = false, importerModule = async () => ({ default: null }), ...autres } = {}) {
   ici.renderer = fauxRenderer();
   const canvas = sansPage ? document.createElement('canvas') : preparerPage();
-  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
+  // la souris déjà verrouillée sur la scène (le clic « Entrer » l'a demandé)
+  if (verrouille) verrou(canvas);
+  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...autres, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
   let now = 1000;
   const images = (n, ecart = 1000 / 60) => {
     for (let i = 0; i < n; i++) {
@@ -86,6 +88,17 @@ function lancer({ fenetre = fausseFenetre(), params, sansPage = false, importerM
     }
   };
   return { jeu, canvas, fenetre, images, renderer: ici.renderer };
+}
+
+// lance le jeu avec un faux module « interface » : rend aussi son contexte
+async function lancerAvecInterface(o = {}) {
+  const pris = { ctx: null };
+  const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (pris.ctx = c) } : null }));
+  const r = lancer({ ...o, importerModule });
+  r.images(3);
+  await new Promise((res) => setTimeout(res, 0));
+  await new Promise((res) => setTimeout(res, 0));
+  return { ...r, importerModule, ctxI: pris.ctx };
 }
 
 // élément qui tient le verrou du pointeur, comme le navigateur le donnerait
@@ -376,6 +389,24 @@ describe('lancerJeu : variantes', () => {
     expect(facteurs.every((k, i) => i === 0 || k >= facteurs[i - 1])).toBe(true);
   });
 
+  it('le réglage « mouvement réduit » s’applique à chaud, dans les deux sens', () => {
+    const { jeu, fenetre, images } = lancer();
+    const marcher = () => {
+      const hauteurs = new Set();
+      for (let i = 0; i < 40; i++) {
+        images(1);
+        hauteurs.add(jeu.moteur.camera.position.y);
+      }
+      return hauteurs;
+    };
+    jeu.reglages.definir('mouvementReduit', true);
+    clavier(fenetre, 'keydown', 'KeyW');
+    expect(marcher()).toEqual(new Set([HAUTEUR_YEUX]));
+    jeu.reglages.definir('mouvementReduit', false);
+    expect(marcher().size).toBeGreaterThan(1);
+    clavier(fenetre, 'keyup', 'KeyW');
+  });
+
   it('en marchant sans mouvement réduit, la tête se balance de quelques centimètres', () => {
     const { jeu, fenetre, images } = lancer();
     clavier(fenetre, 'keydown', 'ShiftLeft');
@@ -585,6 +616,7 @@ describe('lancerJeu : le son', () => {
       { id: 'accueil', declencheur: { type: 'evenement', cle: 'entree-avec-son' }, texte: 'Approche.', url: '/a/accueil.mp3', duree: 1, volume: 1 },
       { id: 'amb-hall', declencheur: { type: 'ambiance', cle: 'hall' }, texte: null, url: '/a/amb.mp3', duree: 42, volume: 0.25, boucle: true },
       { id: 'lampe', declencheur: { type: 'effet', cle: 'lampe-eteindre' }, texte: null, url: '/a/lampe.mp3', duree: 0.5, volume: 0.5 },
+      { id: 'ad-tuile', declencheur: { type: 'audiodescription', cle: 'tuile-mer-2034' }, texte: 'Une tuile.', url: '/a/ad.mp3', duree: 31.6, volume: 1 },
     ],
   };
   function fauxAudio() {
@@ -646,6 +678,32 @@ describe('lancerJeu : le son', () => {
     clavier(fenetre, 'keydown', 'KeyW');
     for (let i = 0; i < 90; i++) ici.renderer.boucle((now += 16));
     clavier(fenetre, 'keyup', 'KeyW');
+  });
+
+  it('L : l’audiodescription de l’œuvre du cartel, sur demande, annoncée dans le cartel', async () => {
+    const fenetre = fenetreSon();
+    const audio = fauxAudio();
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    document.querySelector('#cartel').insertAdjacentHTML('beforeend', '<p data-cartel="ecoute" hidden></p>');
+    const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), audio });
+    await attendre();
+    let now = 1000;
+    for (let i = 0; i < 4; i++) ici.renderer.boucle((now += 16));
+    await attendre();
+    jeu.reglages.definir('voix', 'toutes');
+    // cartel caché : rien à écouter
+    expect(jeu.ecouterDescription()).toBe(false);
+    const ligne = document.querySelector('[data-cartel="ecoute"]');
+    document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: OEUVRES.find((o) => o.id === 'tuile-mer-2034') }));
+    expect(ligne.hidden).toBe(false);
+    expect(ligne.textContent).toBe('L : écouter la description (32 s)');
+    expect(jeu.ecouterDescription()).toBe(true);
+    clavier(fenetre, 'keydown', 'KeyL');
+    // une œuvre sans piste : pas de ligne, rien à écouter
+    document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: OEUVRES.find((o) => o.id === 'atelier-vaccins-2031') }));
+    expect(ligne.hidden).toBe(true);
+    expect(jeu.ecouterDescription()).toBe(false);
   });
 
   it('sans le son : rien ne joue, puis le bouton l’active (ce clic est le geste)', async () => {
@@ -834,12 +892,7 @@ describe('lancerJeu : assis, la manette parle au module', () => {
 
 describe('lancerJeu : l’interface et ses réglages', () => {
   it('branche l’interface, lui donne réglages, voyage, plan et reprise ; applique les réglages au regard', async () => {
-    let ctxI = null;
-    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
-    const { jeu, fenetre, images } = lancer({ importerModule });
-    images(3);
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    const { jeu, fenetre, images, importerModule, ctxI } = await lancerAvecInterface();
     expect(importerModule).toHaveBeenCalledWith('/musee/interface/interface.js');
     expect(ctxI.reglages).toBe(jeu.reglages);
     await jeu.fiches;
@@ -880,14 +933,7 @@ describe('lancerJeu : l’interface et ses réglages', () => {
 
 describe('lancerJeu : regard imposé, souris verrouillée', () => {
   it('un téléport ou une assise garde son regard malgré la souris verrouillée', () => {
-    ici.renderer = fauxRenderer();
-    const canvas = preparerPage();
-    verrou(canvas);
-    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
-    let now = 1000;
-    const images = (n) => {
-      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
-    };
+    const { jeu, images } = lancer({ verrouille: true, params: '' });
     images(3);
     jeu.teleporter(0, 2, 1.2, 0);
     images(5);
@@ -896,6 +942,27 @@ describe('lancerJeu : regard imposé, souris verrouillée', () => {
     images(5);
     expect(jeu.etat.yaw).toBeCloseTo(-0.7, 6);
     expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
+  });
+});
+
+describe('lancerJeu : la souris inversée', () => {
+  it('le réglage « inverser » retourne aussi le regard vertical à la souris', () => {
+    const { jeu, images } = lancer({ verrouille: true, params: '' });
+    images(2);
+    const regarderEnBas = () => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: 40 }));
+    // les réglages vivent dans le stockage de la page, partagé entre les tests
+    jeu.reglages.definir('regard.inverser', false);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeLessThan(0);
+    jeu.reglages.definir('regard.inverser', true);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeGreaterThan(0);
   });
 });
 
@@ -912,5 +979,157 @@ describe('lancerJeu : l’ancre d’une salle', () => {
     expect(x).toBeLessThanOrEqual(espace.x1);
     expect(Math.hypot(x - espace.porte.x, z - espace.porte.z)).toBeCloseTo(1.5, 6);
     expect(jeu.allerA('#salle-inconnue')).toBe(false);
+  });
+});
+
+describe('lancerJeu : la vue à la troisième personne', () => {
+  it('V, le bouton « vue » ou le réglage passent de la première à la troisième personne ; C change d’épaule', async () => {
+    const { jeu, fenetre, images, importerModule, ctxI } = await lancerAvecInterface();
+    expect(ctxI.vue.mode).toBe('1re');
+    const { camera } = jeu.moteur;
+    const pied = () => ({ x: jeu.troisieme.objet.position.x, z: jeu.troisieme.objet.position.z });
+    clavier(fenetre, 'keydown', 'KeyV');
+    expect(jeu.reglages.valeurs.vue).toBe('3e');
+    expect(ctxI.vue.mode).toBe('3e');
+    images(2);
+    expect(jeu.troisieme.objet.visible).toBe(true);
+    const p = pied();
+    // la caméra recule derrière le Veilleur et monte au-dessus de ses yeux (ou s'arrête avant un mur)
+    expect(Math.hypot(camera.position.x - p.x, camera.position.z - p.z)).toBeGreaterThan(0.3);
+    expect(camera.position.y).toBeGreaterThan(HAUTEUR_YEUX);
+    // l'épaule change (C), seulement en troisième personne
+    const x0 = camera.position.clone();
+    clavier(fenetre, 'keydown', 'KeyC');
+    images(30);
+    expect(camera.position.distanceTo(x0)).toBeGreaterThan(0.05);
+    expect(ctxI.vue.changerEpaule()).toBe(1);
+    // le bouton « vue » de la manette revient à la première personne
+    manette(fenetre, { type: 'bouton', id: 'vue', appui: true });
+    expect(jeu.reglages.valeurs.vue).toBe('1re');
+    images(1);
+    expect(jeu.troisieme.objet.visible).toBe(false);
+    expect(camera.position.y).toBeCloseTo(HAUTEUR_YEUX, 1);
+    clavier(fenetre, 'keydown', 'KeyC');
+    // l'interface règle la vue (le choix est enregistré par ses réglages)
+    jeu.reglages.definir('vue', '3e');
+    expect(jeu.troisieme.actif).toBe(true);
+    ctxI.vue.basculer();
+    expect(jeu.troisieme.actif).toBe(false);
+  });
+
+  it('assis, on regarde avec ses yeux ; une vue enregistrée s’applique au lancement', () => {
+    const fenetre = fausseFenetre();
+    const stock = new Map([['nl-reglages', JSON.stringify({ vue: '3e' })]]);
+    fenetre.localStorage = { getItem: (k) => stock.get(k) ?? null, setItem: (k, v) => stock.set(k, v), removeItem: (k) => stock.delete(k) };
+    const { jeu, images } = lancer({ fenetre });
+    expect(jeu.troisieme.actif).toBe(true);
+    images(2);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 3 } });
+    images(2);
+    expect(jeu.troisieme.objet.visible).toBe(false);
+  });
+});
+
+describe('lancerJeu : la visite express', () => {
+  const attendreExpress = async (jeu, images) => {
+    for (let i = 0; i < 120 && !jeu.express.actif; i++) {
+      images(1);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  };
+
+  it('?visite=express : la caméra suit le trajet, le bandeau avance ; la lampe ne l’arrête pas, un pas si', async () => {
+    const { jeu, fenetre, images } = lancer({ params: 'visite=express' });
+    await jeu.fiches;
+    await attendreExpress(jeu, images);
+    expect(jeu.express.actif).toBe(true);
+    const bandeau = document.querySelector('.express');
+    expect(bandeau.hidden).toBe(false);
+    expect(bandeau.textContent).toContain('90 secondes');
+    expect(document.body.classList.contains('visite-express')).toBe(true);
+    images(60 * 4);
+    // vers la tuile du hall : on avance vers -z, le regard suit le trajet
+    expect(jeu.moteur.camera.position.z).toBeLessThan(7);
+    expect(Number(bandeau.style.getPropertyValue('--avance'))).toBeGreaterThan(0);
+    clavier(fenetre, 'keydown', 'KeyF');
+    expect(jeu.express.actif).toBe(true);
+    clavier(fenetre, 'keydown', 'KeyW');
+    expect(jeu.express.actif).toBe(false);
+    expect(bandeau.hidden).toBe(true);
+    expect(document.body.classList.contains('visite-express')).toBe(false);
+    const z = jeu.moteur.camera.position.z;
+    images(30);
+    clavier(fenetre, 'keyup', 'KeyW');
+    expect(jeu.moteur.camera.position.z).toBeLessThan(z);
+  });
+
+  it('un trajet donné : salles, phares et œuvres résolus ; il finit seul, ou s’arrête à la manette, au clic, au bouton', async () => {
+    const { jeu, fenetre, canvas, images } = lancer();
+    await jeu.fiches;
+    images(2);
+    const espace = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    expect(
+      jeu.lancerExpress([
+        { x: 0, z: 0, pause: 0.5, texte: 'un' },
+        { salle: 'espace', aller: 0.5 },
+        { phare: 'espace', aller: 0.5, pause: 0.5, texte: 'deux' },
+        { oeuvre: 'tuile-mer-2034', aller: 0.5 },
+        { salle: 'inconnue' },
+        { phare: 'inconnue' },
+        { oeuvre: 'inconnue' },
+      ]),
+    ).toBe(true);
+    expect(jeu.express.duree).toBeCloseTo(2.5, 6);
+    images(60);
+    const p = jeu.moteur.camera.position;
+    expect(p.x).toBeLessThan(espace.porte.x);
+    images(160);
+    expect(jeu.express.actif).toBe(false);
+    expect(document.querySelector('.express').hidden).toBe(true);
+    // la tuile du hall : devant elle, en +z
+    expect(p.x).toBeCloseTo(0, 3);
+    expect(p.z).toBeGreaterThan(2.2);
+    // la manette : un bouton (pas la lampe), ou le stick de marche
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: true });
+    manette(fenetre, { type: 'joystick', x: 0.1, y: 0 });
+    expect(jeu.express.actif).toBe(true);
+    manette(fenetre, { type: 'joystick', x: 0, y: -1 });
+    expect(jeu.express.actif).toBe(false);
+    manette(fenetre, { type: 'joystick', x: 0, y: 0 });
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    expect(jeu.express.actif).toBe(false);
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    canvas.dispatchEvent(new Event('pointerdown'));
+    expect(jeu.express.actif).toBe(false);
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    document.querySelector('.express button').click();
+    expect(jeu.express.actif).toBe(false);
+    // rien à jouer : rien ne part
+    expect(jeu.lancerExpress([{ oeuvre: 'inconnue' }])).toBe(false);
+  });
+
+  it('souris verrouillée : un petit geste ne l’arrête pas, un franc mouvement rend la main', async () => {
+    const { jeu } = lancer({ verrouille: true, params: '' });
+    await jeu.fiches;
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    const bouger = (dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0 }));
+    bouger(30);
+    expect(jeu.express.actif).toBe(true);
+    for (let i = 0; i < 10; i++) bouger(30);
+    expect(jeu.express.actif).toBe(false);
+    bouger(30);
+  });
+
+  it('l’option express de l’entrée lance la visite, lampe allumée', async () => {
+    const { jeu, fenetre, images } = lancer({ params: '', express: true });
+    // la lampe éteinte avant le départ : la visite la rallume
+    clavier(fenetre, 'keydown', 'KeyF');
+    expect(jeu.torche.allumee).toBe(false);
+    await jeu.fiches;
+    await attendreExpress(jeu, images);
+    expect(jeu.express.actif).toBe(true);
+    expect(jeu.torche.allumee).toBe(true);
   });
 });

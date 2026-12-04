@@ -67,6 +67,27 @@ describe('cartel', () => {
     expect(minuterie.clearTimeout).not.toHaveBeenCalled();
   });
 
+  it('montre la ligne d’écoute quand l’œuvre a une audiodescription, et dit quelle œuvre il affiche', () => {
+    const { element } = creerCartel();
+    element.insertAdjacentHTML('beforeend', '<p data-cartel="ecoute" hidden></p>');
+    const ligne = element.querySelector('[data-cartel="ecoute"]');
+    const cartel = monterCartel(element, { cible: new EventTarget(), minuterie: fausseMinuterie(), ecoute: (o) => (o.id === 'ville' ? 'L : écouter' : null) });
+    expect(cartel.oeuvre).toBeNull();
+    cartel.montrer(FUTUR);
+    expect(cartel.oeuvre).toBe('ville');
+    expect(ligne.hidden).toBe(false);
+    expect(ligne.textContent).toBe('L : écouter');
+    cartel.montrer(MINITEL);
+    expect(ligne.hidden).toBe(true);
+    expect(ligne.textContent).toBe('');
+    cartel.cacher();
+    expect(cartel.oeuvre).toBeNull();
+    // sans aide donnée : la ligne reste cachée
+    const autre = monterCartel(element, { cible: new EventTarget(), minuterie: fausseMinuterie() });
+    autre.montrer(FUTUR);
+    expect(ligne.hidden).toBe(true);
+  });
+
   it('retire la marque du futur pour une œuvre du passé', () => {
     const { element } = creerCartel();
     const cartel = monterCartel(element, { cible: new EventTarget(), minuterie: fausseMinuterie() });

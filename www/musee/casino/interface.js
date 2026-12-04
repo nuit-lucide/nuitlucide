@@ -5,10 +5,22 @@
 
 export const URL_STYLE = '/musee/casino/casino.css';
 
+// Typographie française : espace insécable avant « : ; ! ? » et à l'intérieur des guillemets « ».
+// Tout texte affiché par le casino passe par ici, y compris ceux qui viennent des données ou du guide.
+export const INSECABLE = '\u00a0';
+export function typo(texte) {
+  if (typeof texte !== 'string') return texte;
+  return texte
+    .replace(/[ \u00a0\u202f]*([:;!?»])/g, (m, signe, i) => (i === 0 ? signe : `${INSECABLE}${signe}`))
+    .replace(/«[ \u00a0\u202f]*/g, `«${INSECABLE}`)
+    // pas d'espace devant les deux-points d'une adresse ou d'une heure (https://, 16:39)
+    .replace(new RegExp(`(\\w)${INSECABLE}:(?=//|\\d)`, 'g'), '$1:');
+}
+
 function el(doc, balise, classe, texte) {
   const e = doc.createElement(balise);
   if (classe) e.className = classe;
-  if (texte !== undefined) e.textContent = texte;
+  if (texte !== undefined) e.textContent = typo(texte);
   return e;
 }
 
@@ -43,7 +55,10 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   menu.setAttribute('role', 'toolbar');
   menu.setAttribute('aria-label', 'Actions');
   const aide = el(doc, 'p', 'casino-aide');
-  racine.append(tete, message, resultat, menu, aide);
+  // les cartes en toutes lettres pour les lecteurs d'écran (elles ne sont dessinées que dans la 3D)
+  const lecture = el(doc, 'p', 'casino-lecture');
+  lecture.setAttribute('aria-live', 'polite');
+  racine.append(tete, message, resultat, menu, aide, lecture);
   // les sous-titres restent visibles même panneau replié, en bas de l'écran
   const sousTitres = el(doc, 'p', 'casino-sous-titres');
   sousTitres.setAttribute('aria-live', 'polite');
@@ -53,11 +68,17 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   let boutons = [];
   let choix = -1;
   let surChoix = () => {};
+  // ce qui avait le focus avant de s'asseoir : il le retrouve quand le visiteur se lève
+  let retour = null;
 
   function focaliser(i) {
     if (!boutons.length) return;
     choix = (i + boutons.length) % boutons.length;
-    boutons.forEach((b, k) => b.classList.toggle('choisi', k === choix));
+    // barre d'outils à tabulation itinérante : Tab entre dans la barre sur le bouton choisi, les flèches s'y déplacent
+    boutons.forEach((b, k) => {
+      b.classList.toggle('choisi', k === choix);
+      b.tabIndex = k === choix ? 0 : -1;
+    });
     boutons[choix].focus?.({ preventScroll: true });
   }
 
@@ -65,21 +86,37 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     racine,
     ouvrir(nom, ligneAide, quandLever = () => {}) {
       surLever = quandLever;
-      titre.textContent = nom;
-      aide.textContent = ligneAide;
+      const actif = doc.activeElement;
+      if (actif && !racine.contains(actif)) retour = actif;
+      // le lecteur d'écran annonce où l'on s'est assis, pas seulement « Casino »
+      racine.setAttribute('aria-label', nom ? `Casino des souvenirs, ${typo(nom)}` : 'Casino des souvenirs');
+      titre.textContent = typo(nom);
+      aide.textContent = typo(ligneAide);
       racine.hidden = false;
     },
     fermer() {
+      // le focus ne reste pas perdu dans un panneau caché
+      if (racine.contains(doc.activeElement)) {
+        if (retour?.isConnected && retour !== doc.body) retour.focus?.({ preventScroll: true });
+        else doc.activeElement.blur?.();
+      }
+      retour = null;
       racine.hidden = true;
       resultat.hidden = true;
       message.textContent = '';
+      lecture.textContent = '';
       sousTitres.hidden = true;
     },
     jetons(n) {
       jetons.textContent = pluriel(n, 'jeton');
     },
     message(texte) {
-      message.textContent = texte ?? '';
+      message.textContent = typo(texte ?? '');
+    },
+    // Les cartes en mots : réécrites seulement si elles changent, pour ne pas répéter l'annonce.
+    lecture(texte) {
+      const t = typo(texte ?? '');
+      if (lecture.textContent !== t) lecture.textContent = t;
     },
     // actions : [{ id, libelle, actif = true }] ; le premier actif est choisi.
     menu(actions, quand) {
@@ -135,15 +172,15 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     commentaire(texte, source) {
       const c = resultat.querySelector('.casino-commentaire');
       const s = resultat.querySelector('.casino-source');
-      if (c) c.textContent = texte;
-      if (s) s.textContent = source;
+      if (c) c.textContent = typo(texte);
+      if (s) s.textContent = typo(source);
     },
     cacherResultat() {
       resultat.hidden = true;
     },
     sousTitre(texte) {
       sousTitres.hidden = !texte;
-      sousTitres.textContent = texte ?? '';
+      sousTitres.textContent = typo(texte ?? '');
     },
     jeter() {
       racine.remove();

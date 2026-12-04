@@ -408,6 +408,8 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .credits { border-collapse: collapse; width: 100%; font-size: var(--t-mention); }
 .credits th, .credits td { border-bottom: var(--filet); padding: var(--e-2) var(--e-3) var(--e-2) 0; text-align: left; vertical-align: top; }
 .credits thead th { color: var(--brume); font-weight: var(--graisse-texte); }
+/* Une adresse ou un nom de domaine trop long se coupe plutôt que de faire glisser la page sur téléphone. */
+.page-texte main { overflow-wrap: anywhere; }
 .page-texte main h2 { font-size: var(--t-titre-3); margin-top: var(--e-7); }
 #elements { list-style: none; padding: 0; display: grid; gap: var(--e-3); }
 #elements li { background: var(--nuit-700); padding: var(--e-3) var(--e-4); }
@@ -636,7 +638,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .visite-salle { position: relative; }
 .luciole {
   position: absolute;
-  left: var(--px);
+  left: min(var(--px), calc(100% - var(--cible)));
   top: var(--py);
   z-index: 3;
   width: var(--cible);
@@ -666,7 +668,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .visite-nuits .compteur-nombre { font-size: var(--t-titre-3); }
 
 /* Les curiosités : une petite plaque de laiton presque invisible, qui s'ouvre en cartel. */
-.curiosite { position: absolute; left: var(--px); top: var(--py); z-index: 3; }
+.curiosite { position: absolute; left: min(var(--px), calc(100% - var(--cible))); top: var(--py); z-index: 3; }
 .curiosite > summary {
   display: grid;
   place-items: center;
@@ -696,6 +698,11 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   box-shadow: inset 0 var(--trait-focus) 0 var(--filament);
 }
 .curiosite-droite .curiosite-cartel { left: auto; right: 0; }
+/* Sur téléphone, la fiche d'une curiosité s'ouvre en panneau, en bas de l'écran : elle ne fait plus
+   glisser la page de côté. */
+@media (max-width: 40rem) {
+  .curiosite-cartel, .curiosite-droite .curiosite-cartel { position: fixed; z-index: 8; top: auto; right: var(--e-3); bottom: var(--e-3); left: var(--e-3); width: auto; }
+}
 .curiosite-titre { font-size: var(--t-chapeau); margin-bottom: var(--e-2); }
 /* L'indice reste du texte courant : seule la petite luciole qui l'ouvre a la couleur réservée. */
 .visite-indice { color: var(--brume); max-width: var(--mesure); }

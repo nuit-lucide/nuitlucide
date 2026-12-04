@@ -8,6 +8,8 @@ import {
   FONDU_MS,
   lireLucioles,
   monterCarte,
+  monterMiniCarte,
+  PERIODE_MINI,
   pointEntree,
   RECUL,
   rectEcran,
@@ -145,6 +147,54 @@ describe('le plan du musée : dessin', () => {
     const t = c.appels.find((a) => a[0] === 'fillText')[1];
     expect(t.endsWith('…')).toBe(true);
     expect(c.appels.some((a) => a[0] === 'arc')).toBe(false);
+  });
+});
+
+describe('la mini-carte', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<div class="ui"></div>';
+  });
+
+  it('ne dessine rien cachée, puis au plus quatre fois par seconde et seulement si l’on bouge', () => {
+    const suivi = creerSuivi({ doc: document, depart: { visitees: ['hall'] } });
+    const j = { x: 0, z: 5, cap: 0 };
+    const mini = monterMiniCarte({ doc: document, conteneur: document.querySelector('.ui'), suivi, planDe: () => plan, joueur: () => ({ ...j }), stockage: memoire() });
+    const c2 = toile2d();
+    mini.toile.getContext = () => c2;
+    expect(mini.visible).toBe(false);
+    expect(mini.maj(1, 0, 5, 0)).toBe(false);
+    mini.afficher(true);
+    expect(mini.maj(0.016, 0, 5, 0)).toBe(true);
+    // pas d'étiquettes dans la mini-carte
+    expect(c2.appels.some((a) => a[0] === 'fillText')).toBe(false);
+    // trop tôt, puis immobile : rien
+    expect(mini.maj(0.016, 1, 5, 0)).toBe(false);
+    expect(mini.maj(PERIODE_MINI, 0, 5, 0)).toBe(false);
+    j.z = 4;
+    expect(mini.maj(PERIODE_MINI, 0, 4, 0)).toBe(true);
+    // une salle nouvelle : le décor est relu, on redessine même immobile
+    suivi.maj(1, -8, -15, plan.places);
+    j.x = -8;
+    j.z = -15;
+    expect(mini.maj(PERIODE_MINI, -8, -15, 0)).toBe(true);
+    mini.rafraichir();
+    expect(mini.maj(PERIODE_MINI, -8, -15, 0)).toBe(true);
+    mini.toile.getContext = () => null;
+    mini.rafraichir();
+    expect(mini.maj(PERIODE_MINI, -8, -15, 0)).toBe(false);
+    mini.demonter();
+    expect(document.querySelector('.nl-mini')).toBeNull();
+  });
+
+  it('attend le plan et le visiteur, et ne se monte pas sans suivi', () => {
+    expect(monterMiniCarte({ doc: document, conteneur: document.body })).toBeNull();
+    const suivi = creerSuivi({ doc: document });
+    const sansPlan = monterMiniCarte({ doc: document, conteneur: document.body, suivi, planDe: () => null, joueur: () => ({ x: 0, z: 0, cap: 0 }) });
+    sansPlan.afficher(true);
+    expect(sansPlan.maj(1, 0, 0, 0)).toBe(false);
+    const sansJoueur = monterMiniCarte({ doc: document, conteneur: document.body, suivi, planDe: () => plan });
+    sansJoueur.afficher(true);
+    expect(sansJoueur.maj(1, 0, 0, 0)).toBe(false);
   });
 });
 
