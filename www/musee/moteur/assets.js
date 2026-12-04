@@ -124,15 +124,36 @@ export function habillerObjet(oe, maillage, torche) {
   return m;
 }
 
-// remplace la forme procédurale d'une œuvre par l'objet de l'atelier : même éveil, même lampe
+// un objet de l'atelier calé à sa place : sa vraie boîte (transformation de son nœud comprise, la quantification
+// meshopt y range échelle et décalage), ramenée à la hauteur voulue sans dépasser la largeur permise, centrée, posée
+// en y = 0. Rend le groupe à poser et la hauteur obtenue.
+export function caler(maillage, { hauteur = 0.6, largeur = 0.7 } = {}) {
+  maillage.updateWorldMatrix(true, false);
+  maillage.matrixWorld.decompose(maillage.position, maillage.quaternion, maillage.scale);
+  maillage.removeFromParent();
+  maillage.updateMatrixWorld(true);
+  const boite = new THREE.Box3().setFromObject(maillage);
+  const taille = boite.getSize(new THREE.Vector3());
+  const centre = boite.getCenter(new THREE.Vector3());
+  const k = Math.min(hauteur / Math.max(taille.y, 1e-6), largeur / Math.max(taille.x, taille.z, 1e-6));
+  maillage.position.sub(new THREE.Vector3(centre.x, boite.min.y, centre.z));
+  const cale = new THREE.Group();
+  cale.name = 'objet-cale';
+  cale.add(maillage);
+  cale.scale.setScalar(k);
+  return { objet: cale, hauteur: taille.y * k };
+}
+
+// remplace la forme procédurale d'une œuvre par l'objet de l'atelier : même éveil, même lampe, calé sur son socle
 export function poserObjet(oe, maillage, torche, entree) {
   const m = habillerObjet(oe, maillage, torche);
-  maillage.position.set(0, 0, 0);
   // la place donnée par le musée l'emporte : une œuvre suspendue reste sous le plafond, même modelée pour un socle
   const suspendue = oe.oeuvre.support === 'suspendu';
   const auSol = !suspendue && entree.pose === 'sol';
-  const hauteur = entree.dimensions_m?.[1] ?? 0.6;
-  oe.remplacerForme(maillage, m, suspendue ? HAUTEUR_SUSPENDU : auSol ? 0 : HAUTEUR_SOCLE, hauteur);
+  const voulue = entree.dimensions_m?.[1] ?? 0.6;
+  // sur un socle : jamais plus large que son dessus (0,8 m), ni plus haut que 0,9 m
+  const { objet, hauteur } = caler(maillage, auSol ? { hauteur: voulue, largeur: 2.4 } : suspendue ? { hauteur: Math.min(voulue, 1.2), largeur: 1.6 } : { hauteur: Math.min(voulue, 0.9), largeur: 0.7 });
+  oe.remplacerForme(objet, m, suspendue ? HAUTEUR_SUSPENDU : auSol ? 0 : HAUTEUR_SOCLE, hauteur);
   return oe;
 }
 
