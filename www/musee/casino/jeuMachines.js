@@ -40,9 +40,9 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
     const occupe = e && e.phase !== 'repos';
     ui.menu(
       [
-        { id: 'moins', libelle: 'Miser −', actif: !occupe && mise > MISE_MACHINE.min },
-        { id: 'tirer', libelle: caisse.jetons >= mise ? `Tirer le levier, ${pluriel(mise, 'jeton')}` : `Il te manque ${pluriel(mise - caisse.jetons, 'jeton')}`, actif: !occupe && caisse.jetons >= mise },
-        { id: 'plus', libelle: 'Miser +', actif: !occupe && mise < MISE_MACHINE.max },
+        { id: 'moins', libelle: 'Miser −', touche: '-', actif: !occupe && mise > MISE_MACHINE.min },
+        { id: 'tirer', libelle: caisse.jetons >= mise ? `Tirer le levier, ${pluriel(mise, 'jeton')}` : `Il te manque ${pluriel(mise - caisse.jetons, 'jeton')}`, touche: ' ', actif: !occupe && caisse.jetons >= mise },
+        { id: 'plus', libelle: 'Miser +', touche: '+', actif: !occupe && mise < MISE_MACHINE.max },
       ],
       (id) => {
         if (id === 'tirer') lancer();

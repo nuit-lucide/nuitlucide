@@ -27,6 +27,8 @@
 .casino-action.choisi { outline: 3px solid var(--lampe); outline-offset: 2px; }
 .casino-action:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
 .casino-action[disabled] { opacity: 0.55; cursor: not-allowed; }
+/* la touche du clavier, en plus discret que le libellé */
+.casino-touche { font-weight: var(--graisse-normale, 400); opacity: 0.8; white-space: nowrap; }
 .casino-aide { margin: 0; color: var(--brume); font-size: var(--t-mention); }
 /* lue par les lecteurs d'écran, invisible à l'écran */
 .casino-lecture { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -98,5 +100,5 @@ body:has(.casino-panneau:not([hidden])) .sous-titre {
   }
 }
 @media (hover: none) {
-  .casino-aide { display: none; }
+  .casino-aide, .casino-touche { display: none; }
 }
