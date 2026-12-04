@@ -239,7 +239,7 @@ describe('le plan du musée : la fenêtre', () => {
     expect(hall.disabled).toBe(false);
     expect(boutons.find((b) => b.dataset.zone === 'sante').textContent).toContain('tu es ici');
     expect(boutons.find((b) => b.dataset.zone === 'espace').disabled).toBe(true);
-    expect(c.dialogue.querySelector('.nl-carte-lucioles').textContent).toBe('Lucioles retrouvées : 1 / 20');
+    expect(c.dialogue.querySelector('.nl-carte-lucioles').textContent).toBe('Lucioles retrouvées\u00a0: 1 / 20');
     expect(c.ouvrir()).toBe(false);
   });
 

@@ -149,8 +149,19 @@ export const EN = {
   'Photo souvenir : {nom}, avec le cartouche {titre}': 'Souvenir photo: {nom}, with the label {titre}',
 };
 
+// la typographie française à l'affichage : espace fine insécable avant ; ? !, insécable avant : et à l'intérieur
+// des guillemets ; le texte source garde des espaces ordinaires (il sert aussi de clé à l'anglais)
+export function typo(texte) {
+  return texte
+    .replace(/ ([;?!])/g, ' $1')
+    .replace(/ :/g, ' :')
+    .replace(/« /g, '« ')
+    .replace(/ »/g, ' »');
+}
+
 // une phrase dans la langue voulue, ses valeurs posées
 export function tr(lang, phrase, valeurs = {}) {
   const modele = lang === 'en' ? (EN[phrase] ?? phrase) : phrase;
-  return modele.replace(/\{(\w+)\}/g, (m, k) => (k in valeurs ? String(valeurs[k]) : m));
+  const texte = modele.replace(/\{(\w+)\}/g, (m, k) => (k in valeurs ? String(valeurs[k]) : m));
+  return lang === 'en' ? texte : typo(texte);
 }
