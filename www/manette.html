@@ -27,6 +27,9 @@
     .pupitre-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .pupitre .pupitre-actions button[data-style='principal'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
     .pupitre .pupitre-actions button[data-style='principal'][data-appui] { color: var(--lampe); background: transparent; }
+    .pupitre-reglage { display: flex; flex-wrap: wrap; gap: 0 var(--e-2); justify-content: center; align-items: center; width: min(100%, 22rem); margin: 0; font-size: var(--t-mention); }
+    .pupitre-reglage input { flex: 1 1 8rem; min-width: 0; padding: 0; border: 0; accent-color: var(--lampe); }
+    .pupitre-reglage output { min-width: 4ch; font-variant-numeric: tabular-nums; }
     /* À la table ou à la machine, les signes laissent leur place quand l'écran est bas. */
     @media (max-height: 44rem) {
       .pupitre[data-contexte] .pupitre-signes { display: none; }
@@ -81,6 +84,11 @@
           <button type="button" data-bouton="vue" aria-label="Vue : première ou troisième personne">Vue</button>
           <button type="button" id="plein-ecran" aria-pressed="false" hidden>Plein écran</button>
         </div>
+        <p class="pupitre-reglage">
+          <label for="sensibilite">Sensibilité du regard</label>
+          <input type="range" id="sensibilite" min="0.3" max="3" step="0.1" value="1">
+          <output for="sensibilite">× 1,0</output>
+        </p>
       </div>
       <button type="button" id="stick-regard" class="stick" data-stick="p" aria-label="Stick droit : pousse pour tourner le regard. Au clavier, les flèches."><span></span></button>
     </div>
