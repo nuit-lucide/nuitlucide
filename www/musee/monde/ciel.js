@@ -441,6 +441,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
   const centreMonde = new THREE.Vector3();
   const pole = new THREE.Vector3();
   const versCamera = new THREE.Vector3();
+  const inverse = new THREE.Quaternion();
   const soleilMonde = new THREE.Vector3();
   const soleilLocal = new THREE.Vector3();
   const centreTerreMonde = centreTerre.clone().applyAxisAngle(Y, cap);
@@ -466,6 +467,16 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
         if (-pole.dot(versCamera.copy(centreTerre).normalize()) > 0.25 && pole.dot(soleilLocal) < 0.05) return true;
       }
       return false;
+    },
+    // le point de la Terre tourné vers la station (latitude, longitude en degrés), pour la décrire avec des mots
+    pointFaceBaie(out = { lat: 0, lon: 0 }) {
+      pole.copy(centreTerre).normalize().negate();
+      pole.applyQuaternion(inverse.copy(pivotTerre.quaternion).invert());
+      pole.applyQuaternion(inverse.copy(axe.quaternion).invert());
+      pole.applyQuaternion(inverse.copy(terre.quaternion).invert());
+      out.lat = Math.asin(Math.min(1, Math.max(-1, pole.y))) / DEG;
+      out.lon = Math.atan2(-pole.z, pole.x) / DEG;
+      return out;
     },
     // une image : orbite (etat de creerOrbite), caméra, événement courant, temps (s)
     maj(orbite, camera, evenement = null, temps = 0) {
