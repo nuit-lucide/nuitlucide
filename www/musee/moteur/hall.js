@@ -592,6 +592,9 @@ function creerMurArcades(m, s, { materiau, niche, galerie, cadre, moulure, tm, d
   return g;
 }
 
+// le centre de l'horloge : son haut (rayon 0,79 m) reste sous la corniche, vers 5,9 m
+export const HAUTEUR_HORLOGE = 5.05;
+
 // horloge sans chiffres : un cadran, deux aiguilles, l'heure du visiteur
 export function creerHorloge(tm, laiton) {
   const g = new THREE.Group();
@@ -695,9 +698,10 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   linteau.position.set(porte.x, porte.hauteur + (hHall - porte.hauteur) / 2, porte.z);
   linteau.userData.coque = true;
   racine.add(linteau);
-  // horloge au-dessus de la porte
+  // horloge au-dessus de la porte, entière : sous la corniche du hall cuit (qui en mangeait le haut), au-dessus de
+  // l'enseigne, un peu détachée du mur
   const horloge = creerHorloge(tm, laiton);
-  horloge.groupe.position.set(porte.x, 5.35, porte.z + PLAN.epaisseur / 2 + 0.02);
+  horloge.groupe.position.set(porte.x, HAUTEUR_HORLOGE, porte.z + PLAN.epaisseur / 2 + 0.1);
   racine.add(horloge.groupe);
   // encadrement de la porte (laiton)
   for (const dx of [-1, 1]) {
