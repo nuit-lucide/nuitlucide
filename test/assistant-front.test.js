@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import oeuvres from '../src/data/oeuvres.json' with { type: 'json' };
 import { avecLiens, creerGarde, GARDE, lireOeuvre, monterAssistant, ouvrirGuide, resumeEntree, suggestionsPour, SUGGESTIONS } from '../www/assistant.js';
 
+// L’écran colle la ponctuation à son mot : les comparaisons remettent l’espace ordinaire.
+const droit = (s) => s.replace(/ /g, ' ');
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const reponse = (status, corps) => Promise.resolve({ ok: status < 400, status, json: () => (corps === undefined ? Promise.reject(new Error('vide')) : Promise.resolve(corps)) });
 
@@ -96,7 +98,9 @@ describe('assistant côté page', () => {
   it('propose quatre questions, une par outil, et rend les sources cliquables', () => {
     const element = document.createElement('div');
     monterAssistant(element, { fetchImpl: () => reponse(200, {}), fenetre: window, compteur: false, garde: null });
-    expect([...element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent)).toEqual(SUGGESTIONS);
+    const proposees = [...element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent);
+    expect(proposees.map(droit)).toEqual(SUGGESTIONS);
+    expect(proposees[0]).toBe('Que voit-on dans la salle Espace ?');
     expect(SUGGESTIONS).toHaveLength(4);
 
     const li = avecLiens(document, document.createElement('li'), 'Source : https://www.esa.int/Rosetta. <b>non</b> javascript:alert(1)');
@@ -124,9 +128,9 @@ describe('assistant côté page', () => {
     const { element, assistant } = monter(fetchImpl, { compteur: true, fenetre: Object.assign(window, { matchMedia: () => ({ matches: true }) }) });
     await flush();
     const affichage = element.querySelector('.assistant-compteur');
-    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 4');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 4');
     await assistant.demander('Réveille un souvenir');
-    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 5');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 5');
     expect(vus).toEqual([4, 5]);
   });
 
@@ -157,7 +161,7 @@ describe('le guide par-dessus la scène 3D', () => {
   function ouvrir(options = {}) {
     const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [{ type: 'outil', nom: 'reveiller_souvenir', entree: { id, confirmer: true } }] }));
     const guide = ouvrirGuide({ fetchImpl, compteur: false, garde: null, pause: () => Promise.resolve(), ...options });
-    const suggestions = () => [...guide.element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent);
+    const suggestions = () => [...guide.element.querySelectorAll('.assistant-suggestions button')].map((b) => droit(b.textContent));
     return { guide, fetchImpl, suggestions };
   }
 
@@ -169,7 +173,7 @@ describe('le guide par-dessus la scène 3D', () => {
     const { guide, fetchImpl, suggestions } = ouvrir({ oeuvre: eclairee, onFermer });
     const { element } = guide;
     expect(element.open).toBe(true);
-    expect(element.querySelector('.guide-borne-contexte').textContent).toBe(`Dans ta lampe : « ${titre} » (${annee})`);
+    expect(droit(element.querySelector('.guide-borne-contexte').textContent)).toBe(`Dans ta lampe : « ${titre} » (${annee})`);
     expect(suggestions()).toEqual(suggestionsPour(eclairee));
     await guide.assistant.demander('Réveille-le');
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body).historique).toEqual([{ role: 'contexte', oeuvre: id }]);
@@ -185,7 +189,7 @@ describe('le guide par-dessus la scène 3D', () => {
   it('garde la conversation d’une ouverture à l’autre, sans œuvre éclairée la seconde fois', async () => {
     const premier = ouvrir({ oeuvre: { id: 'futur', titre: 'Un océan guéri', type: 'futur' } });
     expect(premier.suggestions()[0]).toBe('Raconte-moi « Un océan guéri » : d’où vient ce souvenir ?');
-    expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
+    expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
     await premier.guide.assistant.demander('Q');
     premier.guide.fermer();
     premier.guide.fermer();
@@ -194,7 +198,7 @@ describe('le guide par-dessus la scène 3D', () => {
     expect(second.element).toBe(premier.guide.element);
     expect(document.querySelectorAll('dialog.guide-borne, #guide-borne-style')).toHaveLength(2);
     expect(second.element.querySelector('.guide-borne-contexte').hidden).toBe(true);
-    expect([...second.element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent)).toEqual(SUGGESTIONS);
+    expect([...second.element.querySelectorAll('.assistant-suggestions button')].map((b) => droit(b.textContent))).toEqual(SUGGESTIONS);
     expect(second.element.querySelectorAll('.assistant-question')).toHaveLength(1);
     await second.assistant.demander('Encore');
     expect(JSON.parse(premier.fetchImpl.mock.calls[1][1].body).historique.map((m) => m.role)).toEqual(['user', 'assistant']);

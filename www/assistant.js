@@ -129,6 +129,9 @@ export function resumeEntree(entree = {}) {
   return texte.length > 120 ? `${texte.slice(0, 117)}…` : texte;
 }
 
+// Typographie française à l'écran : la ponctuation double et les guillemets restent avec leur mot.
+const fine = (texte) => texte.replace(/ (?=[:;?!»])/g, ' ').replace(/« /g, '« ');
+
 function ligne(doc, classe, texte) {
   const li = doc.createElement('li');
   li.className = classe;
@@ -200,7 +203,7 @@ export function monterAssistant(
       ...liste.map((s) => {
         const b = doc.createElement('button');
         b.type = 'button';
-        b.textContent = s;
+        b.textContent = fine(s); // la question envoyée, elle, reste telle quelle
         b.addEventListener('click', () => {
           champ.value = s;
           formulaire.requestSubmit();
@@ -236,7 +239,7 @@ export function monterAssistant(
       const r = await fetchImpl('/api/souvenirs');
       const corps = await r.json();
       if (!r.ok || !Number.isInteger(corps.total)) return;
-      affichage.textContent = `Souvenirs réveillés par les visiteurs : ${corps.total}`;
+      affichage.textContent = fine(`Souvenirs réveillés par les visiteurs : ${corps.total}`);
       affichage.hidden = false;
       element.dispatchEvent(new fenetre.CustomEvent('souvenirs', { bubbles: true, detail: { total: corps.total } }));
     } catch {
@@ -354,7 +357,7 @@ function creerBorne(doc, { fenetre = doc.defaultView, ...options }) {
   function ouvrir(oeuvre, onFermer) {
     const o = assistant.situer(oeuvre);
     contexte.hidden = !o;
-    contexte.textContent = o ? `Dans ta lampe : « ${o.titre} »${o.annee ? ` (${o.annee})` : ''}` : '';
+    contexte.textContent = o ? fine(`Dans ta lampe : « ${o.titre} »${o.annee ? ` (${o.annee})` : ''}`) : '';
     suite = onFermer ?? null;
     if (!dialogue.open) {
       verrou = doc.pointerLockElement ?? null;
