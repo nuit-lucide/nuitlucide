@@ -57,6 +57,7 @@ export const TEXTES_PAGES = {
   jetons: ['jetons', 'tokens'],
   allerOeuvre: ['Aller voir l’œuvre', 'Go and see the work'],
   dansMusee3d: ['Dans le musée en 3D', 'In the 3D museum'],
+  retourMusee: ['Retour au musée', 'Back to the museum'],
   gainsTitre: ['Table des gains', 'Paytable'],
   gainsTexte: ['Les chances sont affichées, calculées sur les 40 œuvres du musée. Une machine honnête, ça existe.', 'The odds are shown, computed on the museum’s 40 works. An honest machine does exist.'],
   gainsRarete: ['Rareté', 'Rarity'],

@@ -23,6 +23,19 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('la page', () => {
+  it('ramène au musée en 3D par un bouton en haut et un en bas, traduit', () => {
+    document.body.innerHTML = corps;
+    const retours = [...document.querySelectorAll('a.retour-musee')];
+    expect(retours.map((a) => [a.getAttribute('href'), a.textContent, a.dataset.i18n])).toEqual([
+      ['/musee/', 'Retour au musée', 'retourMusee'],
+      ['/musee/', 'Retour au musée', 'retourMusee'],
+    ]);
+    expect(retours[0].closest('header')).not.toBeNull();
+    expect(retours[1].closest('main').lastElementChild.contains(retours[1])).toBe(true);
+  });
+});
+
 describe('la mécanique', () => {
   it('tire au hasard du navigateur, entre 0 et 1', () => {
     const x = alea({ getRandomValues: (t) => { t[0] = 2 ** 31; return t; } });
