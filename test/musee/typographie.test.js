@@ -46,6 +46,14 @@ describe('la typographie française des données', () => {
   it('pose une espace insécable dans les questions de l’exposition', () => {
     expect(fautesDonnees(donnees('souvenir-futur'))).toEqual([]);
   });
+
+  it('pose une espace insécable dans les textes des cartels', () => {
+    expect(fautesDonnees(donnees('oeuvres').map((o) => o.texte))).toEqual([]);
+  });
+
+  it('pose une espace insécable dans les racines des œuvres', () => {
+    expect(fautesDonnees(donnees('oeuvres').map((o) => o.racine ?? {}))).toEqual([]);
+  });
 });
 
 describe('la typographie française des pages', () => {
