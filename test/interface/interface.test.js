@@ -154,6 +154,9 @@ describe('le module interface', () => {
     const ctx = { ui: document.querySelector('.calque-modules'), reglages, joueur: { position: { x: 0, z: 5 }, cap: 0 } };
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter(ctx);
+    // affichée d'office sur ordinateur, on peut la retirer
+    expect(i.mini.visible).toBe(true);
+    reglages.definir('miniCarte', false);
     expect(i.mini.visible).toBe(false);
     reglages.definir('miniCarte', true);
     expect(i.mini.visible).toBe(true);
@@ -163,8 +166,9 @@ describe('le module interface', () => {
     i.carte.fermer();
     reglages.definir('contraste', true);
     i.surImage(1, ctx);
+    reglages.definir('miniCarte', false);
     reglages.retablir();
-    expect(i.mini.visible).toBe(false);
+    expect(i.mini.visible).toBe(true);
     i.demonter();
     reglages.definir('miniCarte', true);
     document.body.classList.add('tactile');
