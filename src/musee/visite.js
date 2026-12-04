@@ -1,4 +1,5 @@
 import { lireVisites } from '../data/visites.js';
+import voix from '../data/voix.json' with { type: 'json' };
 import { resultat } from '../labo/calcul.js';
 
 // La visite sans 3D : les mêmes salles et les mêmes œuvres que le musée en 3D,
@@ -75,6 +76,20 @@ ${debut}<p>${typo(o.falc)}</p>
 `;
 }
 
+// L'audiodescription de chaque œuvre (src/data/voix.json) : un lien vers son MP3, qui marche
+// sans script ; www/ecoute.js en fait un bouton lecture et pause, chargé seulement au clic.
+export const AUDIODESCRIPTIONS = new Map((voix.sons ?? [])
+  .filter((s) => s.declencheur?.type === 'audiodescription' && s.url)
+  .map((s) => [s.declencheur.cle, s]));
+
+export function renderEcoute(o, pistes = AUDIODESCRIPTIONS) {
+  const piste = pistes.get(o.id);
+  if (!piste) return '';
+  const duree = Math.round(piste.duree ?? 0);
+  return `<p class="cartel-ecoute"><a class="lien-bouton" href="${esc(piste.url)}" data-audio="${esc(piste.url)}" data-i18n="ecouter">Écouter l’audiodescription</a>${duree ? ` <span class="cartel-mentions">${duree}&nbsp;s</span>` : ''}</p>
+`;
+}
+
 export function renderOeuvre(o) {
   const futur = o.type === 'futur' ? ' cartel-futur' : '';
   return `<li><article id="oeuvre-${esc(o.id)}" class="cartel${futur}" data-reveil="${esc(o.id)}" data-rarete="${esc(o.rarete)}" tabindex="0" aria-labelledby="titre-${esc(o.id)}">
@@ -83,7 +98,7 @@ ${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h
 <p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
 <p class="cartel-reveil">${typo(o.resume)}</p>
 <p class="cartel-texte">${typo(o.texte)}</p>
-${renderFalc(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
+${renderFalc(o)}${renderEcoute(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
 </article></li>`;
 }
 
@@ -125,7 +140,7 @@ export const ACTIONS_SPECIALES = {
   guide: '<div id="guide" class="visite-guide"></div>',
   machine: '<p><a class="bouton-second" href="/machine">Ouvrir la machine à souvenirs</a></p>',
   labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
-  baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a></p>',
+  baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a> <a class="bouton-second" href="/exposition">Lire le mur « Ton souvenir du futur »</a></p>',
   casino: '<p><a class="bouton-second" href="/musee/">S’asseoir à une table, dans le musée en 3D</a> <a class="bouton-second" href="/machine">Ou tirer la machine à souvenirs ici</a></p>',
 };
 
@@ -284,7 +299,7 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle" data-i18n="souvenirsReveilles" data-total="${total}">/ ${total} souvenirs réveillés</span></p>
 <p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle" data-i18n="nuitsRetrouvees">/ 20 Nuits retrouvées</span></p>
 <button id="tout-eclairer" class="bouton-second" type="button" data-i18n="toutEclairer">Tout éclairer</button>
-<details id="carnet" class="carnet" hidden><summary><span data-i18n="carnet">Carnet</span> <span id="carnet-nombre" class="compteur-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
+<details id="carnet" class="carnet" hidden><summary><span data-i18n="carnet">Carnet</span> <span id="carnet-nombre" class="carnet-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
 </header>
 <p id="carnet-bulle" class="carnet-bulle" aria-hidden="true" hidden></p>
 <main id="visite" class="zone-lampe visite" tabindex="-1">
