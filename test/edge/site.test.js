@@ -350,7 +350,8 @@ describe('site à l’edge : manette', () => {
 });
 
 describe('preuve du service par l’edge (/edge.json)', () => {
-  const ACCUEIL = cleDurable(new URL('/', 'https://nuitlucide.fr'), false);
+  // la tâche planifiée ne recopie que la version texte de l'accueil (COPIES_DURABLES)
+  const ACCUEIL = cleDurable(new URL('/', 'https://nuitlucide.fr'), true);
   const INSTANCES = { idFromName: (n) => n, get: (n) => ({ fetch: async () => Response.json({ n: n === 'instance-1' ? 3 : 0 }) }) };
 
   function monterEtat(origine) {
