@@ -27,6 +27,21 @@ function el(doc, balise, classe, texte) {
   return e;
 }
 
+// Le nom d'une touche sur un bouton (« Espace », « T », « 1 ») et pour aria-keyshortcuts.
+export const nomTouche = (t) => (t === ' ' ? 'Espace' : t === '-' ? '−' : String(t).toUpperCase());
+const ariaTouche = (t) => (t === ' ' ? 'Space' : t === '-' ? 'Minus' : t === '+' ? 'Plus' : String(t).toUpperCase());
+
+// La touche d'un événement clavier, la même en AZERTY et en QWERTY : chiffres par leur position
+// (la rangée du haut ou le pavé), « + » et « − », une lettre en minuscule, Espace.
+export function toucheDe(e) {
+  if (e.key === ' ') return ' ';
+  if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') return '+';
+  if (e.key === '-' || e.code === 'NumpadSubtract') return '-';
+  const chiffre = /^(?:Digit|Numpad)(\d)$/.exec(e.code ?? '');
+  if (chiffre) return chiffre[1];
+  return typeof e.key === 'string' && e.key.length === 1 ? e.key.toLowerCase() : null;
+}
+
 export const pluriel = (n, mot) => `${n} ${mot}${Math.abs(n) > 1 ? 's' : ''}`;
 
 export function chargerStyle(doc = globalThis.document, url = URL_STYLE) {
@@ -46,6 +61,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   const jetons = el(doc, 'p', 'casino-jetons');
   // se lever sans clavier (téléphone, tablette) : Échap ou B font la même chose
   const lever = el(doc, 'button', 'bouton-second casino-lever', 'Se lever');
+  lever.append(el(doc, 'span', 'casino-touche', '\u00a0·\u00a0Échap ou Q'));
+  lever.setAttribute('aria-keyshortcuts', 'Escape Q');
   lever.type = 'button';
   let surLever = () => {};
   lever.addEventListener('click', () => surLever());
@@ -121,7 +138,16 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       const t = typo(texte ?? '');
       if (lecture.textContent !== t) lecture.textContent = t;
     },
-    // actions : [{ id, libelle, actif = true }] ; le premier actif est choisi.
+    // Un raccourci clavier : le bouton actif qui porte cette touche est choisi et déclenché.
+    raccourci(touche) {
+      const i = boutons.findIndex((b) => !b.disabled && b.dataset.touche === touche);
+      if (i < 0) return false;
+      focaliser(i);
+      surChoix(boutons[i].dataset.action);
+      return true;
+    },
+    // actions : [{ id, libelle, actif = true, touche }] ; le premier actif est choisi. La touche s'affiche
+    // sur le bouton (« Tirer une carte · T ») ; sur un écran tactile, elle est masquée.
     menu(actions, quand) {
       surChoix = quand;
       const garde = boutons[choix]?.dataset.action;
@@ -129,6 +155,11 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
         const b = el(doc, 'button', 'bouton casino-action', a.libelle);
         b.type = 'button';
         b.dataset.action = a.id;
+        if (a.touche) {
+          b.dataset.touche = a.touche;
+          b.setAttribute('aria-keyshortcuts', ariaTouche(a.touche));
+          b.append(el(doc, 'span', 'casino-touche', `\u00a0·\u00a0${nomTouche(a.touche)}`));
+        }
         b.disabled = a.actif === false;
         b.addEventListener('click', () => surChoix(a.id));
         return b;

@@ -7,11 +7,11 @@ import * as THREE from 'three';
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
 import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
-import { creerDescription, decrireBaie, momentDe } from './description.js';
+import { creerDescription, decrireBaie, momentDe, regionDe } from './description.js';
 import { langueVisiteur } from '../interface/textes.js';
 import { actionsBorne, textesDe, traduireChoix } from './langue.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
-import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
+import { PHASE_JOUR, aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
 import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
@@ -22,12 +22,16 @@ export const ACTIONS_BORNE = actionsBorne('fr');
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
+// distance (m) à la baie d'où la Terre se voit encore par sa porte : la salle qui la précède, pas la galerie
+export const PORTEE_TERRE = 15;
+// toutes les combien de secondes la description relit la région de la Terre face à la vitre
+export const RELIRE_REGION = 5;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
 export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 // phases (radians) et rotation de la Terre pour les vues imposées
 export const PHASES = {
   // midi au-dessus du Sahara, le Sahel et sa muraille verte vers le haut de la vitre
-  jour: { theta: (120 * Math.PI) / 180, rotation: 0 },
+  jour: { theta: PHASE_JOUR, rotation: 0 },
   // minuit au-dessus de l'Italie : les lumières de l'Europe
   nuit: { theta: (10 * Math.PI) / 180, rotation: (185 * Math.PI) / 180 },
 };
@@ -248,15 +252,25 @@ export function creerModuleMonde({
 
   // la phrase de la baie : seulement quand le moment change (lever, jour, coucher, nuit) ou qu'un événement commence ;
   // à l'arrivée, elle dit aussi ce qu'est cette Terre
-  function decrire(o, ev) {
+  function decrire(o, ev, dt) {
     const moment = momentDe(o.theta);
     const nom = ev?.nom ?? null;
     const nouvelEvenement = nom !== null && nom !== st.evenementDecrit;
     st.evenementDecrit = nom;
-    if (moment === st.momentDecrit && !nouvelEvenement) return false;
+    // de jour, la Terre tourne sous la baie : toutes les quelques secondes, la région face à la vitre est relue
+    let nouvelleRegion = false;
+    st.attenteRegion -= dt;
+    if (st.momentDecrit !== null && st.attenteRegion <= 0) {
+      st.attenteRegion = RELIRE_REGION;
+      st.ciel.pointFaceBaie(st.point);
+      nouvelleRegion = regionDe(st.point.lat, st.point.lon) !== st.regionDecrite;
+    }
+    if (moment === st.momentDecrit && !nouvelEvenement && !nouvelleRegion) return false;
     const arrivee = st.momentDecrit === null;
     st.momentDecrit = moment;
     st.ciel.pointFaceBaie(st.point);
+    st.regionDecrite = regionDe(st.point.lat, st.point.lon);
+    st.attenteRegion = RELIRE_REGION;
     const langue = langueVisiteur(doc, fenetre?.localStorage);
     return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }), langue);
   }
@@ -414,7 +428,9 @@ export function creerModuleMonde({
       // la langue du site (préférence « lang ») : textes de la borne, du mur et des invites
       const langue = langueVisiteur(doc, fenetre?.localStorage);
       const textes = textesDe(langue);
-      const orbite = creerOrbite({ calme });
+      // la Terre éclairée par défaut ; la nuit et le lever seulement demandés (?monde=nuit, ?monde=lever)
+      const essais = lireEssais(params.get('monde'));
+      const orbite = creerOrbite({ calme, jour: !essais.has('nuit') && !essais.has('lever') });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
       // la Terre derrière la vitre, quel que soit le côté où le moteur l'a percée
@@ -422,8 +438,9 @@ export function creerModuleMonde({
       const evenements = creerEvenements({
         alea: alea ?? aleaCrypto(),
         calme,
-        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit
+        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit : de jour, seul le cargo passe
         propice: (nom) => nom !== 'aurore' || ciel.poleVisibleDeNuit(),
+        permis: orbite.jour ? ['vaisseau'] : ['vaisseau', 'aurore'],
       });
       const ajouterCiel = (g) => (ctx.environnement?.ciel ? ctx.environnement.ciel(g) : ctx.scene.add(g));
       ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);
@@ -491,6 +508,8 @@ export function creerModuleMonde({
         // la vue de la baie en mots, pour les lecteurs d'écran
         description: creerDescription(calque, { doc }),
         momentDecrit: null,
+        regionDecrite: null,
+        attenteRegion: 0,
         evenementDecrit: null,
         point: { lat: 0, lon: 0 },
         voix: creerVoix({ sons: ctx.sons }),
@@ -548,7 +567,6 @@ export function creerModuleMonde({
       void textures(ctx);
 
       // essais et captures
-      const essais = lireEssais(params.get('monde'));
       for (const e of ['aurore', 'vaisseau']) if (essais.has(e)) evenements.declencher(e);
       if (essais.has('lever')) orbite.recaler(6);
       if (essais.has('guerie')) st.cible = ciel.etat.guerison = 1;
@@ -577,17 +595,18 @@ export function creerModuleMonde({
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
-      const visibleBaie = ctx.zones?.visible?.('baie');
-      // aussi depuis la galerie : par les portes alignées, la Terre luit au bout de la perspective (elle ne coûte
-      // que les pixels vus par une ouverture)
-      st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
+      // la Terre est dessinée au fond du ciel : seulement dans la baie et dans la salle qui la précède, d'où l'on voit
+      // la vitre par la porte. Plus loin, les salles que le moteur ne dessine pas laissent voir le fond par leurs
+      // portes, et la Terre y apparaîtrait à travers les murs
+      const versLaBaie = ctx.zones?.visible ? Boolean(ctx.zones.visible('baie')) : true;
+      st.ciel.etat.terreVisible = dansLaBaie(pos, st.baie) || (versLaBaie && procheDeLaBaie(pos, st.baie, PORTEE_TERRE));
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       if (!st.calme) st.tempsCiel += dt;
       st.ciel.maj(o, ctx.camera, ev, st.tempsCiel);
       st.flaque?.maj(o);
       const dedans = dansLaBaie(pos, st.baie);
       // pour les lecteurs d'écran : la vue en mots, à l'arrivée, puis à chaque moment et à chaque événement
-      if (dedans) decrire(o, ev);
+      if (dedans) decrire(o, ev, dt);
       else st.momentDecrit = null;
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
       if (dedans) {

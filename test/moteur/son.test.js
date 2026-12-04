@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, prioriteDe, REGLES, voixPermise } from '../../www/musee/moteur/son.js';
+import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, nomDeVoix, prioriteDe, REGLES, voixPermise } from '../../www/musee/moteur/son.js';
 
 const son = (id, type, cle, extra = {}) => ({ id, declencheur: cle ? { type, cle } : { type }, url: `/a/${id}.mp3`, duree: 2, volume: 0.8, spatial: false, texte: null, ...extra });
 const MANIFESTE = {
@@ -85,6 +85,68 @@ describe('la file des voix', () => {
     expect(f.suivante(6)).toBeNull();
     expect(f.occupee).toBe(false);
     expect(f.courante).toBeNull();
+  });
+});
+
+describe('qui parle', () => {
+  it('nomme la voix d’après son personnage, son œuvre ou sa priorité', () => {
+    expect(nomDeVoix({ son: { personnage: 'conservateur' } })).toBe('Le gardien');
+    expect(nomDeVoix({ son: { declencheur: { type: 'oeuvre', cle: 'tuile' } } }, (id) => (id === 'tuile' ? 'La tuile qui boit la mer' : null))).toBe('La tuile qui boit la mer');
+    expect(nomDeVoix({ son: { declencheur: { type: 'oeuvre', cle: 'x' } } })).toBeNull();
+    expect(nomDeVoix({ son: { url: '/c.mp3' }, priorite: 'croupier' })).toBe('Le croupier');
+    expect(nomDeVoix({ son: { personnage: 'troll' } })).toBeNull();
+    expect(nomDeVoix(null)).toBeNull();
+  });
+
+  it('le lecteur met le nom devant le sous-titre', async () => {
+    const contexte = fauxContexte();
+    const sousTitre = document.createElement('p');
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => 0, nommer: () => 'Le gardien' });
+    s.direCle('evenement:entree-avec-son');
+    const camera = new THREE.PerspectiveCamera();
+    camera.updateMatrixWorld();
+    s.maj(camera);
+    expect(sousTitre.textContent).toBe('Le gardien : Approche.');
+  });
+});
+
+describe('la file des voix filtrée (assis au casino)', () => {
+  it('refuse ce que le filtre écarte, vide l’attente, et désigne la voix en cours à couper', () => {
+    const f = creerFileVoix();
+    f.ajouter({ son: { duree: 5 }, priorite: 'reveil' });
+    f.ajouter({ son: {}, priorite: 'conservateur' });
+    f.ajouter({ son: {}, priorite: 'croupier' });
+    const enCours = f.suivante(0);
+    expect(enCours.priorite).toBe('reveil');
+    const croupier = (v) => v.priorite === 'croupier';
+    expect(f.filtrer(croupier)).toBe(enCours);
+    f.finir();
+    expect(f.ajouter({ son: {}, priorite: 'radio' })).toBe(false);
+    expect(f.suivante(1).priorite).toBe('croupier');
+    expect(f.filtrer(croupier)).toBeNull();
+    expect(f.filtrer(null)).toBeNull();
+    expect(f.ajouter({ son: {}, priorite: 'radio' })).toBe(true);
+  });
+
+  it('le lecteur coupe la voix du musée en cours et n’en laisse passer aucune, puis rend la parole', async () => {
+    const contexte = fauxContexte();
+    const sousTitre = document.createElement('p');
+    let t = 0;
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => t });
+    expect(s.direCle('evenement:entree-avec-son')).toBe(true);
+    const camera = new THREE.PerspectiveCamera();
+    camera.updateMatrixWorld();
+    expect(s.maj(camera).son.id).toBe('accueil');
+    await attendre();
+    expect(sousTitre.textContent).toBe('Approche.');
+    // assis au casino : la voix du musée se tait, son sous-titre s'efface
+    expect(s.exclusif(['croupier'])).toBe(true);
+    expect(sousTitre.hidden).toBe(true);
+    expect(s.parle).toBe(false);
+    expect(s.direCle('evenement:entree-avec-son')).toBe(false);
+    expect(s.exclusif(['croupier'])).toBe(false);
+    expect(s.exclusif(null)).toBe(false);
+    expect(s.direCle('evenement:entree-avec-son')).toBe(true);
   });
 });
 

@@ -15,13 +15,14 @@ export const SCHEMA = {
   'regard.tactile': nombre(0.3, 3, 1),
   'regard.manette': nombre(0.3, 3, 1),
   'regard.inverser': bascule(),
-  voix: choix(['toutes', 'essentielles', 'aucune'], 'toutes'),
+  // « essentielles » d'office : les réveils des œuvres et les grands moments, sans voix de partout
+  voix: choix(['toutes', 'essentielles', 'aucune'], 'essentielles'),
   volume: nombre(0, 1, 1),
   texte: choix(['normal', 'grand', 'tres-grand'], 'normal'),
   contraste: bascule(),
   mouvementReduit: bascule(),
-  // la mini-carte, en bas à droite sur ordinateur : choisie, jamais imposée
-  miniCarte: bascule(),
+  // la mini-carte, en bas à droite sur ordinateur (elle n'existe que là) : affichée d'office, on peut la retirer
+  miniCarte: bascule(true),
   vue: choix(['1re', '3e'], '1re'),
 };
 

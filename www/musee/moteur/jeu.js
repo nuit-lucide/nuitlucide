@@ -29,7 +29,7 @@ import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, 
 import { creerReglages } from '../interface/reglages.js';
 import { creerModules } from './modules.js';
 import { creerTroisieme } from './troisieme.js';
-import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
+import { chargerVoix, creerDeclencheurs, creerSon, nomDeVoix } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
 import { PARCOURS_EXPRESS, creerExpress, monterBandeauExpress, preparerParcours } from './express.js';
@@ -124,6 +124,9 @@ export function lancerJeu({
   let visee = null;
   let invite = null;
   let derniereManette = null;
+  // le cartel affiché : son œuvre, et le dernier instant où la lampe l'éclairait
+  let cartelSuivi = null;
+  let cartelVu = 0;
   let vues = new Set(['hall']);
   const boutonBorne = doc.querySelector('#borne');
   const ouvrirVisee = () => (visee ? agirBorne(visee, { fenetre, doc, importer: importerGuide }) : false);
@@ -152,7 +155,8 @@ export function lancerJeu({
     const duree = piste.duree ? ` (${Math.round(piste.duree)} s)` : '';
     return tactile ? `Écouter la description${duree}` : `L : écouter la description${duree}`;
   };
-  const carte = cartel ? monterCartel(cartel, { cible: doc, ecoute: aideEcoute }) : null;
+  // le cartel reste tant qu'on éclaire son œuvre, et se referme une seconde après (voir la boucle)
+  const carte = cartel ? monterCartel(cartel, { cible: doc, ecoute: aideEcoute, duree: 30000 }) : null;
   const ecouterDescription = () => {
     const id = carte?.oeuvre;
     return Boolean(id && pisteDescription(id) && son.direCle(`audiodescription:${id}`, { priorite: 'evenement' }));
@@ -413,6 +417,8 @@ export function lancerJeu({
   let son = null;
   let declencheurs = null;
   let zoneSon = null;
+  // assis au casino (table ou machine) : seules les voix du croupier ; debout, tout le musée reparle
+  let voixCasino = false;
   const majBoutonSon = () => {
     if (!boutonSon) return;
     const actif = Boolean(son && !son.coupe);
@@ -422,7 +428,7 @@ export function lancerJeu({
   const demarrerSon = (contexte) =>
     chargerVoix(fenetre.fetch?.bind(fenetre)).then((mf) => {
       if (!mf || son) return;
-      son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre) });
+      son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre), nommer: (v) => nomDeVoix(v, (id) => parId.get(id)?.titre ?? exposees.find((o) => o.id === id)?.titre) });
       // un contexte encore suspendu (le navigateur n'a pas compté le clic) repart au premier geste
       const reprendre = () => void contexte.resume?.()?.catch?.(() => {});
       for (const type of ['pointerdown', 'keydown']) fenetre.addEventListener(type, reprendre, { once: true });
@@ -651,6 +657,11 @@ export function lancerJeu({
         zoneSon = zoneCourante;
         declencheurs.zone(zoneCourante);
       }
+      const auCasino = modules.assise.assis && (zoneCourante === 'casino' || zoneCourante === 'machine');
+      if (son && auCasino !== voixCasino) {
+        voixCasino = auCasino;
+        son.exclusif(auCasino ? ['croupier'] : null);
+      }
       vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       cadre.setFromProjectionMatrix(vueProj);
       const vis = zonesVisibles(salles.zones, zoneCourante, voit, distanceA, undefined, (b) => ouvertureApparente(b, camera.position));
@@ -667,12 +678,21 @@ export function lancerJeu({
         if (!parId.has(oe.oeuvre.id)) parId.set(oe.oeuvre.id, oe.oeuvre);
         const e = torche.eclairage(oe.centre, oe.rayon);
         const vu = e > 0 && aVue(main, oe.centre, monde.murs);
+        if (vu && oe.oeuvre.id === carte?.oeuvre) cartelVu = t;
         const r = reveil.maj(oe.oeuvre.id, vu ? e : 0, dt);
         // un réveil ou un endormissement en cours se joue à pleine cadence
         if ((r.eveil > 0 && r.eveil < 1) || (r.progres > 0 && !r.eveillee)) moteur.signalerMouvement?.();
         // au final, toutes les œuvres s'allument avec le musée
         oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, reduit ? 0 : t);
       }
+    }
+    // le cartel se referme une seconde après qu'on a détourné la lampe de son œuvre
+    if (carte?.oeuvre && carte.oeuvre !== cartelSuivi) {
+      cartelSuivi = carte.oeuvre;
+      cartelVu = Math.max(cartelVu, t);
+    } else if (carte?.oeuvre && t - cartelVu > 1) {
+      carte.cacher();
+      cartelSuivi = null;
     }
     lucioles?.maj(dt, t);
     if (final.maj(dt)) moteur.signalerMouvement?.();

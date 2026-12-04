@@ -32,8 +32,8 @@ describe('le panneau Réglages', () => {
     expect(cles).toContain('regard.manette');
     expect(cles).not.toContain('regard.tactile');
     expect(cles).not.toContain('vue');
-    expect(p.bouton.textContent).toBe('Réglages');
-    expect(p.bouton.getAttribute('aria-keyshortcuts')).toBe('Escape');
+    expect(p.bouton.textContent).toBe('Réglages · R');
+    expect(p.bouton.getAttribute('aria-keyshortcuts')).toBe('R O Escape');
     p.demonter();
     expect(document.querySelector('.nl-reglages')).toBeNull();
   });
@@ -72,7 +72,7 @@ describe('le panneau Réglages', () => {
     expect(p.dialogue.querySelector('input[data-cle="regard.manette"]').value).toBe('2.5');
     p.dialogue.querySelector('[data-retablir]').click();
     expect(reglages.valeurs['regard.souris']).toBe(1);
-    expect(toutes.checked).toBe(true);
+    expect(p.dialogue.querySelector('input[data-cle="voix"][value="essentielles"]').checked).toBe(true);
     expect(contraste.checked).toBe(false);
   });
 
@@ -147,10 +147,10 @@ describe('le panneau Réglages', () => {
     expect(p.dialogue.getAttribute('aria-modal')).toBe('true');
     reglages.definir('contraste', true);
     expect(annonce.textContent).toBe('Enregistré\u00a0: Contraste élevé, activé.');
-    reglages.definir('voix', 'essentielles');
-    expect(annonce.textContent).toBe('Enregistré\u00a0: Voix, Essentielles.');
+    reglages.definir('voix', 'toutes');
+    expect(annonce.textContent).toBe('Enregistré\u00a0: Voix, Toutes.');
     reglages.definir('regard.souris', 1.5);
-    expect(annonce.textContent).toBe('Enregistré\u00a0: Voix, Essentielles.');
+    expect(annonce.textContent).toBe('Enregistré\u00a0: Voix, Toutes.');
     expect(p.dialogue.querySelector('input[data-cle="regard.souris"]').getAttribute('aria-valuetext')).toBe('150 %');
     reglages.retablir();
     expect(annonce.textContent).toBe('Réglages rétablis.');

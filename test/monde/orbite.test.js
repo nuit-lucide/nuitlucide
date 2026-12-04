@@ -1,22 +1,6 @@
 // Tests de www/musee/monde/orbite.js : l'horloge du ciel (lever de soleil, rotation, guérison, événements rares).
 import { describe, expect, it } from 'vitest';
-import {
-  aleaCrypto,
-  angleNormalise,
-  creerEvenements,
-  creerOrbite,
-  directionSoleil,
-  directionTerre,
-  enveloppe,
-  guerison,
-  lueurLever,
-  PERIODE,
-  PHASE_CALME,
-  rapprocher,
-  RAYON_TERRE,
-  soleilParLaBaie,
-  visibiliteSoleil,
-} from '../../www/musee/monde/orbite.js';
+import { aleaCrypto, angleNormalise, creerEvenements, creerOrbite, directionSoleil, directionTerre, enveloppe, guerison, lueurLever, PERIODE, PHASE_CALME, rapprocher, RAYON_TERRE, soleilParLaBaie, visibiliteSoleil, PHASE_JOUR } from '../../www/musee/monde/orbite.js';
 
 const DEG = Math.PI / 180;
 const norme = (v) => Math.hypot(...v);
@@ -101,6 +85,16 @@ describe('creerOrbite', () => {
     expect(o.etat.theta).toBe(PHASE_CALME);
     expect(o.etat.visible).toBe(1);
     expect(o.etat.rotation).toBe(0);
+  });
+  it('de jour : la station reste du côté éclairé, la Terre tourne sur elle-même, aucun recalage', () => {
+    const o = creerOrbite({ jour: true });
+    expect(o.etat.theta).toBe(PHASE_JOUR);
+    o.maj(100);
+    o.recaler(5);
+    expect(o.etat.theta).toBe(PHASE_JOUR);
+    expect(o.etat.rotation).toBeGreaterThan(0);
+    expect(o.etat.visible).toBe(1);
+    expect(PHASE_CALME).toBe(PHASE_JOUR);
   });
   it('le mouvement réduit demandé en cours de visite arrête le ciel où il est, sans saut, puis le relâche', () => {
     const o = creerOrbite({ theta: 0.5 });
@@ -195,6 +189,15 @@ describe('creerEvenements', () => {
     attente.calmer(true);
     attente.calmer(false);
     expect(creerEvenements({ alea: suite([0]), attente: [1, 1] }).calmer(false)).toBe(false);
+  });
+  it('de jour, seul le cargo est tiré ; rien de possible en mouvement réduit, on attend la fois suivante', () => {
+    const ev = creerEvenements({ alea: suite([0, 0.1]), attente: [1, 1], permis: ['vaisseau'] });
+    expect(ev.maj(2).nom).toBe('vaisseau');
+    const calme = creerEvenements({ alea: suite([0]), attente: [1, 1], permis: ['vaisseau'], calme: true });
+    expect(calme.maj(2)).toBeNull();
+    expect(calme.avant).toBe(1);
+    expect(creerOrbite({ jour: true }).jour).toBe(true);
+    expect(creerOrbite().jour).toBe(false);
   });
   it('un événement attend son moment, puis on rechoisit au bout d’une minute', () => {
     let ok = false;

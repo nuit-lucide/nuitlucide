@@ -81,12 +81,15 @@ export function voixPermise(priorite, niveau = 'toutes') {
 export function creerFileVoix() {
   let attente = [];
   let courante = null;
+  // un filtre (assis au casino : le croupier seul) ; null laisse tout passer
+  let filtre = null;
   const rang = (v) => {
     const r = PRIORITES.indexOf(v.priorite);
     return r < 0 ? PRIORITES.length : r;
   };
   return {
     ajouter(v) {
+      if (filtre && !filtre(v)) return false;
       if (v.priorite === 'chuchotement' && (courante || attente.length)) return false;
       attente.push(v);
       attente.sort((a, b) => rang(a) - rang(b));
@@ -111,6 +114,13 @@ export function creerFileVoix() {
     finir() {
       courante = null;
     },
+    // pose le filtre, vide l'attente de ce qu'il refuse ; rend la voix en cours s'il la refuse (à arrêter)
+    filtrer(fn = null) {
+      filtre = fn;
+      if (!fn) return null;
+      attente = attente.filter((v) => fn(v));
+      return courante && !fn(courante) ? courante : null;
+    },
     get courante() {
       return courante;
     },
@@ -123,7 +133,15 @@ export function creerFileVoix() {
 // le lecteur : contexte (AudioContext créé au clic), sousTitre (élément du DOM)
 // horloge : celle de la page (s) ; la file des voix la suit, pour que les sous-titres avancent même si le
 // navigateur tient le contexte audio suspendu
-export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000 }) {
+// qui parle, devant le sous-titre (« La tuile : … ») : d'après le personnage de la voix, ou sa priorité
+export const NOMS_VOIX = { conservateur: 'Le gardien', croupier: 'Le croupier', radio: 'La radio', oubli: 'Une œuvre endormie', audiodescription: 'Description', lucioles: 'Les lucioles' };
+export function nomDeVoix(v, titreOeuvre = () => null) {
+  const s = v?.son ?? {};
+  if (s.declencheur?.type === 'oeuvre') return titreOeuvre(s.declencheur.cle) ?? null;
+  return NOMS_VOIX[s.personnage] ?? (v?.priorite === 'croupier' ? NOMS_VOIX.croupier : null);
+}
+
+export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000, nommer = () => null }) {
   const index = indexerSons(manifeste);
   const tampons = new Map();
   const maitre = contexte.createGain();
@@ -297,7 +315,8 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
           if (lecture && !v.son.duree && lecture.source?.buffer?.duration) v.fin = horloge() + lecture.source.buffer.duration;
           v.demarrer?.(lecture);
         });
-        montrerSousTitre(v.son.texte);
+        const nom = v.son.texte ? nommer(v) : null;
+        montrerSousTitre(nom ? `${nom} : ${v.son.texte}` : v.son.texte);
         busAmbiance.gain.setTargetAtTime(BAISSE_VOIX, contexte.currentTime, 0.2);
       } else if (!file.occupee) {
         montrerSousTitre(null);
@@ -307,6 +326,16 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
     },
     get parle() {
       return file.occupee;
+    },
+    // seules ces priorités parlent (assis au casino : ['croupier']) ; null rend la parole à tout le musée. La voix en
+    // cours se tait si elle n'en fait pas partie. Les bruitages (jouer, effet) ne passent pas par la file.
+    exclusif(priorites = null) {
+      const coupee = file.filtrer(priorites ? (v) => priorites.includes(v.priorite) : null);
+      if (!coupee) return false;
+      coupee.lecture?.source?.stop?.();
+      file.finir();
+      montrerSousTitre(null);
+      return true;
     },
   };
   return lecteur;

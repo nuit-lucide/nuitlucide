@@ -281,14 +281,24 @@ export function dessinerVerriere(ctx, l, h) {
   }
 }
 
+// le nom tient toujours entier dans le bandeau : capitales espacées si elles tiennent, sinon serrées, et la police
+// réduite à la largeur (« 20 ans de Nuit de l'Info » sortait des deux côtés)
 export function dessinerEnseigne(ctx, l, h, texte) {
   ctx.fillStyle = '#14110d';
   ctx.fillRect(0, 0, l, h);
   ctx.fillStyle = '#e8c77d';
-  ctx.font = `600 ${Math.round(h * 0.42)}px Georgia, 'Times New Roman', serif`;
+  const police = (t) => `600 ${t}px Georgia, 'Times New Roman', serif`;
+  ctx.font = police(Math.round(h * 0.42));
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(texte.toUpperCase().split('').join(' '), l / 2, h / 2);
+  const place = l * 0.9;
+  const capitales = String(texte ?? '').toUpperCase();
+  const espacees = capitales.split('').join(' ');
+  const mesurer = (t) => ctx.measureText?.(t)?.width ?? 0;
+  const ligne = mesurer(espacees) <= place ? espacees : capitales;
+  const largeur = mesurer(ligne);
+  if (largeur > place) ctx.font = police(Math.max(10, Math.floor((Math.round(h * 0.42) * place) / largeur)));
+  ctx.fillText(ligne, l / 2, h / 2);
 }
 
 // ------------------------------------------------------------------ formes des œuvres
@@ -582,6 +592,9 @@ function creerMurArcades(m, s, { materiau, niche, galerie, cadre, moulure, tm, d
   return g;
 }
 
+// le centre de l'horloge : son haut (rayon 0,79 m) reste sous la corniche, vers 5,9 m
+export const HAUTEUR_HORLOGE = 5.05;
+
 // horloge sans chiffres : un cadran, deux aiguilles, l'heure du visiteur
 export function creerHorloge(tm, laiton) {
   const g = new THREE.Group();
@@ -685,9 +698,10 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   linteau.position.set(porte.x, porte.hauteur + (hHall - porte.hauteur) / 2, porte.z);
   linteau.userData.coque = true;
   racine.add(linteau);
-  // horloge au-dessus de la porte
+  // horloge au-dessus de la porte, entière : sous la corniche du hall cuit (qui en mangeait le haut), au-dessus de
+  // l'enseigne, un peu détachée du mur
   const horloge = creerHorloge(tm, laiton);
-  horloge.groupe.position.set(porte.x, 5.35, porte.z + PLAN.epaisseur / 2 + 0.02);
+  horloge.groupe.position.set(porte.x, HAUTEUR_HORLOGE, porte.z + PLAN.epaisseur / 2 + 0.1);
   racine.add(horloge.groupe);
   // encadrement de la porte (laiton)
   for (const dx of [-1, 1]) {

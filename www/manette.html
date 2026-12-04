@@ -20,6 +20,20 @@
     .pupitre .touche-a { width: 5rem; height: 5rem; border-radius: var(--rayon-rond); font-size: var(--t-chapeau); }
     .pupitre button[data-appui] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
     .pupitre button[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
+    /* La manette de l'endroit : un titre et les actions du jeu, deux par rangée, jamais coupées. */
+    .pupitre-titre { margin: 0; max-width: 22rem; text-align: center; color: var(--lampe); overflow-wrap: break-word; }
+    .pupitre-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); width: min(100%, 22rem); }
+    .pupitre-actions button { padding-inline: var(--e-2); line-height: var(--interligne-titre); overflow-wrap: break-word; }
+    .pupitre-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .pupitre .pupitre-actions button[data-style='principal'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
+    .pupitre .pupitre-actions button[data-style='principal'][data-appui] { color: var(--lampe); background: transparent; }
+    .pupitre-reglage { display: flex; flex-wrap: wrap; gap: 0 var(--e-2); justify-content: center; align-items: center; width: min(100%, 22rem); margin: 0; font-size: var(--t-mention); }
+    .pupitre-reglage input { flex: 1 1 8rem; min-width: 0; padding: 0; border: 0; accent-color: var(--lampe); }
+    .pupitre-reglage output { min-width: 4ch; font-variant-numeric: tabular-nums; }
+    /* À la table ou à la machine, les signes et le réglage laissent leur place quand l'écran est bas. */
+    @media (max-height: 44rem) {
+      .pupitre[data-contexte] .pupitre-signes, .pupitre[data-contexte] .pupitre-reglage { display: none; }
+    }
     /* En jeu : le titre s'efface, la manette tient dans l'écran, debout comme couchée. */
     .page-manette.en-jeu main { max-width: none; min-height: 100dvh; display: grid; align-content: end; padding: var(--e-3) max(var(--e-4), env(safe-area-inset-right)) max(var(--e-4), env(safe-area-inset-bottom)) max(var(--e-4), env(safe-area-inset-left)); }
     .page-manette.en-jeu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -36,6 +50,8 @@
       .pupitre button:not(.stick) { min-width: var(--cible); min-height: var(--cible); padding-inline: var(--e-2); }
       .pupitre .touche-a { width: var(--bouton-hauteur); height: var(--bouton-hauteur); }
       .stick { width: calc(var(--bouton-hauteur) * 2); }
+      .pupitre-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pupitre-actions button:last-child:nth-child(odd) { grid-column: auto; }
     }
   </style>
 </head>
@@ -51,7 +67,9 @@
     <div id="commandes" class="pupitre" hidden>
       <button type="button" id="stick-marche" class="stick" data-stick="j" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir. Au clavier, les flèches."><span></span></button>
       <div class="pupitre-centre">
-        <div class="pupitre-rang" role="group" aria-label="Actions">
+        <p id="contexte-titre" class="pupitre-titre" aria-live="polite" hidden></p>
+        <div id="actions-contexte" class="pupitre-actions" role="group" aria-label="Actions proposées par le musée" hidden></div>
+        <div id="actions-marche" class="pupitre-rang" role="group" aria-label="Actions">
           <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
           <button type="button" class="touche-a" data-bouton="a" aria-label="A : agir sur ce que tu éclaires">A</button>
           <button type="button" data-bouton="courir" aria-label="Courir : garde le doigt appuyé">Courir</button>
@@ -68,6 +86,11 @@
           <button type="button" data-bouton="vue" aria-label="Vue : première ou troisième personne">Vue</button>
           <button type="button" id="plein-ecran" aria-pressed="false" hidden>Plein écran</button>
         </div>
+        <p class="pupitre-reglage">
+          <label for="sensibilite">Sensibilité du regard</label>
+          <input type="range" id="sensibilite" min="0.3" max="3" step="0.1" value="1">
+          <output for="sensibilite">× 1,0</output>
+        </p>
       </div>
       <button type="button" id="stick-regard" class="stick" data-stick="p" aria-label="Stick droit : pousse pour tourner le regard. Au clavier, les flèches."><span></span></button>
     </div>

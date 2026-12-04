@@ -254,6 +254,46 @@ describe('la manette contextuelle du téléphone', () => {
     expect(c.poker.vue.main).toBe(2);
     envois.at(-1).surAction('relancer');
   });
+  it('chaque contexte reste dans les bornes du relais du téléphone (sinon il est refusé en entier)', async () => {
+    const { actionsManette } = await import('../../www/musee/casino/casino.js');
+    const { typo } = await import('../../www/musee/casino/interface.js');
+    // les bornes du relais (telephone.js) : titre ≤ 40, 8 actions au plus, id et mode en minuscules, libellé de 1 à 24
+    const dansLesBornes = (c) => {
+      expect(c.mode).toMatch(/^[a-z-]{1,20}$/);
+      if (!c.actions) return;
+      expect(typo(c.titre).length).toBeLessThanOrEqual(40);
+      expect(c.actions.length).toBeLessThanOrEqual(8);
+      // un seul geste mis en avant à la fois, au style que le relais accepte
+      expect(c.actions.filter((a) => a.style).length).toBeLessThanOrEqual(1);
+      for (const a of c.actions) {
+        if (a.style) expect(a.style).toMatch(/^[a-z-]{1,20}$/);
+        expect(a.id).toMatch(/^[a-z0-9-]{1,20}$/);
+        expect(typo(a.libelle).length).toBeGreaterThanOrEqual(1);
+        expect(typo(a.libelle).length).toBeLessThanOrEqual(24);
+      }
+    };
+    const gestesTable = [['miser'], ['tirer', 'rester', 'doubler'], ['tirer', 'rester'], ['nouvelleManche'], []];
+    const gestesPoker = [['donner'], ['coucher', 'suivre', 'relancer'], ['coucher', 'parole', 'relancer', 'tapis'], []];
+    for (const mise of [1, 2, 5, 10, 999]) {
+      dansLesBornes(actionsManette({ type: 'machine', mise, occupe: false }));
+      dansLesBornes(actionsManette({ type: 'machine', mise, occupe: true }));
+      for (const gestes of gestesTable) dansLesBornes(actionsManette({ type: 'table', mise, gestes }));
+      for (const gestes of gestesPoker) dansLesBornes(actionsManette({ type: 'poker', gestes, tapis: mise }));
+    }
+    dansLesBornes(actionsManette({ type: 'libre' }));
+  });
+  it('le geste attendu est mis en avant sur le téléphone', async () => {
+    const { actionsManette } = await import('../../www/musee/casino/casino.js');
+    const principal = (c) => c.actions.find((a) => a.style === 'principal')?.id ?? null;
+    expect(principal(actionsManette({ type: 'machine', mise: 2, occupe: false }))).toBe('jouer-2');
+    expect(principal(actionsManette({ type: 'machine', mise: 2, occupe: true }))).toBeNull();
+    expect(principal(actionsManette({ type: 'table', mise: 1, gestes: ['miser'] }))).toBe('jouer-1');
+    expect(principal(actionsManette({ type: 'table', mise: 1, gestes: ['tirer', 'rester', 'doubler'] }))).toBe('tirer');
+    expect(principal(actionsManette({ type: 'table', mise: 5, gestes: ['nouvelleManche'] }))).toBe('jouer-5');
+    expect(principal(actionsManette({ type: 'poker', gestes: ['donner'], tapis: 4 }))).toBe('jouer');
+    expect(principal(actionsManette({ type: 'poker', gestes: ['coucher', 'parole'], tapis: 4 }))).toBe('suivre');
+    expect(actionsManette({ type: 'table', mise: 1, gestes: ['tirer', 'rester'] }).actions.find((a) => a.id === 'rester')).not.toHaveProperty('style');
+  });
   it('sans manette au moteur, rien n’est envoyé ; debout, le mode est libre', async () => {
     const { actionsManette } = await import('../../www/musee/casino/casino.js');
     expect(actionsManette({ type: 'libre' })).toEqual({ mode: 'libre' });

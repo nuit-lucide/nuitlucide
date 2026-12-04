@@ -65,8 +65,8 @@ describe('la langue de l’interface', () => {
     const coin = ui.querySelector('.nl-coin');
     expect(coin.lang).toBe('en');
     expect(coin.querySelector('.nl-manette-bouton').textContent).toBe('Turn your phone into a controller');
-    expect(coin.querySelector('.nl-plan-bouton').textContent).toBe('Map');
-    expect(coin.querySelector('.nl-reglages-bouton').textContent).toBe('Settings');
+    expect(coin.querySelector('.nl-plan-bouton').textContent).toBe('Map · M');
+    expect(coin.querySelector('.nl-reglages-bouton').textContent).toBe('Settings · R');
     i.surImage(1, ctx);
     i.carte.ouvrir();
     expect(i.carte.dialogue.lang).toBe('en');

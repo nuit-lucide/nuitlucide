@@ -30,7 +30,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Une espace ordinaire avant « : ; ? ! » laisserait le signe passer seul à la ligne.
+const coupables = (element) => element.textContent.match(/ [:;?!»]|« /g) ?? [];
+
 describe('page du labo', () => {
+  it('garde la ponctuation avec son mot dans les cas, les tableaux et le registre', async () => {
+    const doc = await ouvrir(() => reponse(200, { ...bilan(), decisions: [decision] }));
+    for (const zone of ['lignes', 'cas', 'registre']) {
+      const element = doc.querySelector(`[data-labo="${zone}"]`);
+      for (const texte of element.querySelectorAll('[data-decision-de]')) texte.textContent = '';
+      expect(coupables(element), zone).toEqual([]);
+    }
+    expect(doc.querySelector('[data-labo="cas"]').textContent).toContain('Source : nuitdelinfo.com');
+  });
+
+  it('fait de même pour le résultat, le relevé et la dernière décision', async () => {
+    const releve = { releveLe: '2026-12-03T22:50:00Z', phrase: 'Relevé : « complet » ?', racines: [] };
+    const doc = await ouvrir((url) => reponse(200, url === '/api/labo' ? { ...bilan(), decisions: [decision] } : releve));
+    for (const s of ['[data-labo="regle"]', '[data-labo="calcul"]', '[data-labo="phrase"]', '[data-labo="sources-resume"]', '[data-decision-de="en-cours-2026"]']) {
+      expect(coupables(doc.querySelector(s)), s).toEqual([]);
+    }
+    expect([...doc.querySelectorAll('[data-labo="barres"] li')].filter((li) => / :/.test(li.title))).toEqual([]);
+  });
+
+  it('n’a plus un seul signe orphelin dans toute la page', async () => {
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(coupables(doc.querySelector('#contenu'))).toEqual([]);
+  });
+
   it('montre le résultat, sa règle, ses sources et les vingt éditions', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()));
     expect(doc.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
@@ -171,7 +198,7 @@ describe('page du labo', () => {
     await envoyer();
     const [, options] = fetchImpl.mock.calls.find(([, o]) => o?.method === 'POST');
     expect(JSON.parse(options.body)).toEqual({ cas: 'en-cours-2026', choix: 'accepter', motif: 'Chiffre provisoire.' });
-    expect(form.querySelector('[role="status"]').textContent).toBe('Décision n° 1 enregistrée. Résultat retenu : ×30,6. Voir dans le registre');
+    expect(plat(form.querySelector('[role="status"]').textContent)).toBe('Décision n° 1 enregistrée. Résultat retenu : ×30,6. Voir dans le registre');
     expect(form.querySelector('[role="status"] a').getAttribute('href')).toBe('#registre');
     expect(doc.querySelector('[data-labo="registre"] img')).toBeNull();
     expect(doc.querySelector('[data-labo="registre"]').textContent).toContain('<img src=x onerror=1>');
@@ -182,7 +209,7 @@ describe('page du labo', () => {
   it('guide à l’écoute : chaque bouton nomme son cas, une saisie incomplète mène au champ', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()), { ouvrir: 'chute-2020' });
     const titres = [...doc.querySelectorAll('.labo-cas button[aria-controls]')].map((b) => doc.getElementById(b.getAttribute('aria-describedby')).textContent);
-    expect(titres).toEqual(bilan().cas.map((c) => c.titre));
+    expect(titres.map(plat)).toEqual(bilan().cas.map((c) => c.titre));
     const form = doc.querySelector('#rejeu-chute-2020 form');
     const envoyer = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
     envoyer();

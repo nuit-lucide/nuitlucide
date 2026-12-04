@@ -8,7 +8,7 @@ import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
 import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
-import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from './interface.js';
+import { chargerStyle, creerInterface, pluriel, toucheDe, typo, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
 import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
@@ -26,9 +26,9 @@ export const NOM = 'casino';
 export const MANIFESTE_VOIX = 'https://medias.nuitlucide.fr/audio/croupier/croupier.b1bff7dad3.json';
 export const RAYON_INVITE = 1.1;
 export const AIDE = {
-  machine: 'E, A ou Entrée : tirer le levier · Échap ou B : se lever',
-  table: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever',
-  poker: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever avec son tapis',
+  machine: 'Espace : tirer le levier · − et + : la mise · Échap ou Q : se lever',
+  table: '1, 2, 5, 0 : miser · T : tirer · R : rester · D : doubler · C : conseil · Espace : rejouer · Échap ou Q : se lever',
+  poker: 'S : suivre · R : relancer · T : tapis · X : se coucher · C : mes chances · Espace : main suivante · Échap ou Q : se lever avec son tapis',
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
@@ -38,7 +38,8 @@ const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
 // Les boutons du téléphone selon l'endroit (contrat de la manette contextuelle : 8 actions au plus,
 // id en minuscules, libellé de 24 caractères au plus). `etat` résume la partie en cours.
 export function actionsManette(etat) {
-  const a = (id, libelle) => ({ id, libelle: libelle.slice(0, 24) });
+  // style « principal » : le téléphone met en avant le geste attendu (lancer, jouer, tirer, main suivante)
+  const a = (id, libelle, principal = false) => ({ id, libelle: libelle.slice(0, 24), ...(principal ? { style: 'principal' } : {}) });
   const lever = a('lever', 'Se lever');
   const regler = [a('miser-moins', 'Miser −'), a('miser-plus', 'Miser +')];
   const c = actionsBrutes(etat, a, lever, regler);
@@ -47,21 +48,21 @@ export function actionsManette(etat) {
 
 function actionsBrutes(etat, a, lever, regler) {
   if (etat.type === 'machine') {
-    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a(`jouer-${etat.mise}`, `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
+    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a(`jouer-${etat.mise}`, `Lancer, ${pluriel(etat.mise, 'jeton')}`, true), lever] };
   }
   if (etat.type === 'table') {
     const g = etat.gestes;
     const titre = `Blackjack · mise ${pluriel(etat.mise, 'jeton')}`;
-    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a(`jouer-${etat.mise}`, `Jouer ${pluriel(etat.mise, 'jeton')}`), lever] };
-    if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x])), lever] };
-    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a(`jouer-${etat.mise}`, `Rejouer, ${pluriel(etat.mise, 'jeton')}`), ...regler, lever] };
+    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a(`jouer-${etat.mise}`, `Jouer ${pluriel(etat.mise, 'jeton')}`, true), lever] };
+    if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x], x === 'tirer')), lever] };
+    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a(`jouer-${etat.mise}`, `Rejouer, ${pluriel(etat.mise, 'jeton')}`, true), ...regler, lever] };
     return { mode: 'casino-blackjack', titre, actions: [lever] };
   }
   if (etat.type === 'poker') {
     const g = etat.gestes;
-    if (g.includes('donner')) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [a('jouer', etat.tapis > 0 ? 'Main suivante' : 'Reprendre des jetons'), lever] };
+    if (g.includes('donner')) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [a('jouer', etat.tapis > 0 ? 'Main suivante' : 'Reprendre des jetons', true), lever] };
     if (!g.length) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [lever] };
-    const suivre = g.includes('parole') ? a('suivre', 'Parole') : a('suivre', 'Suivre');
+    const suivre = g.includes('parole') ? a('suivre', 'Parole', true) : a('suivre', 'Suivre', true);
     return { mode: 'casino-poker', titre: 'Poker des automates', actions: [suivre, ...(g.includes('relancer') ? [a('relancer', 'Relancer')] : []), a('coucher', 'Se coucher'), lever] };
   }
   return { mode: 'libre' };
@@ -288,8 +289,29 @@ export function creerModuleCasino({
     }
 
     // Repli clavier tant que le moteur ne route pas les entrées vers le module assis.
+    // Espace déclenche un raccourci : son relâchement ne doit pas aussi cliquer le bouton qui a le focus
+    let espacePrise = false;
+    const surRelache = (e) => {
+      if (e.key === ' ' && espacePrise) {
+        espacePrise = false;
+        e.preventDefault();
+      }
+    };
     const surTouche = (e) => {
-      if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES) || gesteDAssise(e)) return;
+      if (!assis || ctx.assise?.routeEntrees || gesteDAssise(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      // les raccourcis affichés sur les boutons (T, R, 1, 2, 5, Espace…), et Q pour se lever
+      const touche = toucheDe(e);
+      if (touche === 'q') {
+        e.preventDefault();
+        liberer();
+        return;
+      }
+      if (touche && ui.raccourci(touche)) {
+        e.preventDefault();
+        espacePrise = touche === ' ';
+        return;
+      }
+      if (!(e.key in TOUCHES)) return;
       // Entrée et Espace sur un bouton ou un lien le cliquent déjà : on les lui laisse ; E et les flèches restent au casino
       if ((e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('button, a, input, textarea')) return;
       e.preventDefault();
@@ -298,6 +320,7 @@ export function creerModuleCasino({
       else ui.valider();
     };
     fenetre?.addEventListener('keydown', surTouche);
+    fenetre?.addEventListener('keyup', surRelache);
     // la manette du téléphone : bouton A = valider, stick gauche = choisir, Menu = se lever
     let stick = 0;
     const surManette = (e) => {
@@ -425,6 +448,7 @@ export function creerModuleCasino({
       },
       jeter() {
         fenetre?.removeEventListener('keydown', surTouche);
+        fenetre?.removeEventListener('keyup', surRelache);
         fenetre?.removeEventListener('manette', surManette);
         doc?.removeEventListener('succes-debloque', surSucces);
         for (const b of boites) if (b) ctx.collisions?.retirer?.(b);

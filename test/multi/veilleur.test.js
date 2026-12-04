@@ -156,6 +156,25 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
     v.liberer();
   });
 
+  it('libérer rend au GPU chaque géométrie et chaque matière, lampes comprises', () => {
+    const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, veilleurFactice()));
+    const scene = new THREE.Scene();
+    scene.add(v.groupe);
+    const rendues = [];
+    v.groupe.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.addEventListener('dispose', () => rendues.push(`g:${o.name}`));
+      o.material.addEventListener('dispose', () => rendues.push(`m:${o.name}`));
+    });
+    expect(rendues).toHaveLength(0); // rien de rendu avant liberer()
+    let attendus = 0;
+    v.groupe.traverse((o) => o.isMesh && (attendus += 2));
+    expect(attendus).toBe(20); // 8 pièces du modèle + halo + faisceau
+    v.liberer();
+    expect(rendues).toHaveLength(attendus);
+    expect(scene.children).not.toContain(v.groupe);
+  });
+
   it('la tête suit le regard, et un visiteur parti est oublié', () => {
     const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, veilleurFactice()));
     const tete = v.groupe.getObjectByName('veilleur-tete');

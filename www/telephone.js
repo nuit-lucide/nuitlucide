@@ -161,6 +161,85 @@ export function brancherBouton(bouton, envoyer, { vibrer } = {}) {
   return { relacher: () => changer(false) };
 }
 
+const ACTION = /^[a-z0-9-]{1,20}$/;
+
+// Ce que le jeu propose selon l'endroit. En marche (ou sans rien à proposer), la manette garde ses
+// boutons ; ailleurs (table, machine, banc, question), le jeu donne les siens.
+export function lireContexte(m) {
+  const actions = (Array.isArray(m?.actions) ? m.actions : [])
+    .filter((a) => typeof a?.id === 'string' && ACTION.test(a.id) && typeof a.libelle === 'string' && a.libelle)
+    .slice(0, 8);
+  const titre = typeof m?.titre === 'string' ? m.titre.slice(0, 40) : '';
+  return { marche: !actions.length || m.mode === 'libre' || m.mode === 'marche', titre, actions };
+}
+
+// Remplace « Lampe, A, Courir » par les actions reçues, et les rend au retour de la marche.
+// `lacher` relâche les boutons qu'on cache. `appliquer` rend vrai quand le mode a changé.
+export function brancherContexte(doc, envoyer, { vibrer, lacher } = {}) {
+  const commandes = doc.querySelector('#commandes');
+  const titre = doc.querySelector('#contexte-titre');
+  const marche = doc.querySelector('#actions-marche');
+  const proposees = doc.querySelector('#actions-contexte');
+  let boutons = [];
+  let mode = 'libre';
+  const relacher = () => {
+    for (const b of boutons) b.relacher();
+  };
+  const appliquer = (m) => {
+    const c = lireContexte(m);
+    // Un bouton encore pressé se relâche avant de disparaître : rien ne reste enfoncé dans le jeu.
+    relacher();
+    if (!c.marche) lacher?.();
+    const vise = doc.activeElement?.parentElement === proposees ? doc.activeElement.dataset.bouton : null;
+    boutons = [];
+    proposees.replaceChildren(...(c.marche ? [] : c.actions).map((a) => {
+      const el = doc.createElement('button');
+      el.type = 'button';
+      el.dataset.bouton = a.id;
+      if (a.style === 'principal') el.dataset.style = a.style;
+      el.textContent = a.libelle;
+      boutons.push(brancherBouton(el, envoyer, { vibrer }));
+      return el;
+    }));
+    if (vise) proposees.querySelector(`[data-bouton="${vise}"]`)?.focus();
+    // En marche, une œuvre à portée s'annonce : le bouton A reste à sa place.
+    const invite = c.marche ? c.actions.find((a) => a.id === 'a') : null;
+    titre.textContent = invite && c.titre ? `${c.titre} · A : ${invite.libelle}` : c.titre;
+    titre.hidden = !titre.textContent;
+    proposees.hidden = c.marche;
+    marche.hidden = !c.marche;
+    commandes.toggleAttribute('data-contexte', !c.marche);
+    const nouveau = c.marche ? 'libre' : String(m.mode);
+    const change = nouveau !== mode;
+    mode = nouveau;
+    return change;
+  };
+  return { appliquer, relacher };
+}
+
+// La même échelle que le relais : de 0,3 (posé) à 3 (vif).
+const SENSIBILITE = { min: 0.3, max: 3, defaut: 1 };
+
+const bornerSensibilite = (valeur) => {
+  const n = Number(valeur);
+  if (!(n > 0)) return SENSIBILITE.defaut;
+  return Math.min(SENSIBILITE.max, Math.max(SENSIBILITE.min, Math.round(n * 100) / 100));
+};
+
+// La sensibilité du regard : le curseur dit sa valeur, l'écran la reçoit quand on le lâche.
+export function brancherSensibilite(curseur, envoyer) {
+  const sortie = curseur.ownerDocument.querySelector(`output[for="${curseur.id}"]`);
+  const montrer = () => {
+    sortie.textContent = `× ${bornerSensibilite(curseur.value).toFixed(1).replace('.', ',')}`;
+  };
+  curseur.addEventListener('input', montrer);
+  curseur.addEventListener('change', () => {
+    montrer();
+    envoyer({ t: 'r', sens: bornerSensibilite(curseur.value) });
+  });
+  montrer();
+}
+
 // Le plein écran, là où le navigateur le permet (sur iPhone, le bouton reste caché). Rend le débranchement.
 export function brancherPleinEcran(bouton, doc = globalThis.document) {
   const racine = doc.documentElement;
@@ -195,10 +274,17 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
   const vibrer = () => fenetre.navigator.vibrate?.(12);
-  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer, { vibrer }));
+  const desMarche = [];
+  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => {
+    const bouton = brancherBouton(el, envoyer, { vibrer });
+    if (el.closest('#actions-marche')) desMarche.push(bouton);
+    return bouton;
+  });
+  const contexte = brancherContexte(doc, envoyer, { vibrer, lacher: () => desMarche.forEach((b) => b.relacher()) });
+  brancherSensibilite(doc.querySelector('#sensibilite'), envoyer);
   const debrancherPleinEcran = brancherPleinEcran(doc.querySelector('#plein-ecran'), doc);
   const toutLacher = () => {
-    for (const c of [...sticks, ...boutons]) c.relacher();
+    for (const c of [...sticks, ...boutons, contexte]) c.relacher();
   };
   // Un appui long ouvrirait le menu du téléphone au milieu d'une course.
   commandes.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -234,6 +320,8 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
         fenetre.navigator.vibrate?.(30);
       } else if (m.t === 'v') {
         fenetre.navigator.vibrate?.(m.ms);
+      } else if (m.t === 'ctx') {
+        if (contexte.appliquer(m)) fenetre.navigator.vibrate?.(30);
       } else if (m.t === 'fin') {
         expliquee = true;
         dire('L’écran s’est fermé. Scanne un nouveau QR pour recommencer.');
@@ -246,6 +334,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       if (liaison !== ws) return; // une liaison plus récente a pris la suite
       const enJeu = !commandes.hidden;
       toutLacher();
+      contexte.appliquer({ mode: 'libre' }); // la prochaine liaison repart en marche
       commandes.hidden = true;
       formulaire.hidden = false;
       doc.body.classList.remove('en-jeu');

@@ -16,8 +16,8 @@ export const ancre = (titre) => titre.trim().toLowerCase().replace(/[^\p{L}\p{N}
 /** Ancres de tous les titres de niveau 2 et 3 du README. */
 export const ancresReadme = () => new Set(lire('README.md').split('\n').filter((l) => /^#{2,3} /.test(l)).map((l) => ancre(l.replace(/^#+ /, ''))));
 
-// Routes servies par le serveur en plus des fichiers de www/ : lues dans src/app.js et ses routeurs.
-const sourcesRoutes = ['src/app.js', 'src/labo/routes.js'].map((f) => lire(f)).join('\n');
+// Routes servies par le serveur en plus des fichiers de www/ : lues dans src/app.js, ses routeurs et le serveur MCP.
+const sourcesRoutes = ['src/app.js', 'src/labo/routes.js', 'src/mcp/mcp.js'].map((f) => lire(f)).join('\n');
 export const ROUTES = new Set([...sourcesRoutes.matchAll(/\.get\(\s*\[?\s*'(\/[^']*)'/g)].map((m) => m[1]));
 
 /** Vrai si une adresse interne mène à une route du serveur ou à un fichier de www/. */

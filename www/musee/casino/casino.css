@@ -13,13 +13,14 @@
 .casino-panneau > * { min-width: 0; }
 .casino-panneau[hidden], .casino-resultat[hidden], .casino-sous-titres[hidden] { display: none; }
 /* pas les marges ni le retrait du header global des pages (styles.css) : l'en-tête suit la largeur du panneau */
-.casino-tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); margin: 0; padding: 0; max-width: none; }
+/* l'en-tête passe sur deux lignes quand « Se lever · Échap ou Q » ne tient plus à côté du titre */
+.casino-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e-2) var(--e-3); margin: 0; padding: 0; max-width: none; }
 .casino-titre { margin: 0; font-family: var(--police-titre); font-size: var(--t-chapeau); color: var(--lampe); }
 .casino-jetons { margin: 0 0 0 auto; color: var(--lampe-coeur); font-weight: var(--graisse-forte); }
 .casino-lever { min-height: 2.75rem; white-space: nowrap; flex: none; }
 /* le titre cède la place : le nombre de jetons et « Se lever » restent entiers */
 .casino-jetons { flex: none; white-space: nowrap; }
-.casino-titre { flex: 1 1 auto; min-width: 0; }
+.casino-titre { flex: 1 1 10rem; min-width: 0; }
 .casino-message { margin: 0; color: var(--lampe); }
 .casino-message:empty { display: none; }
 .casino-menu { display: flex; flex-wrap: wrap; gap: var(--e-2); }
@@ -27,6 +28,8 @@
 .casino-action.choisi { outline: 3px solid var(--lampe); outline-offset: 2px; }
 .casino-action:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
 .casino-action[disabled] { opacity: 0.55; cursor: not-allowed; }
+/* la touche du clavier, en plus discret que le libellé */
+.casino-touche { font-weight: var(--graisse-normale, 400); opacity: 0.8; white-space: nowrap; }
 .casino-aide { margin: 0; color: var(--brume); font-size: var(--t-mention); }
 /* lue par les lecteurs d'écran, invisible à l'écran */
 .casino-lecture { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -98,5 +101,5 @@ body:has(.casino-panneau:not([hidden])) .sous-titre {
   }
 }
 @media (hover: none) {
-  .casino-aide { display: none; }
+  .casino-aide, .casino-touche { display: none; }
 }

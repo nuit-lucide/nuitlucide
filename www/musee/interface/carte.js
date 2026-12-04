@@ -3,7 +3,7 @@
 // un fondu rapide. Dessiné en canvas 2D à l'ouverture et à chaque changement, jamais quand le plan est fermé.
 import { GALERIE, HALL } from '../moteur/plan.js';
 import { compterParSalle, zoneIci } from './suivi.js';
-import { tr } from './textes.js';
+import { avecTouche, tr } from './textes.js';
 
 export const CLE_LUCIOLES = 'nl-lucioles';
 export const TOTAL_LUCIOLES = 20;
@@ -35,6 +35,27 @@ export function pointEntree(z) {
   else dz = Math.sign(cz - p.z) || -1;
   // même repère que la caméra : cap 0 vers -z
   return { x: p.x + dx * RECUL, z: p.z + dz * RECUL, yaw: Math.atan2(-dx, -dz) };
+}
+
+// l'objectif suivant : la salle la plus proche où dorment encore des souvenirs (celle où l'on est, s'il en reste)
+export function prochainObjectif(zones, compte, joueur) {
+  let meilleur = null;
+  let dmin = Infinity;
+  for (const z of zones) {
+    const c = compte.get(z.id);
+    if (!c || c.reveillees >= c.total) continue;
+    const p = pointEntree(z);
+    const dedans = joueur && joueur.x >= z.x0 && joueur.x <= z.x1 && joueur.z >= z.z0 && joueur.z <= z.z1;
+    // sans visiteur, toutes se valent ; la salle où l'on est passe avant toutes les autres
+    let d = 0;
+    if (dedans) d = -1;
+    else if (joueur) d = Math.hypot(p.x - joueur.x, p.z - joueur.z);
+    if (d < dmin) {
+      dmin = d;
+      meilleur = { zone: z, restants: c.total - c.reveillees, ici: Boolean(dedans) };
+    }
+  }
+  return meilleur;
 }
 
 export function bornes(zones) {
@@ -106,7 +127,7 @@ function ajuster(c2d, texte, largeur) {
   return `${t.trimEnd()}…`;
 }
 
-export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs, etiquettes = true, marge = MARGE }) {
+export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs, etiquettes = true, marge = MARGE, objectif = null }) {
   const k = couleurs;
   c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   c2d.fillStyle = k.fond;
@@ -119,17 +140,35 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
   for (const z of zones) {
     const vue = visitees.has(z.id);
     const [x, y, l, h] = rectEcran(cadre, z);
+    const c = compte.get(z.id);
     c2d.fillStyle = vue ? k.salle : k.sombre;
     c2d.fillRect(x, y, l, h);
+    // les souvenirs réveillés : une barre de lumière au pied de la salle, comme une tache de lampe sur un mur
+    if (c?.total && c.reveillees) {
+      c2d.fillStyle = k.lampe;
+      c2d.globalAlpha = 0.85;
+      c2d.fillRect(x + 1, y + h - 4, (l - 2) * (c.reveillees / c.total), 3);
+      c2d.globalAlpha = 1;
+    }
+    // une salle pas encore vue a le bord en pointillés, comme le cartel d'un souvenir du futur
+    c2d.setLineDash?.(vue ? [] : [2, 4]);
     c2d.lineWidth = z.id === zone ? 2 : 1;
-    c2d.strokeStyle = z.id === zone ? k.lampe : vue ? k.brume : k.filet;
+    c2d.strokeStyle = z.id === zone ? k.lampe : k.brume;
+    c2d.globalAlpha = vue || z.id === zone ? 1 : 0.6;
     c2d.strokeRect(x + 0.5, y + 0.5, l - 1, h - 1);
+    c2d.globalAlpha = 1;
+    if (z.id === objectif && z.id !== zone) {
+      c2d.setLineDash?.([6, 3]);
+      c2d.lineWidth = 2;
+      c2d.strokeStyle = k.lampe;
+      c2d.strokeRect(x - 2.5, y - 2.5, l + 5, h + 5);
+    }
+    c2d.setLineDash?.([]);
     if (!etiquettes || l < 28 || h < 18) continue;
-    const c = compte.get(z.id);
     c2d.font = `${taille}px ${k.police}`;
     c2d.fillStyle = vue ? k.lune : k.brume;
     const nom = ajuster(c2d, z.nom ?? z.id, l - 8);
-    const avecCompte = vue && c?.total;
+    const avecCompte = Boolean(c?.total);
     c2d.fillText(nom, x + l / 2, y + h / 2 - (avecCompte ? taille * 0.65 : 0));
     if (avecCompte) {
       c2d.fillStyle = c.reveillees ? k.lampe : k.brume;
@@ -206,7 +245,8 @@ export function monterMiniCarte({ doc = globalThis.document, conteneur, suivi, p
     if (toile.height !== Math.round(hauteur * dpr)) toile.height = Math.round(hauteur * dpr);
     const c2d = toile.getContext?.('2d');
     if (!c2d) return false;
-    dessinerPlan(c2d, { largeur, hauteur, dpr, zones, visitees: suivi.visitees, zone: suivi.zone, compte, joueur: j, lucioles, couleurs, etiquettes: false, marge: 6 });
+    const objectif = prochainObjectif(zones, compte, j)?.zone.id ?? null;
+    dessinerPlan(c2d, { largeur, hauteur, dpr, zones, visitees: suivi.visitees, zone: suivi.zone, compte, joueur: j, lucioles, couleurs, etiquettes: false, marge: 6, objectif });
     dx = j.x;
     dz = j.z;
     dcap = j.cap;
@@ -264,7 +304,7 @@ export function monterCarte({
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
-  bouton.textContent = T('Plan');
+  avecTouche(doc, bouton, T('Plan'), tactile ? null : 'M');
   if (!tactile) bouton.title = T('Plan du musée (M)');
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');
@@ -276,15 +316,23 @@ export function monterCarte({
   dialogue.setAttribute('aria-modal', 'true');
   if (lang === 'en') dialogue.lang = 'en';
   dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">${T('Plan du musée')}</h2>
+    <p class="nl-objectif" role="status"><span class="nl-objectif-texte"></span> <button type="button" class="bouton nl-objectif-aller" hidden></button></p>
     <p class="nl-aide"></p>
     <div class="nl-carte-corps">
       <canvas class="nl-carte-toile" aria-hidden="true"></canvas>
+      <p class="nl-legende"></p>
       <ul class="nl-carte-salles" aria-label="${T('Salles du musée')}"></ul>
     </div>
     <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>${T('Fermer')}</button></p>`;
   dialogue.querySelector('.nl-aide').textContent = tactile
     ? T('Touche une salle déjà visitée pour y retourner.')
     : T('Clique une salle déjà visitée pour y retourner. M ou Échap pour fermer.');
+  dialogue.querySelector('.nl-legende').textContent = T('Trait plein : salle visitée · pointillés : à découvrir · barre de lumière : souvenirs réveillés · point vert : luciole retrouvée');
+  const objectifTexte = dialogue.querySelector('.nl-objectif-texte');
+  const objectifAller = dialogue.querySelector('.nl-objectif-aller');
+  objectifAller.textContent = T('Y aller');
+  let objectifId = null;
+  objectifAller.addEventListener('click', () => objectifId && allerA(objectifId));
   doc.body.append(dialogue);
   const toile = dialogue.querySelector('canvas');
   const liste = dialogue.querySelector('.nl-carte-salles');
@@ -344,7 +392,15 @@ export function monterCarte({
     const c2d = toile.getContext?.('2d');
     if (!c2d) return false;
     const j = joueur();
+    // l'objectif suivant, en tête de la fenêtre et cerclé sur le plan
+    const obj = prochainObjectif(zones, compte, j);
+    objectifId = obj?.zone.id ?? null;
+    if (!obj) objectifTexte.textContent = T('Tous les souvenirs sont réveillés. Reste les lucioles : {n} / {t}.', { n: trouvees.size, t: TOTAL_LUCIOLES });
+    else if (obj.ici) objectifTexte.textContent = T('Prochain souvenir : ici, {n} à réveiller.', { n: obj.restants });
+    else objectifTexte.textContent = T('Prochain souvenir : {salle}, {n} à réveiller.', { salle: obj.zone.nom ?? obj.zone.id, n: obj.restants });
+    objectifAller.hidden = !obj || obj.ici || !aller || !suivi.visitees.has(obj.zone.id);
     cadre = dessinerPlan(c2d, {
+      objectif: objectifId,
       largeur,
       hauteur,
       dpr,

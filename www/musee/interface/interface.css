@@ -7,14 +7,18 @@
   top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--bouton-hauteur) + var(--e-2));
   right: max(var(--e-3), env(safe-area-inset-right));
   display: flex; flex-direction: column; align-items: flex-end; gap: var(--e-2);
-  max-width: calc(100vw - 2 * var(--e-3));
+  max-width: min(26rem, calc(100vw - 2 * var(--e-3)));
   pointer-events: none;
 }
-.nl-coin > * { pointer-events: auto; }
+/* rien ne dépasse de l'écran : chaque élément du coin tient dans sa largeur, quitte à passer à la ligne */
+.nl-coin > * { pointer-events: auto; max-width: 100%; }
+
+/* la touche d'un bouton du coin, plus discrète que son nom */
+.nl-cle { color: var(--brume); font-weight: var(--graisse-texte); font-variant-numeric: tabular-nums; }
 
 /* ---- le téléphone-manette : une plaque discrète, un filet de lumière à gauche */
 .nl-manette-bouton {
-  display: inline-flex; align-items: center; gap: var(--e-2);
+  display: inline-flex; align-items: center; gap: var(--e-2); text-align: left;
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-family: var(--police-texte); font-size: var(--t-mention); font-weight: var(--graisse-forte);
   color: var(--lune); background: var(--nuit-voile);
@@ -58,9 +62,9 @@
 .nl-manette-place .manette-ouvrir { min-height: var(--cible); }
 
 /* ---- plan et réglages : deux petites plaques côte à côte */
-.nl-coin-ligne { display: flex; gap: var(--e-2); pointer-events: none; }
+.nl-coin-ligne { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); pointer-events: none; }
 .nl-coin-ligne > * { pointer-events: auto; }
-.nl-plan-bouton, .nl-reglages-bouton, .nl-photo-bouton {
+.nl-plan-bouton, .nl-reglages-bouton, .nl-photo-bouton, .nl-aide-bouton {
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
 }
@@ -113,6 +117,13 @@
   .nl-carte-toile { height: min(58dvh, 34rem); }
   .nl-carte-salles { grid-template-columns: 1fr; }
 }
+.nl-objectif {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); margin: 0 0 var(--e-2);
+  font-size: var(--t-texte); color: var(--lampe);
+}
+.nl-objectif-aller { min-height: var(--cible); padding: 0 var(--e-4); }
+.nl-objectif-aller[hidden] { display: none; }
+.nl-legende { margin: 0; color: var(--brume); font-size: var(--t-mention); }
 /* le fondu du voyage : un noir bref, jamais un flash */
 .nl-fondu {
   position: fixed; inset: 0; z-index: 8; background: var(--nuit-900); opacity: 0; pointer-events: none;
@@ -128,6 +139,23 @@
 .nl-table tbody th { color: var(--lune); font-weight: var(--graisse-forte); }
 .nl-table td { color: var(--lune); }
 .nl-commandes-bouton { margin-right: auto; }
+
+/* ---- l'écran du musée : une page du site dans le jeu, une barre de lumière en haut */
+.nl-ecran {
+  width: min(76rem, calc(100vw - 2 * var(--e-3))); height: min(88dvh, 52rem); padding: 0;
+  display: none; flex-direction: column; border-top: var(--trait-focus) solid var(--lampe);
+}
+.nl-ecran[open] { display: flex; }
+.nl-ecran-barre {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) var(--e-4);
+  background: var(--nuit-700); border-bottom: var(--filet);
+}
+.nl-ecran-titre {
+  margin: 0; font-family: var(--police-titre); font-size: var(--t-texte); font-weight: var(--graisse-reveillee);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nl-ecran-barre .bouton { min-height: var(--cible); padding: 0 var(--e-4); white-space: nowrap; }
+.nl-ecran-page { flex: 1 1 auto; width: 100%; border: 0; background: var(--nuit-800); }
 
 /* ---- la reprise de la visite : une question, deux réponses */
 .nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }

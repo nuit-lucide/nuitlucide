@@ -5,6 +5,7 @@
 // tant que rien n'est ouvert.
 import { monterAide } from './aide.js';
 import { monterCarte, monterMiniCarte, zonesDuPlan } from './carte.js';
+import { monterEcran } from './ecran.js';
 import { creerDidacticiel } from './didacticiel.js';
 import { monterBoutonManette } from './manette.js';
 import { monterReglages } from './panneau.js';
@@ -12,7 +13,7 @@ import { monterPhoto } from './photo.js';
 import { creerProgression, lireVisite, monterReprise, pointDeReprise, vautReprise } from './progression.js';
 import { creerReglages } from './reglages.js';
 import { creerSuivi } from './suivi.js';
-import { langueVisiteur } from './textes.js';
+import { avecTouche, langueVisiteur, tr } from './textes.js';
 
 export const NOM = 'interface';
 export const URL_STYLE = '/musee/interface/interface.css';
@@ -77,6 +78,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
   let lang = 'fr';
   let aide = null;
   let mini = null;
+  let ecran = null;
   const ecrireVisite = () => progression?.ecrire();
   const reprendreSouris = () => {
     if (doc.body?.classList?.contains('tactile')) return;
@@ -104,6 +106,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     } else if ((k === 'p' || (k === 'escape' && photo?.actif)) && photo && libre) {
       e.preventDefault?.();
       photo.touche(k);
+    } else if ((k === 'r' || k === 'o') && panneau && libre && !photo?.actif) {
+      e.preventDefault?.();
+      panneau.ouvrir();
     } else if ((k === 'h' || k === '?') && aide && libre && !photo?.actif) {
       // la carte des commandes remplace le didacticiel : il a tout dit
       e.preventDefault?.();
@@ -155,6 +160,20 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
       aide = monterAide({ doc, lang, vue: Boolean(ctx.vue) });
+      // les pages du site (machine, labo…) s'ouvrent sur un écran du musée, sans quitter le jeu
+      ecran = monterEcran({ doc, fenetre, lang });
+      // sur ordinateur, un bouton « Aide · H » à côté des autres : la carte des commandes se trouve sans la deviner
+      if (!doc.body?.classList?.contains('tactile')) {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'nl-aide-bouton';
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.setAttribute('aria-keyshortcuts', 'H');
+        b.title = tr(lang, 'Toutes les commandes (H)');
+        avecTouche(doc, b, tr(lang, 'Aide'), 'H');
+        b.addEventListener('click', () => aide.ouvrir());
+        ligne.append(b);
+      }
       // la mini-carte, sur ordinateur, si le visiteur l'a choisie dans les Réglages
       if (!doc.body?.classList?.contains('tactile')) {
         mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local, surClic: () => carte?.ouvrir() });
@@ -286,6 +305,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     get mini() {
       return mini;
     },
+    get ecran() {
+      return ecran;
+    },
     demonter() {
       desabonner();
       fenetre?.removeEventListener?.('keydown', garde, true);
@@ -297,6 +319,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       photo?.demonter();
       aide?.demonter();
       mini?.demonter();
+      ecran?.demonter();
       panneau?.demonter();
       carte?.demonter();
       suivi?.demonter();
