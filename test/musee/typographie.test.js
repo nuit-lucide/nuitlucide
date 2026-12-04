@@ -42,6 +42,10 @@ describe('la typographie française des données', () => {
   it('pose une espace insécable dans les descriptions des salles', () => {
     expect(fautesDonnees(donnees('salles'))).toEqual([]);
   });
+
+  it('pose une espace insécable dans les questions de l’exposition', () => {
+    expect(fautesDonnees(donnees('souvenir-futur'))).toEqual([]);
+  });
 });
 
 describe('la typographie française des pages', () => {
