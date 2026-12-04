@@ -28,6 +28,13 @@ describe('lire une page', () => {
     expect(titreDePage(undefined)).toBe('');
   });
 
+  it('lit une page malmenée : chevron seul, balise muette jamais refermée, rien du tout', () => {
+    expect(texteDePage('avant < 3 > après<br/>fin')).toBe('avant après fin');
+    expect(texteDePage('<p>lu</p><SCRIPT>if (a<b) x()</SCRIPT> ensuite<noscript>non<p>non plus')).toBe('lu ensuite');
+    expect(texteDePage('sans balise fermée <b gras')).toBe('sans balise fermée');
+    expect(texteDePage(undefined)).toBe('');
+  });
+
   it('confirme quand chaque preuve est un mot de la page, sans casse ni accents', () => {
     expect(juger({ statut: 200, html: PAGE, preuves: ['CHARPENTIER', 'recu', '2020'] }).verdict).toBe('confirmee');
     expect(juger({ statut: 200, html: PAGE, preuves: ['Charpentier', 'Doudna'] })).toMatchObject({ verdict: 'partielle', preuves: [{ trouvee: true }, { texte: 'Doudna', trouvee: false }] });
