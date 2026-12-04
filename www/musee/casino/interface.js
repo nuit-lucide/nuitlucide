@@ -14,7 +14,10 @@ export function typo(texte) {
     .replace(/[ \u00a0\u202f]*([:;!?»])/g, (m, signe, i) => (i === 0 ? signe : `${INSECABLE}${signe}`))
     .replace(/«[ \u00a0\u202f]*/g, `«${INSECABLE}`)
     // pas d'espace devant les deux-points d'une adresse ou d'une heure (https://, 16:39)
-    .replace(new RegExp(`(\\w)${INSECABLE}:(?=//|\\d)`, 'g'), '$1:');
+    .replace(new RegExp(`(\\w)${INSECABLE}:(?=//|\\d)`, 'g'), '$1:')
+    // un nombre ne se sépare pas de son unité (62 %, 3 jetons) ni « n° » de son numéro
+    .replace(/(\d)[ \u202f](%|jetons?\b)/g, `$1${INSECABLE}$2`)
+    .replace(/\bn° /g, `n°${INSECABLE}`);
 }
 
 function el(doc, balise, classe, texte) {

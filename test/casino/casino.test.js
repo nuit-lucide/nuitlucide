@@ -97,7 +97,7 @@ describe('les machines à sous', () => {
     expect(debloques).toEqual(['jackpot']);
     // le succès débloqué s'annonce au panneau
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { id: 'jackpot', titre: 'Jackpot', jetons: 2 } }));
-    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès «\u00a0Jackpot\u00a0»\u00a0: +2 jetons.');
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès «\u00a0Jackpot\u00a0»\u00a0: +2\u00a0jetons.');
     expect(ctx.ui.querySelector('.casino-resultat').dataset.rarete).toBe('Jackpot, légendaire');
     await vi.waitFor(() => expect(ctx.ui.querySelector('.casino-source').textContent).toMatch(/écrit à l’avance/));
     tourner(c, DUREE_JACKPOT + 0.5);
@@ -301,6 +301,10 @@ describe('la typographie française des textes affichés', () => {
     const n = '\u00a0';
     expect(typo('Commune : Le pavé')).toBe(`Commune${n}: Le pavé`);
     expect(typo('Carte ?')).toBe(`Carte${n}?`);
+    expect(typo('Avec 16, tu sautes 62 % du temps.')).toBe(`Avec 16, tu sautes 62${n}% du temps.`);
+    expect(typo('Miser 2 jetons, 1 jeton')).toBe(`Miser 2${n}jetons, 1${n}jeton`);
+    expect(typo('Machine à souvenirs n° 3')).toBe(`Machine à souvenirs n°${n}3`);
+    expect(typo('16 contre 10')).toBe('16 contre 10');
     expect(typo('Vingt et un !')).toBe(`Vingt et un${n}!`);
     expect(typo('Rien ; fin')).toBe(`Rien${n}; fin`);
     expect(typo('Succès « Jackpot » : +2')).toBe(`Succès «${n}Jackpot${n}»${n}: +2`);
