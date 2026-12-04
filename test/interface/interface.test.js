@@ -149,6 +149,31 @@ describe('le module interface', () => {
     i.demonter();
   });
 
+  it('la mini-carte suit la case des Réglages, sur ordinateur seulement', () => {
+    const reglages = creerReglages({ stockage: memoire() });
+    const ctx = { ui: document.querySelector('.calque-modules'), reglages, joueur: { position: { x: 0, z: 5 }, cap: 0 } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    expect(i.mini.visible).toBe(false);
+    reglages.definir('miniCarte', true);
+    expect(i.mini.visible).toBe(true);
+    // un clic sur la mini-carte ouvre le plan
+    i.mini.toile.click();
+    expect(i.carte.ouvert).toBe(true);
+    i.carte.fermer();
+    reglages.definir('contraste', true);
+    i.surImage(1, ctx);
+    reglages.retablir();
+    expect(i.mini.visible).toBe(false);
+    i.demonter();
+    reglages.definir('miniCarte', true);
+    document.body.classList.add('tactile');
+    const t = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    t.monter({ ...ctx });
+    expect(t.mini).toBeNull();
+    t.demonter();
+  });
+
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();

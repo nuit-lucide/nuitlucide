@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 // Le casino branché comme le fait le moteur (www/musee/moteur/modules.js) : collisions, compilation,
 // textures envoyées par la file, lecteur de sons partagé, Échap qui relève, manette du téléphone.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
 import { assiseMachine, boiteMonde, boitesSalle, disposition, placesPoker, placesTable, repereDeZone } from '../../www/musee/casino/disposition.js';
 import { creerVoix } from '../../www/musee/casino/voix.js';
-import { caisseMemoire, fauxCtx, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, hasardAGraine, MUSEE } from './aides.js';
 
 // la salle donnée par le moteur : au fond de la salle machine, porte à l'est
 const ZONE = { id: 'casino', x0: -37, x1: -17, z0: -58.5, z1: -44.5, hauteur: 6, porte: { x: -17, z: -51.5, axe: 'z', largeur: 2.6 } };
@@ -21,6 +21,14 @@ function distanceBoite(p, b) {
 afterEach(() => {
   document.body.innerHTML = '';
 });
+
+// parties reproductibles : le hasard du navigateur suit une graine, remise à zéro avant chaque test, et la
+// caisse par défaut (localStorage) repart pleine, quel que soit l'ordre des tests
+beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe('les collisions de la salle', () => {
   const d = disposition({ largeur: 14, profondeur: 20 });
@@ -340,6 +348,15 @@ describe('les voix par le lecteur', () => {
     muet.dire('gagne', 0);
     expect(titres.at(-1)).toBe('Muet.');
   });
+  it('la file de voix du musée reçoit un sous-titre en typographie française (insécable avant « ? »)', async () => {
+    const dits = [];
+    const lecteur = { actif: true, dire: (o) => (dits.push(o.texte), Promise.resolve({})) };
+    const v = creerVoix({ manifeste: { mise: { url: '/m.mp3', texte: 'Combien misez-vous ?' } }, lecteur });
+    v.dire('mise', 0);
+    await Promise.resolve();
+    expect(dits).toEqual(['Combien misez-vous\u00a0?']);
+  });
+
   it('la file de voix du musée : seulement les répliques utiles, et le conseil en sous-titre', async () => {
     const dits = [];
     const lecteur = { actif: true, dire: (o) => { dits.push([o.url, o.priorite]); return Promise.resolve({}); } };

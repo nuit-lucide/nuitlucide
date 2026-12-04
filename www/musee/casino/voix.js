@@ -2,6 +2,8 @@
 // enveloppe (ouverture de la bouche, 30 valeurs par seconde) que suit la mâchoire de l'automate.
 // Les répliques enregistrées viennent d'un manifeste ; sans lui, la mâchoire suit le texte.
 
+import { typo } from './interface.js';
+
 export const FREQUENCE = 30;
 // Les répliques et leur texte exact (les sous-titres), dans l'ordre de la table.
 export const REPLIQUES = {
@@ -93,7 +95,7 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
     enFile = true;
     let refusee = false;
     try {
-      enCours = lecteur.dire({ url: entree.url, texte, duree: entree.duree, priorite: 'croupier' });
+      enCours = lecteur.dire({ url: entree.url, texte: typo(texte), duree: entree.duree, priorite: 'croupier' });
       let tenue = false;
       Promise.resolve(enCours).then(
         () => (tenue = true),

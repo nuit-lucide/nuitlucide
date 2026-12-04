@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
-import { caisseMemoire, fauxCtx, fauxWS, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, fauxWS, hasardAGraine, MUSEE } from './aides.js';
 
 const tourner = (c, secondes, pas = 0.1) => {
   for (let t = 0; t < secondes; t += pas) c.maj(pas);
@@ -19,7 +19,13 @@ async function monter({ hasard = () => 0.5, caisse = caisseMemoire(10), ...optio
   return { module, ctx, c, caisse };
 }
 
+// des parties reproductibles : le sabot de la table solo n'est plus tiré au vrai hasard (un double blackjack
+// d'entrée réglait la manche tout de suite et rendait la mise : « expected 10 to be 8 », une fois sur 500)
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
   document.head.innerHTML = '';
   document.body.innerHTML = '';
 });
@@ -223,6 +229,51 @@ describe('le carnet de succès', () => {
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { titre: 'X', jetons: 1 } }));
     expect(ctx.ui.querySelector('.casino-message').textContent).toBe('');
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: null }));
+  });
+});
+
+describe('le focus du panneau', () => {
+  it('la barre d’actions : un seul bouton dans l’ordre de tabulation, celui qui est choisi', () => {
+    const calque = document.createElement('div');
+    document.body.append(calque);
+    const ui = creerInterface(calque);
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }, { id: 'b', libelle: 'B', actif: false }, { id: 'c', libelle: 'C' }], () => {});
+    const tab = () => [...calque.querySelectorAll('.casino-action')].map((b) => b.tabIndex);
+    expect(tab()).toEqual([0, -1, -1]);
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.deplacer(1);
+    expect(tab()).toEqual([-1, -1, 0]);
+    expect(document.activeElement.dataset.action).toBe('c');
+    calque.remove();
+  });
+  it('se lever rend le focus à ce qui l’avait avant (la scène), ou le libère', () => {
+    const scene = document.createElement('canvas');
+    scene.tabIndex = 0;
+    const calque = document.createElement('div');
+    document.body.append(scene, calque);
+    const ui = creerInterface(calque);
+    scene.focus();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.fermer();
+    expect(document.activeElement).toBe(scene);
+    // sans élément d'origine (la page elle-même), le bouton perd le focus au lieu de le garder caché
+    document.body.focus();
+    scene.remove();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    ui.fermer();
+    expect(calque.contains(document.activeElement)).toBe(false);
+    // fermer sans focus dans le panneau ne déplace rien
+    const autre = document.createElement('button');
+    document.body.append(autre);
+    autre.focus();
+    ui.fermer();
+    expect(document.activeElement).toBe(autre);
+    calque.remove();
+    autre.remove();
   });
 });
 

@@ -30,11 +30,12 @@ export const GROUPES = [
           ['essentielles', 'Essentielles'],
           ['aucune', 'Aucune'],
         ],
+        precision: 'Essentielles : les œuvres qui se réveillent, l’accueil et le final.',
       },
     ],
   },
   {
-    titre: 'Lecture',
+    titre: 'Affichage',
     controles: [
       {
         cle: 'texte',
@@ -48,6 +49,7 @@ export const GROUPES = [
       },
       { cle: 'contraste', libelle: 'Contraste élevé', type: 'case' },
       { cle: 'mouvementReduit', libelle: 'Mouvement réduit', type: 'case' },
+      { cle: 'miniCarte', libelle: 'Mini-carte', type: 'case', pour: 'ordinateur' },
     ],
   },
   {
@@ -109,6 +111,15 @@ function poserControle(doc, c, T = (x) => x) {
       f.append(o);
     });
     bloc.append(f);
+    // une précision courte sous le choix, lue avec lui
+    if (c.precision) {
+      const p = doc.createElement('p');
+      p.id = idDe(c.cle, '-precision');
+      p.className = 'nl-precision';
+      p.textContent = T(c.precision);
+      f.setAttribute('aria-describedby', p.id);
+      bloc.append(p);
+    }
   }
   for (const i of bloc.querySelectorAll('input')) i.dataset.cle = c.cle;
   return bloc;
@@ -123,6 +134,7 @@ export function monterReglages({
   canvas = doc?.querySelector?.('#scene'),
   occupe = () => false,
   lang = 'fr',
+  surCommandes = null,
 } = {}) {
   if (!reglages || !conteneur) return null;
   const T = (phrase) => tr(lang, phrase);
@@ -143,6 +155,7 @@ export function monterReglages({
       <div class="nl-groupes"></div>
       <p class="nl-annonce" role="status" aria-live="polite"></p>
       <p class="nl-actions">
+        <button type="button" class="bouton-second nl-commandes-bouton" data-commandes hidden>${T('Commandes')}</button>
         <button type="button" class="bouton-second" data-retablir>${T('Rétablir')}</button>
         <button type="submit" class="bouton" value="reprendre">${T('Reprendre la visite')}</button>
       </p>
@@ -194,6 +207,15 @@ export function monterReglages({
     if (phrase && dialogue.open) annonce.textContent = phrase;
   });
   dialogue.querySelector('[data-retablir]').addEventListener('click', () => reglages.retablir());
+  // « Commandes » : la carte des touches, à la place des Réglages (seul accès au doigt, sans clavier)
+  const commandes = dialogue.querySelector('[data-commandes]');
+  if (typeof surCommandes === 'function') {
+    commandes.hidden = false;
+    commandes.addEventListener('click', () => {
+      fermer();
+      surCommandes();
+    });
+  }
   dialogue.addEventListener('keydown', (e) => e.stopPropagation());
 
   const ouvert = () => Boolean(dialogue.open);
