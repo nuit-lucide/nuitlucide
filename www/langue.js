@@ -16,6 +16,8 @@ export const TEXTES_PAGES = {
   credits: ['Crédits', 'Credits'],
   legal: ['Mentions légales', 'Legal notice'],
   privacy: ['Confidentialité', 'Privacy'],
+  ecouter: ['Écouter l’audiodescription', 'Listen to the audio description (in French)'],
+  mettrePause: ['Mettre en pause', 'Pause'],
   succesBulle: ['Succès : {titre}, +{jetons} {unite}.', 'Achievement: {titre}, +{jetons} {unite}.'],
   allerSalles: ['Aller aux salles', 'Skip to the rooms'],
   souvenirsReveilles: ['/ {total} souvenirs réveillés', '/ {total} memories awakened'],

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 // Le casino branché comme le fait le moteur (www/musee/moteur/modules.js) : collisions, compilation,
 // textures envoyées par la file, lecteur de sons partagé, Échap qui relève, manette du téléphone.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
 import { assiseMachine, boiteMonde, boitesSalle, disposition, placesPoker, placesTable, repereDeZone } from '../../www/musee/casino/disposition.js';
 import { creerVoix } from '../../www/musee/casino/voix.js';
-import { caisseMemoire, fauxCtx, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, hasardAGraine, MUSEE } from './aides.js';
 
 // la salle donnée par le moteur : au fond de la salle machine, porte à l'est
 const ZONE = { id: 'casino', x0: -37, x1: -17, z0: -58.5, z1: -44.5, hauteur: 6, porte: { x: -17, z: -51.5, axe: 'z', largeur: 2.6 } };
@@ -21,6 +21,14 @@ function distanceBoite(p, b) {
 afterEach(() => {
   document.body.innerHTML = '';
 });
+
+// parties reproductibles : le hasard du navigateur suit une graine, remise à zéro avant chaque test, et la
+// caisse par défaut (localStorage) repart pleine, quel que soit l'ordre des tests
+beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe('les collisions de la salle', () => {
   const d = disposition({ largeur: 14, profondeur: 20 });
@@ -107,7 +115,7 @@ describe('le module dans le moteur', () => {
     envoyer({ type: 'joystick', x: 0, y: 0 });
     envoyer({ type: 'joystick', x: 0, y: -0.9 });
     expect(ctx.ui.querySelector('.casino-action.choisi').dataset.action).toBe('miser-1');
-    envoyer({ type: 'bouton', id: 'a', appui: true });
+    ctx.assise.action('a'); // le moteur passe le A du téléphone à l'assise
     c.maj(0.1);
     expect(c.table.vue.places[0].mise).toBe(1);
     envoyer({ type: 'bouton', id: 'menu', appui: true });
@@ -187,7 +195,7 @@ describe('la manette contextuelle du téléphone', () => {
     const { c, envois } = await monterAvecManette();
     c.asseoirMachine(0);
     expect(envois.at(-1)).toMatchObject({ mode: 'casino-machine', titre: 'Machine à souvenirs · 1 jeton' });
-    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus', true);
     envois.at(-1).surAction('miser-plus', false);
     expect(c.machines.mise).toBe(2);
@@ -208,7 +216,7 @@ describe('la manette contextuelle du téléphone', () => {
     const { c, envois } = await monterAvecManette();
     c.asseoirTable(1);
     expect(envois.at(-1).mode).toBe('casino-blackjack');
-    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus');
     expect(envois.at(-1).titre).toBe('Blackjack · mise 2 jetons');
     envois.at(-1).surAction('jouer');
@@ -219,7 +227,7 @@ describe('la manette contextuelle du téléphone', () => {
       envois.at(-1).surAction('rester');
     }
     for (let k = 0; k < 60 && c.table.vue.phase !== 'reglement'; k += 1) c.maj(0.1);
-    expect(ids(envois.at(-1))).toEqual(['jouer', 'miser-moins', 'miser-plus', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['jouer-2', 'miser-moins', 'miser-plus', 'lever']);
     expect(envois.at(-1).actions[0].libelle).toBe('Rejouer, 2 jetons');
     envois.at(-1).surAction('miser-moins');
     expect(c.table.miseChoisie).toBe(1);
@@ -259,21 +267,106 @@ describe('la manette contextuelle du téléphone', () => {
   });
 });
 
+describe('les actions de l’assise du moteur (PR #217)', () => {
+  it('assis, le téléphone reçoit les actions du casino (sans « Se lever », ajouté par le moteur), tenues à jour', async () => {
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    // une caisse qui sait miser plusieurs jetons d'un coup, comme celle du musée
+    const caisse = caisseMemoire(30);
+    caisse.miser = (n) => caisse.jetons >= n && Array.from({ length: n }).every(() => caisse.depenser());
+    const ctx = { ...fauxCtx(THREE, document), jetons: caisse };
+    const c = await module.monter(ctx);
+    c.asseoirMachine(0);
+    expect(ctx.assise.actions.map((a) => a.id)).toEqual(['miser-moins', 'miser-plus', 'jouer-1']);
+    // un bouton du casino : pris ; un autre (la lampe) : rendu au moteur
+    expect(ctx.assise.action('miser-plus')).toBe(true);
+    expect(c.machines.mise).toBe(2);
+    expect(ctx.assise.actions.map((a) => a.id)).toEqual(['miser-moins', 'miser-plus', 'jouer-2']);
+    expect(ctx.assise.action('lampe')).toBe(false);
+    // le A valide le bouton choisi du panneau (Tirer le levier)
+    expect(ctx.assise.action('a')).toBe(true);
+    expect(c.machines.etat(0).phase).toBe('levier');
+    module.demonter();
+  });
+  it('un moteur qui sait changer les actions les reçoit par sa méthode', async () => {
+    const recues = [];
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const base = fauxCtx(THREE, document);
+    base.assise.changerActions = (a) => recues.push(a.map((x) => x.id));
+    const c = await module.monter({ ...base, jetons: caisseMemoire(30) });
+    c.asseoirTable(0);
+    expect(recues.at(-1)).toEqual(['miser-moins', 'miser-plus', 'jouer-1']);
+    module.demonter();
+  });
+});
+
 describe('les voix par le lecteur', () => {
-  it('la file de voix du musée : le croupier passe par dire(), seulement pour les répliques utiles', () => {
+  it('la file de voix du musée : la mâchoire attend le début de la lecture, le sous-titre est celui du musée', async () => {
+    let commencer;
+    const appels = [];
+    const titres = [];
+    const lecteur = {
+      actif: true,
+      dire: (o) => {
+        appels.push(o);
+        const p = new Promise((ok) => { commencer = ok; });
+        p.pause = () => appels.push('pause');
+        return p;
+      },
+    };
+    const v = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.', duree: 1, enveloppe: [1, 1, 1, 1] } }, lecteur, essentielles: new Set(['gagne']), sousTitre: (t) => titres.push(t) });
+    v.dire('gagne', 0);
+    expect(appels[0]).toEqual({ url: '/g.mp3', texte: 'Vous gagnez.', duree: 1, priorite: 'croupier' });
+    // la réplique attend dans la file : bouche fermée, et pas de sous-titre du casino (le musée l'affichera)
+    expect(v.amplitude(0.05)).toBe(0);
+    expect(v.amplitude(3)).toBe(0);
+    expect(titres).toEqual([]);
+    commencer({ lecture: true });
+    for (let k = 0; k < 4; k += 1) await Promise.resolve();
+    // la lecture commence à t = 5 : l'enveloppe part de là
+    expect(v.amplitude(5)).toBe(1);
+    expect(titres).toEqual([]);
+    // une réplique suivante coupe la précédente dans la file ; se taire aussi
+    v.dire('gagne', 6);
+    expect(appels).toContain('pause');
+    v.taire();
+    v.basculer();
+  });
+  it('la file refuse la voix (réglage « Voix », file pleine) : sous-titre du casino, mâchoire tout de suite', async () => {
+    const titres = [];
+    const refus = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.', enveloppe: [1, 1] } }, lecteur: { dire: () => Promise.resolve(null) }, sousTitre: (t) => titres.push(t) });
+    refus.dire('gagne', 0);
+    for (let k = 0; k < 4; k += 1) await Promise.resolve();
+    expect(titres).toEqual(['Vous gagnez.']);
+    expect(refus.amplitude(1)).toBe(1);
+    // une file qui lève une erreur : pareil
+    const casse = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'G.', enveloppe: [1] } }, lecteur: { dire: () => { throw new Error('non'); } }, sousTitre: (t) => titres.push(t) });
+    casse.dire('gagne', 0);
+    for (let k = 0; k < 4; k += 1) await Promise.resolve();
+    expect(titres.at(-1)).toBe('G.');
+    // le son du musée coupé : sous-titre du casino, rien dans la file
+    const muet = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Muet.' } }, lecteur: { actif: false, dire: () => { throw new Error('jamais'); } }, sousTitre: (t) => titres.push(t) });
+    muet.dire('gagne', 0);
+    expect(titres.at(-1)).toBe('Muet.');
+  });
+  it('la file de voix du musée reçoit un sous-titre en typographie française (insécable avant « ? »)', async () => {
     const dits = [];
-    const lecteur = { actif: true, dire: (url, o) => dits.push([url, o.priorite]), jouer: () => { throw new Error('jamais'); } };
+    const lecteur = { actif: true, dire: (o) => (dits.push(o.texte), Promise.resolve({})) };
+    const v = creerVoix({ manifeste: { mise: { url: '/m.mp3', texte: 'Combien misez-vous ?' } }, lecteur });
+    v.dire('mise', 0);
+    await Promise.resolve();
+    expect(dits).toEqual(['Combien misez-vous\u00a0?']);
+  });
+
+  it('la file de voix du musée : seulement les répliques utiles, et le conseil en sous-titre', async () => {
+    const dits = [];
+    const lecteur = { actif: true, dire: (o) => { dits.push([o.url, o.priorite]); return Promise.resolve({}); } };
     const titres = [];
     const v = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.' }, carte: { url: '/c.mp3' } }, lecteur, essentielles: new Set(['gagne']), sousTitre: (t) => titres.push(t) });
     expect(v.dire('carte', 0)).toBeNull();
     v.dire('gagne', 0);
     expect(dits).toEqual([['/g.mp3', 'croupier']]);
-    expect(titres).toEqual(['Vous gagnez.']);
     v.dire('conseil', 1, 'Je tirerais.');
     expect(titres.at(-1)).toBe('Je tirerais.');
-    lecteur.actif = false;
-    v.dire('gagne', 2);
-    expect(dits).toHaveLength(1);
   });
   it('le lecteur coupé ne joue rien ; couper la voix arrête le lecteur', () => {
     const pause = vi.fn();

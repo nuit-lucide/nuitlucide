@@ -3,6 +3,7 @@
 // un fondu rapide. Dessiné en canvas 2D à l'ouverture et à chaque changement, jamais quand le plan est fermé.
 import { GALERIE, HALL } from '../moteur/plan.js';
 import { compterParSalle, zoneIci } from './suivi.js';
+import { tr } from './textes.js';
 
 export const CLE_LUCIOLES = 'nl-lucioles';
 export const TOTAL_LUCIOLES = 20;
@@ -12,10 +13,10 @@ export const FONDU_MS = 170;
 const MARGE = 16;
 
 // le hall, la galerie, puis les salles du plan
-export function zonesDuPlan(plan) {
+export function zonesDuPlan(plan, lang = 'fr') {
   return [
-    { ...HALL, nom: 'Le hall' },
-    { ...GALERIE, nom: GALERIE.nom ?? 'La grande galerie' },
+    { ...HALL, nom: tr(lang, 'Le hall') },
+    { ...GALERIE, nom: tr(lang, GALERIE.nom ?? 'La grande galerie') },
     ...(plan?.places ?? []),
   ];
 }
@@ -105,12 +106,12 @@ function ajuster(c2d, texte, largeur) {
   return `${t.trimEnd()}…`;
 }
 
-export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs }) {
+export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, zone, compte, joueur, lucioles = [], couleurs, etiquettes = true, marge = MARGE }) {
   const k = couleurs;
   c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   c2d.fillStyle = k.fond;
   c2d.fillRect(0, 0, largeur, hauteur);
-  const cadre = cadrer(bornes(zones), largeur, hauteur);
+  const cadre = cadrer(bornes(zones), largeur, hauteur, marge);
   const { s } = cadre;
   const taille = Math.max(10, Math.min(13, s * 1.6));
   c2d.textBaseline = 'middle';
@@ -123,7 +124,7 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
     c2d.lineWidth = z.id === zone ? 2 : 1;
     c2d.strokeStyle = z.id === zone ? k.lampe : vue ? k.brume : k.filet;
     c2d.strokeRect(x + 0.5, y + 0.5, l - 1, h - 1);
-    if (l < 28 || h < 18) continue;
+    if (!etiquettes || l < 28 || h < 18) continue;
     const c = compte.get(z.id);
     c2d.font = `${taille}px ${k.police}`;
     c2d.fillStyle = vue ? k.lune : k.brume;
@@ -162,6 +163,86 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
   return cadre;
 }
 
+// La mini-carte : tout le musée en petit, le visiteur et sa lampe. Décorative (le plan M en est la version
+// accessible). Redessinée au plus quatre fois par seconde, et seulement si le visiteur a bougé ; rien quand elle
+// est cachée.
+export const PERIODE_MINI = 0.25;
+
+export function monterMiniCarte({ doc = globalThis.document, conteneur, suivi, planDe = () => null, joueur = () => null, stockage = globalThis.localStorage } = {}) {
+  if (!conteneur || !suivi) return null;
+  const toile = doc.createElement('canvas');
+  toile.className = 'nl-mini';
+  toile.setAttribute('aria-hidden', 'true');
+  toile.hidden = true;
+  conteneur.append(toile);
+  let attente = 0;
+  let zones = null;
+  let couleurs = null;
+  let compte = null;
+  let lucioles = [];
+  // la dernière pose dessinée : trois nombres, rien d'alloué d'une image à l'autre
+  let dx = Number.NaN;
+  let dz = 0;
+  let dcap = 0;
+  const preparer = () => {
+    const plan = planDe();
+    if (!plan) return false;
+    zones = zonesDuPlan(plan);
+    compte = compterParSalle(plan, suivi.reveillees);
+    const trouvees = lireLucioles(stockage);
+    lucioles = (plan.lucioles ?? []).filter((l) => trouvees.has(String(l.annee))).map((l) => [l.position[0], l.position[2]]);
+    couleurs = couleursDe(doc);
+    return true;
+  };
+  const dessiner = () => {
+    const j = joueur();
+    if (!j || (!zones && !preparer())) return false;
+    const largeur = toile.clientWidth || 220;
+    const hauteur = toile.clientHeight || 100;
+    const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
+    if (toile.width !== Math.round(largeur * dpr)) toile.width = Math.round(largeur * dpr);
+    if (toile.height !== Math.round(hauteur * dpr)) toile.height = Math.round(hauteur * dpr);
+    const c2d = toile.getContext?.('2d');
+    if (!c2d) return false;
+    dessinerPlan(c2d, { largeur, hauteur, dpr, zones, visitees: suivi.visitees, zone: suivi.zone, compte, joueur: j, lucioles, couleurs, etiquettes: false, marge: 6 });
+    dx = j.x;
+    dz = j.z;
+    dcap = j.cap;
+    return true;
+  };
+  // une salle de plus, un souvenir, une luciole : le décor change, il est relu au prochain dessin
+  const oublier = () => {
+    zones = null;
+    dx = Number.NaN;
+  };
+  const desabonner = suivi.surChangement(oublier);
+  return {
+    toile,
+    afficher(v) {
+      toile.hidden = !v;
+      if (v) oublier();
+      return v;
+    },
+    // le contraste élevé change les couleurs : elles sont relues
+    rafraichir: oublier,
+    maj(dt, x, z, cap) {
+      if (toile.hidden) return false;
+      attente -= dt;
+      if (attente > 0) return false;
+      attente = PERIODE_MINI;
+      if (x === dx && z === dz && cap === dcap) return false;
+      return dessiner();
+    },
+    get visible() {
+      return !toile.hidden;
+    },
+    demonter() {
+      desabonner();
+      toile.remove();
+    },
+  };
+}
+
 export function monterCarte({
   doc = globalThis.document,
   conteneur,
@@ -174,13 +255,15 @@ export function monterCarte({
   calme = () => false,
   canvasJeu = doc?.querySelector?.('#scene'),
   minuterie = globalThis.setTimeout,
+  lang = 'fr',
 } = {}) {
   if (!conteneur || !suivi) return null;
+  const T = (phrase, v) => tr(lang, phrase, v);
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
-  bouton.textContent = 'Plan';
-  if (!tactile) bouton.title = 'Plan du musée (M)';
+  bouton.textContent = T('Plan');
+  if (!tactile) bouton.title = T('Plan du musée (M)');
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');
   conteneur.append(bouton);
@@ -188,16 +271,18 @@ export function monterCarte({
   const dialogue = doc.createElement('dialog');
   dialogue.className = 'nl-dialogue nl-carte';
   dialogue.setAttribute('aria-labelledby', 'nl-carte-titre');
-  dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">Plan du musée</h2>
+  dialogue.setAttribute('aria-modal', 'true');
+  if (lang === 'en') dialogue.lang = 'en';
+  dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">${T('Plan du musée')}</h2>
     <p class="nl-aide"></p>
     <div class="nl-carte-corps">
       <canvas class="nl-carte-toile" aria-hidden="true"></canvas>
-      <ul class="nl-carte-salles"></ul>
+      <ul class="nl-carte-salles" aria-label="${T('Salles du musée')}"></ul>
     </div>
-    <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>Fermer</button></p>`;
+    <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>${T('Fermer')}</button></p>`;
   dialogue.querySelector('.nl-aide').textContent = tactile
-    ? 'Touche une salle déjà visitée pour y retourner.'
-    : 'Clique une salle déjà visitée pour y retourner. M ou Échap pour fermer.';
+    ? T('Touche une salle déjà visitée pour y retourner.')
+    : T('Clique une salle déjà visitée pour y retourner. M ou Échap pour fermer.');
   doc.body.append(dialogue);
   const toile = dialogue.querySelector('canvas');
   const liste = dialogue.querySelector('.nl-carte-salles');
@@ -228,22 +313,23 @@ export function monterCarte({
       const vue = suivi.visitees.has(z.id);
       const ici = z.id === suivi.zone;
       const c = compte.get(z.id);
-      const detail = ici ? 'tu es ici' : vue ? (c?.total ? `${c.reveillees} / ${c.total} souvenirs` : 'visitée') : 'pas encore visitée';
+      const detail = ici ? T('tu es ici') : vue ? (c?.total ? T('{r} / {t} souvenirs', { r: c.reveillees, t: c.total }) : T('visitée')) : T('pas encore visitée');
       b.textContent = `${z.nom ?? z.id} · ${detail}`;
       b.disabled = ici || !vue || !aller;
+      if (ici) b.setAttribute('aria-current', 'location');
       li.append(b);
       liste.append(li);
     }
     const li = doc.createElement('li');
     li.className = 'nl-carte-lucioles';
-    li.textContent = `Lucioles retrouvées : ${lucioles} / ${TOTAL_LUCIOLES}`;
+    li.textContent = T('Lucioles retrouvées : {n} / {t}', { n: lucioles, t: TOTAL_LUCIOLES });
     liste.append(li);
   };
 
   const dessiner = () => {
     if (!ouvert()) return false;
     const plan = planDe();
-    zones = zonesDuPlan(plan);
+    zones = zonesDuPlan(plan, lang);
     const compte = compterParSalle(plan, suivi.reveillees);
     const trouvees = lireLucioles(stockage);
     const points = (plan?.lucioles ?? []).filter((l) => trouvees.has(String(l.annee))).map((l) => [l.position[0], l.position[2]]);

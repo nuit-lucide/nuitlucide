@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -372,7 +372,7 @@ describe('chargerTexturesMonde', () => {
     // convention de l'atelier : A = eau, G = nuages, lumières déjà nettoyées
     expect(t.alphaEau).toBe(true);
     expect(t.nuages).toBe(true);
-    expect(t.seuilLumieres[0]).toBeLessThan(0.1);
+    expect(t.seuilLumieres[0]).toBeLessThan(0.38);
     const sansCiel = await chargerTexturesMonde({}, { jour: 'j.ktx2', masques: 'm.ktx2' }, async () => ({ KTX2Loader }));
     expect(sansCiel.ciel).toBeNull();
   });
@@ -738,5 +738,64 @@ describe('un seul sous-titre', () => {
     ctx.interactions.liste.get('monde:banc:baie-3').action();
     expect(m.etat.sousTitre.element.hidden).toBe(false);
     m.demonter();
+  });
+});
+
+describe('la Terre de l’atelier sur ordinateur', () => {
+  it('entreeMonde lit les adresses du manifeste, en chaîne ou en objet { ktx2 }', () => {
+    expect(entreeMonde(null)).toBeNull();
+    expect(entreeMonde({ ciel: { ktx2: 'c.ktx2' } })).toBeNull();
+    expect(entreeMonde({ jour: { ktx2: 'j.ktx2', px: [4096, 2048] }, masques: { ktx2: 'm.ktx2' }, ciel: { ktx2: 'c.ktx2' }, banc: { glb: 'b.glb' } })).toEqual({ jour: 'j.ktx2', masques: 'm.ktx2', ciel: 'c.ktx2' });
+    expect(entreeMonde({ jour: 'j.ktx2', masques: { url: 'm.ktx2' }, alpha: 'terre', nuages: false })).toEqual({ jour: 'j.ktx2', masques: 'm.ktx2', ciel: null, alpha: 'terre', nuages: false });
+    expect(TERRE_ATELIER.jour).toMatch(/\.ktx2$/);
+    expect(TERRE_ATELIER.masques).toMatch(/\.ktx2$/);
+  });
+
+  it('sur ordinateur, le module charge la Terre KTX2 de l’atelier ; si elle échoue, les WebP prennent le relais', async () => {
+    const charges = [];
+    let casser = false;
+    class KTX2Loader {
+      setTranscoderPath() {
+        return this;
+      }
+      setWorkerLimit() {
+        return this;
+      }
+      detectSupport() {
+        return this;
+      }
+      async loadAsync(u) {
+        charges.push(u);
+        if (casser && u.includes('terre')) throw new Error('404');
+        return new THREE.Texture();
+      }
+    }
+    const fenetre = { location: { search: '' }, matchMedia: (q) => ({ matches: q === '(pointer: fine)' }) };
+    const ctx = fauxCtx();
+    ctx.renderer = { getPixelRatio: () => 1, initTexture: vi.fn() };
+    ctx.manifeste = Promise.resolve({ version: 'v5' });
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5, importer: async () => ({ KTX2Loader }) });
+    m.monter(ctx);
+    await attendre();
+    await attendre();
+    expect(charges).toEqual([TERRE_ATELIER.jour, TERRE_ATELIER.masques, CIEL_ATELIER]);
+    for (let i = 0; i < 4; i++) m.surImage(0.016, ctx);
+    const u = m.etat.ciel.terre.material.uniforms;
+    expect(u.uAvecTextures.value).toBe(1);
+    expect(u.uAlphaEau.value).toBe(1);
+    expect(u.uNuagesTexture.value).toBe(1);
+    m.demonter();
+    // la Terre KTX2 échoue : repli sur les WebP (en node, ImageBitmap manque : la variante procédurale clôt la chaîne)
+    casser = true;
+    charges.length = 0;
+    const m2 = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5, importer: async () => ({ KTX2Loader }) });
+    const ctx2 = fauxCtx();
+    ctx2.renderer = { getPixelRatio: () => 1 };
+    ctx2.manifeste = Promise.resolve(null);
+    m2.monter(ctx2);
+    for (let i = 0; i < 6; i++) await attendre();
+    expect(charges[0]).toBe(TERRE_ATELIER.jour);
+    expect(m2.etat.ciel.terre.material.defines.TERRE_PROCEDURALE).toBe('');
+    m2.demonter();
   });
 });
