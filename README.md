@@ -7,12 +7,13 @@ Projet de l'équipe **LUCIA CAMINOS** (ESIEA Paris) pour la Nuit de l'Info 2026,
 | Visiter | Adresse |
 |---|---|
 | Pour le jury, en 5 minutes | https://nuitlucide.fr/jury |
+| 90 secondes pour tout voir, en 3D | https://nuitlucide.fr/musee/?visite=express |
 | Le musée | https://nuitlucide.fr |
 | La visite sans 3D, complète et accessible | https://nuitlucide.fr/visite |
 | La machine à souvenirs | https://nuitlucide.fr/machine |
 | Le labo de vérification (Data Detective) | https://nuitlucide.fr/labo/ |
-| Le serveur MCP (pour une IA) | https://nuitlucide.fr/mcp |
-| Le musée en texte, dans un terminal | `curl nuitlucide.fr` |
+| Le serveur MCP (pour une IA), sa configuration s'affiche dans le navigateur | https://nuitlucide.fr/mcp |
+| Le musée en texte, dans un terminal | `curl nuitlucide.fr`, et `curl -sL nuitlucide.fr/jury` pour la page du jury |
 
 Aucun compte, aucune installation.
 
@@ -52,15 +53,15 @@ Premier octet mesuré le 3 décembre à 20h08, connexion chaude, médiane de 12 
 | `/api/musee` | 139 ms | 48 ms |
 | Manette, téléphone → écran | 124 ms | 20 ms |
 
-Qui a servi la page, et quelle version de `main` : `curl -s -D - -o /dev/null -A "Mozilla/5.0" -H "Accept: text/html" https://nuitlucide.fr/musee/` renvoie `X-Nuitlucide-Edge: statique` et `X-Nuitlucide-Version` (le commit en ligne). Un client terminal, lui, reçoit le musée en texte depuis le serveur.
+Qui a servi la page, et quelle version de `main` : `curl -s -D - -o /dev/null -A "Mozilla/5.0" -H "Accept: text/html" https://nuitlucide.fr/musee/` renvoie `X-Nuitlucide-Edge: statique` et `X-Nuitlucide-Version` (le commit en ligne). Un client terminal, lui, reçoit le musée en texte depuis le serveur. `curl -s https://nuitlucide.fr/edge.json` donne le centre Cloudflare qui répond, la version, le temps de réponse de l'origine, l'heure de la dernière copie de secours et les lucioles en ligne. Les médias immuables (volumes 3D, Veilleurs, manifeste du son, Voie lactée) portent leur empreinte dans leur nom et sont servis avec `Cache-Control: public, max-age=31536000, immutable`, en HIT au cache de Cloudflare.
 
-Le musée partagé passe par des Durable Objects en Europe. À l'essai, 12 visiteurs envoyant 10 positions par seconde : 12 012 positions reçues sur 12 012, 25 ms de médiane d'un visiteur à l'autre, et 59 à 60 images par seconde avec 11 silhouettes à l'écran sur une carte graphique Iris Xe. Coût : rien au-delà de l'abonnement Workers.
+Le musée partagé passe par des Durable Objects en Europe. À l'essai, 12 visiteurs envoyant 10 positions par seconde : 12 012 positions reçues sur 12 012, 25 ms de médiane d'un visiteur à l'autre, et 59 à 60 images par seconde avec 11 silhouettes à l'écran sur une carte graphique Iris Xe. En préproduction, depuis une seule machine cliente : 2 instances pleines (24 visiteurs) tenues sans perte, 35 904 positions reçues sur 35 904, 26 ms de médiane et 72 ms au 95ᵉ centile ; 4 instances de 12 remplies, le 49ᵉ visiteur refusé proprement (503) et laissé en visite solo ; un visiteur entre en 102 à 124 ms de médiane. Coût : rien au-delà de l'abonnement Workers.
 
 Le guide-conservateur appelle une API payante. À l'edge, chaque question (`POST /api/assistant`) passe une vérification Turnstile invisible, sans case à cocher. Sans jeton valide, la question passe encore, dans une limite de 50 par jour pour tout le site, puis le guide répond 429. Code : `edge/garde.js`, tests `test/edge/`.
 
 ## Serveur MCP
 
-Le musée se visite aussi par une IA. Le serveur MCP est en ligne, en HTTP, sans identifiant : `https://nuitlucide.fr/mcp`.
+Le musée se visite aussi par une IA. Le serveur MCP est en ligne, en HTTP, sans identifiant : `https://nuitlucide.fr/mcp`. Ouverte dans un navigateur, la même adresse montre la configuration à copier, une commande d'essai et les huit outils.
 
 ```bash
 # Claude Code
@@ -96,7 +97,7 @@ curl -s https://nuitlucide.fr/mcp -H "content-type: application/json" \
 
 Le compteur se lit sur https://nuitlucide.fr/api/souvenirs.
 
-En plus des outils, trois invites prêtes à l'emploi (`visite_guidee`, `reussite_reelle`, qui propose les salles à la saisie, et `trois_heures_du_matin`) et des ressources à lire : `musee://plan`, `musee://compteur` et `musee://oeuvre/{id}`, le cartel de chacune des 40 œuvres avec sa racine réelle.
+En plus des outils, quatre invites prêtes à l'emploi (`visite_guidee`, `reussite_reelle`, qui propose les salles à la saisie, `souvenir_du_futur` et `trois_heures_du_matin`) et des ressources à lire : `musee://plan`, `musee://compteur`, `musee://exposition` (le mur des souvenirs du futur, en texte) et `musee://oeuvre/{id}`, le cartel de chacune des 40 œuvres avec sa racine réelle.
 
 ## Défis et justifications
 
