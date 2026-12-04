@@ -64,6 +64,15 @@ describe('l’écran du musée', () => {
     e.demonter();
   });
 
+  it('un lien de la page vers le musée 3D referme l’écran au lieu d’ouvrir le jeu dans le jeu', () => {
+    const e = monterEcran({ doc: document, fenetre: window, tactile: true });
+    e.ouvrir('/machine', 'La machine');
+    Object.defineProperty(e.page, 'contentWindow', { value: { location: { pathname: '/musee/' }, addEventListener: vi.fn() }, configurable: true });
+    e.page.dispatchEvent(new Event('load'));
+    expect(e.ouvert).toBe(false);
+    e.demonter();
+  });
+
   it('se replie sans <dialog> natif, et se vide quand la fenêtre se ferme d’elle-même', () => {
     const e = monterEcran({ doc: document, fenetre: window });
     e.dialogue.showModal = undefined;

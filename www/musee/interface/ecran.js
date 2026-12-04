@@ -70,6 +70,11 @@ export function monterEcran({
   // Échap dans la page chargée : elle a son propre document, on l'écoute à chaque chargement
   page.addEventListener('load', () => {
     try {
+      // un lien de la page vers le musée 3D : pas de jeu dans le jeu, on revient simplement à la visite
+      if (/^\/musee\/?/.test(page.contentWindow?.location?.pathname ?? '')) {
+        fermer();
+        return;
+      }
       page.contentWindow?.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') fermer();
       });
