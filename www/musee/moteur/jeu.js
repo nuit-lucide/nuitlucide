@@ -413,6 +413,8 @@ export function lancerJeu({
   let son = null;
   let declencheurs = null;
   let zoneSon = null;
+  // assis au casino (table ou machine) : seules les voix du croupier ; debout, tout le musée reparle
+  let voixCasino = false;
   const majBoutonSon = () => {
     if (!boutonSon) return;
     const actif = Boolean(son && !son.coupe);
@@ -650,6 +652,11 @@ export function lancerJeu({
       if (declencheurs && zoneCourante !== zoneSon) {
         zoneSon = zoneCourante;
         declencheurs.zone(zoneCourante);
+      }
+      const auCasino = modules.assise.assis && (zoneCourante === 'casino' || zoneCourante === 'machine');
+      if (son && auCasino !== voixCasino) {
+        voixCasino = auCasino;
+        son.exclusif(auCasino ? ['croupier'] : null);
       }
       vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       cadre.setFromProjectionMatrix(vueProj);

@@ -81,12 +81,15 @@ export function voixPermise(priorite, niveau = 'toutes') {
 export function creerFileVoix() {
   let attente = [];
   let courante = null;
+  // un filtre (assis au casino : le croupier seul) ; null laisse tout passer
+  let filtre = null;
   const rang = (v) => {
     const r = PRIORITES.indexOf(v.priorite);
     return r < 0 ? PRIORITES.length : r;
   };
   return {
     ajouter(v) {
+      if (filtre && !filtre(v)) return false;
       if (v.priorite === 'chuchotement' && (courante || attente.length)) return false;
       attente.push(v);
       attente.sort((a, b) => rang(a) - rang(b));
@@ -110,6 +113,13 @@ export function creerFileVoix() {
     // la voix en cours se termine maintenant (arrêtée par son module)
     finir() {
       courante = null;
+    },
+    // pose le filtre, vide l'attente de ce qu'il refuse ; rend la voix en cours s'il la refuse (à arrêter)
+    filtrer(fn = null) {
+      filtre = fn;
+      if (!fn) return null;
+      attente = attente.filter((v) => fn(v));
+      return courante && !fn(courante) ? courante : null;
     },
     get courante() {
       return courante;
@@ -307,6 +317,16 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
     },
     get parle() {
       return file.occupee;
+    },
+    // seules ces priorités parlent (assis au casino : ['croupier']) ; null rend la parole à tout le musée. La voix en
+    // cours se tait si elle n'en fait pas partie. Les bruitages (jouer, effet) ne passent pas par la file.
+    exclusif(priorites = null) {
+      const coupee = file.filtrer(priorites ? (v) => priorites.includes(v.priorite) : null);
+      if (!coupee) return false;
+      coupee.lecture?.source?.stop?.();
+      file.finir();
+      montrerSousTitre(null);
+      return true;
     },
   };
   return lecteur;
