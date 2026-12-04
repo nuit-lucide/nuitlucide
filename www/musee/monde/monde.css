@@ -25,11 +25,13 @@
 @media (max-width: 720px) {
   .monde-sous-titre { top: calc(var(--e-7) + var(--e-6) + var(--e-2)); }
 }
-/* borne ouverte : le sous-titre se range à gauche du panneau */
-body:has(.monde-borne) .monde-sous-titre {
-  right: auto;
-  margin: 0;
-  max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
+/* borne ouverte, sur grand écran : le sous-titre se range à gauche du panneau (sur téléphone, le panneau couvre tout) */
+@media (min-width: 721px) {
+  body:has(.monde-borne) .monde-sous-titre {
+    right: auto;
+    margin: 0;
+    max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
+  }
 }
 .monde-sous-titre-qui {
   display: block;
