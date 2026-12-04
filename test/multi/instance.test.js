@@ -102,6 +102,18 @@ describe('instance du musée partagé (Durable Object)', () => {
     expect(c.recus[0].i).toBe(1);
   });
 
+  it('une erreur de socket vaut un départ : les autres sont prévenus et le numéro se libère', async () => {
+    const { entrer, salle } = instance();
+    const a = await entrer();
+    const b = await entrer();
+    b.readyState = 3;
+    salle.webSocketError(b);
+    expect(a.dernier('part')).toEqual({ t: 'part', i: 2 });
+    expect(a.dernier('n')).toEqual({ t: 'n', n: 1 });
+    const c = await entrer();
+    expect(c.recus[0]).toMatchObject({ t: 'bienvenue', i: 2 });
+  });
+
   it('retrouve numéros, noms et positions après hibernation (pièces jointes)', async () => {
     const { entrer, salle, hiberner, avancer } = instance();
     const a = await entrer();
