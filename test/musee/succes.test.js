@@ -26,7 +26,7 @@ describe('le carnet de visite', () => {
     expect(carnet.debloquer('jackpot')).toBe(false);
     expect(carnet.debloquer('inconnu')).toBe(false);
     expect(caisse.solde).toBe(JETONS_DEPART + 2);
-    expect(caisse.historique.at(-1)).toEqual({ n: 2, motif: 'succès : Jackpot' });
+    expect(caisse.historique.at(-1)).toEqual({ n: 2, motif: 'succès\u00a0: Jackpot' });
     expect(vu).toHaveBeenCalledTimes(1);
     expect(vu.mock.calls[0][0].detail).toEqual({ id: 'jackpot', titre: 'Jackpot', jetons: 2 });
     expect(carnet.acquis('jackpot')).toBe(true);
@@ -63,6 +63,6 @@ describe('le carnet de visite', () => {
     expect(succes.debloquer('blackjack')).toBe(true);
     expect(succes.acquis('blackjack')).toBe(true);
     expect(succes.visiteFinie('aller-plus-loin')).toBe(true);
-    expect(creerCaisse().historique.map((m) => m.motif)).toContain('succès : Trois contre deux');
+    expect(creerCaisse().historique.map((m) => m.motif)).toContain('succès\u00a0: Trois contre deux');
   });
 });

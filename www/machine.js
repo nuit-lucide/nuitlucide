@@ -127,7 +127,7 @@ export function sansAdresses(texte) {
 // Le commentaire écrit à l'avance, si le guide ne répond pas.
 export function commentaireDeRepli(oeuvre, oeuvres) {
   const voisine = oeuvres.find((o) => o.salle === oeuvre.salle && o.id !== oeuvre.id);
-  const rarete = { commune: 'Un souvenir commun, mais aucun n’est banal.', rare: 'Un souvenir rare : la machine te rend un jeton.', 'légendaire': 'Jackpot : un souvenir légendaire, trois jetons pour toi.' }[oeuvre.rarete];
+  const rarete = { commune: 'Un souvenir commun, mais aucun n’est banal.', rare: 'Un souvenir rare : la machine te rend un jeton.', 'légendaire': 'Jackpot\u00a0: un souvenir légendaire, trois jetons pour toi.' }[oeuvre.rarete];
   const premiere = String(oeuvre.texte ?? '').split(/(?<=[.!?])\s/)[0];
   return `${rarete} ${premiere}${voisine ? ` Dans la même salle, va voir « ${voisine.titre} ».` : ''}`;
 }
@@ -285,7 +285,7 @@ export function demarrer(doc = document, options = {}) {
     $('resultat-racine').textContent = texteRacine(oeuvre);
     $('resultat-qui').textContent = oeuvre.qui;
     $('resultat-reveil').textContent = oeuvre.resume;
-    const gains = [nouveau ? 'Nouveau dans ton album.' : 'Déjà dans ton album : la machine te rend un jeton.'];
+    const gains = [nouveau ? 'Nouveau dans ton album.' : 'Déjà dans ton album\u00a0: la machine te rend un jeton.'];
     if (GAINS[oeuvre.rarete]) gains.push(`+${GAINS[oeuvre.rarete]} jeton${GAINS[oeuvre.rarete] > 1 ? 's' : ''} pour la rareté.`);
     $('resultat-gain').textContent = gagne ? gains.join(' ') : gains[0];
     $('aller-visite').href = `/visite#oeuvre-${oeuvre.id}`;
@@ -309,7 +309,7 @@ export function demarrer(doc = document, options = {}) {
       origine = 'Commentaire du guide, une IA qui consulte le musée à chaque tirage.';
     } catch {
       texte = commentaireDeRepli(oeuvre, musee.oeuvres);
-      origine = 'Le guide dort : commentaire écrit à l’avance par l’équipe du musée.';
+      origine = 'Le guide dort\u00a0: commentaire écrit à l’avance par l’équipe du musée.';
     }
     if (n !== numero) return;
     zone.textContent = texte;
@@ -319,7 +319,7 @@ export function demarrer(doc = document, options = {}) {
   async function lancer() {
     if (enCours || !musee.oeuvres.length) return null;
     if (!caisse.depenser()) {
-      annonce.textContent = 'Il te manque un jeton. Réveille un souvenir dans la visite : un jeton par souvenir.';
+      annonce.textContent = 'Il te manque un jeton. Réveille un souvenir dans la visite\u00a0: un jeton par souvenir.';
       $('sans-jeton').hidden = false;
       return null;
     }
@@ -340,7 +340,7 @@ export function demarrer(doc = document, options = {}) {
       // La machine s'est coincée : le jeton est rendu, rien n'entre dans l'album.
       caisse.gagner(1, 'jeton rendu');
       afficherJetons();
-      annonce.textContent = 'La machine s’est coincée : ton jeton t’est rendu. Tire encore.';
+      annonce.textContent = 'La machine s’est coincée\u00a0: ton jeton t’est rendu. Tire encore.';
       return null;
     } finally {
       machine.dataset.etat = 'arrete';

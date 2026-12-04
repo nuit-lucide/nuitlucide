@@ -244,7 +244,7 @@ describe('accueil : secrets', () => {
     expect(hall.dataset.lampe).not.toBe('plein-feu');
     touche('9');
     expect(hall.dataset.lampe).toBe('plein-feu');
-    expect(document.getElementById('annonce').textContent).toBe('Il est 16 h 39 : tout le musée s’allume.');
+    expect(document.getElementById('annonce').textContent).toBe('Il est 16 h 39\u00a0: tout le musée s’allume.');
   });
 
   it('écouterCode se détache', async () => {
