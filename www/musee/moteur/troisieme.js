@@ -109,7 +109,8 @@ export function distanceLibre(depart, arrivee, boites, marge = VUE.marge) {
 
 // le gestionnaire : le personnage dans la scène, la caméra à l'épaule, la position de la lanterne
 // calme : un booléen, ou une fonction relue à chaque image (le réglage « mouvement réduit » change à chaud)
-export function creerTroisieme({ scene, torche, calme = false, epaule = 1 }) {
+// epaule : 0 centré derrière le Veilleur (par défaut), 1 à droite, -1 à gauche ; C passe de l'un à l'autre
+export function creerTroisieme({ scene, torche, calme = false, epaule = 0 }) {
   const estCalme = typeof calme === 'function' ? calme : () => calme;
   const st = { actif: false, phase: 0, epaule, pret: false };
   let racine = creerSilhouette(torche);
@@ -137,7 +138,7 @@ export function creerTroisieme({ scene, torche, calme = false, epaule = 1 }) {
       return st.actif;
     },
     changerEpaule() {
-      st.epaule = -st.epaule;
+      st.epaule = st.epaule === 0 ? 1 : st.epaule === 1 ? -1 : 0;
       return st.epaule;
     },
     // le Veilleur de l'atelier remplace la silhouette (mêmes nœuds)
