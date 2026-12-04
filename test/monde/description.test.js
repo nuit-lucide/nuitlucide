@@ -82,5 +82,8 @@ describe('creerDescription', () => {
     expect(d.annoncer('La Terre, côté Afrique, en plein jour.')).toBe(false);
     expect(d.annoncer('')).toBe(false);
     expect(d.element.textContent).toBe('La Terre, côté Afrique, en plein jour.');
+    expect(d.element.lang).toBe('fr');
+    expect(d.annoncer('The Earth, with Africa facing us, in full daylight.', 'en')).toBe(true);
+    expect(d.element.lang).toBe('en');
   });
 });

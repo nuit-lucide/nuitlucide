@@ -120,6 +120,7 @@ describe('monterBorne', () => {
     const { b } = ouvrir();
     expect(b.element.getAttribute('role')).toBe('dialog');
     expect(b.element.getAttribute('aria-labelledby')).toBe('monde-borne-titre');
+    expect(b.element.getAttribute('lang')).toBe('fr');
     expect(b.element.querySelector('.monde-borne-intro').textContent).toBe('Choisis.');
     expect(b.element.querySelector('.monde-borne-etape').textContent).toBe('Étape 1 sur 4');
     expect(b.element.querySelector('legend').textContent).toBe('Étape 1 sur 4 : Dans quel domaine ?');
