@@ -116,6 +116,7 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart =
     get calme() {
       return calme;
     },
+    jour,
     calmer(oui) {
       calme = Boolean(oui);
       return calme;
@@ -159,11 +160,17 @@ export const EVENEMENTS = {
 // alea : fonction qui rend un nombre dans [0, 1[ ; attente : entre deux événements (s)
 // propice(nom) : l'événement peut-il commencer maintenant ? (l'aurore attend que le pôle soit visible et dans la nuit)
 // calme : pas de vaisseau qui traverse l'écran, l'aurore (un fondu lent) reste ; calmer(oui) en cours de visite
-export function creerEvenements({ alea, attente = [150, 400], calme: calmeDepart = false, propice = () => true } = {}) {
+// permis : les événements possibles (de jour, l'aurore ne l'est jamais : elle attend un pôle dans la nuit)
+export function creerEvenements({ alea, attente = [150, 400], calme: calmeDepart = false, propice = () => true, permis = ['vaisseau', 'aurore'] } = {}) {
   let calme = calmeDepart;
   const tirerAttente = () => attente[0] + alea() * (attente[1] - attente[0]);
   const st = { avant: tirerAttente(), courant: null, prevu: null };
-  const choisir = () => (calme || alea() < 0.5 ? 'aurore' : 'vaisseau');
+  const choisir = () => {
+    const vaisseau = permis.includes('vaisseau') && !calme;
+    const aurore = permis.includes('aurore');
+    if (vaisseau && aurore) return alea() < 0.5 ? 'aurore' : 'vaisseau';
+    return aurore ? 'aurore' : vaisseau ? 'vaisseau' : null;
+  };
   const commencer = (nom) => {
     st.courant = { nom, t: 0, duree: EVENEMENTS[nom].duree, progres: 0 };
     st.prevu = null;
@@ -189,6 +196,11 @@ export function creerEvenements({ alea, attente = [150, 400], calme: calmeDepart
       st.avant -= dt;
       if (st.avant > 0) return null;
       st.prevu ??= choisir();
+      // rien de possible (de jour, en mouvement réduit) : on attend la prochaine fois
+      if (!st.prevu) {
+        st.avant = tirerAttente();
+        return null;
+      }
       // un événement qui attend son moment ne bloque pas les autres longtemps : au bout de 60 s, on rechoisit
       if (propice(st.prevu)) return commencer(st.prevu);
       if (st.avant < -60) {

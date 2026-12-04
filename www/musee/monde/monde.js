@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
 import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
-import { creerDescription, decrireBaie, momentDe } from './description.js';
+import { creerDescription, decrireBaie, momentDe, regionDe } from './description.js';
 import { langueVisiteur } from '../interface/textes.js';
 import { actionsBorne, textesDe, traduireChoix } from './langue.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
@@ -24,6 +24,8 @@ export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
 // distance (m) à la baie d'où la Terre se voit encore par sa porte : la salle qui la précède, pas la galerie
 export const PORTEE_TERRE = 15;
+// toutes les combien de secondes la description relit la région de la Terre face à la vitre
+export const RELIRE_REGION = 5;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
 export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 // phases (radians) et rotation de la Terre pour les vues imposées
@@ -250,15 +252,25 @@ export function creerModuleMonde({
 
   // la phrase de la baie : seulement quand le moment change (lever, jour, coucher, nuit) ou qu'un événement commence ;
   // à l'arrivée, elle dit aussi ce qu'est cette Terre
-  function decrire(o, ev) {
+  function decrire(o, ev, dt) {
     const moment = momentDe(o.theta);
     const nom = ev?.nom ?? null;
     const nouvelEvenement = nom !== null && nom !== st.evenementDecrit;
     st.evenementDecrit = nom;
-    if (moment === st.momentDecrit && !nouvelEvenement) return false;
+    // de jour, la Terre tourne sous la baie : toutes les quelques secondes, la région face à la vitre est relue
+    let nouvelleRegion = false;
+    st.attenteRegion -= dt;
+    if (st.momentDecrit !== null && st.attenteRegion <= 0) {
+      st.attenteRegion = RELIRE_REGION;
+      st.ciel.pointFaceBaie(st.point);
+      nouvelleRegion = regionDe(st.point.lat, st.point.lon) !== st.regionDecrite;
+    }
+    if (moment === st.momentDecrit && !nouvelEvenement && !nouvelleRegion) return false;
     const arrivee = st.momentDecrit === null;
     st.momentDecrit = moment;
     st.ciel.pointFaceBaie(st.point);
+    st.regionDecrite = regionDe(st.point.lat, st.point.lon);
+    st.attenteRegion = RELIRE_REGION;
     const langue = langueVisiteur(doc, fenetre?.localStorage);
     return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }), langue);
   }
@@ -426,8 +438,9 @@ export function creerModuleMonde({
       const evenements = creerEvenements({
         alea: alea ?? aleaCrypto(),
         calme,
-        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit
+        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit : de jour, seul le cargo passe
         propice: (nom) => nom !== 'aurore' || ciel.poleVisibleDeNuit(),
+        permis: orbite.jour ? ['vaisseau'] : ['vaisseau', 'aurore'],
       });
       const ajouterCiel = (g) => (ctx.environnement?.ciel ? ctx.environnement.ciel(g) : ctx.scene.add(g));
       ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);
@@ -495,6 +508,8 @@ export function creerModuleMonde({
         // la vue de la baie en mots, pour les lecteurs d'écran
         description: creerDescription(calque, { doc }),
         momentDecrit: null,
+        regionDecrite: null,
+        attenteRegion: 0,
         evenementDecrit: null,
         point: { lat: 0, lon: 0 },
         voix: creerVoix({ sons: ctx.sons }),
@@ -591,7 +606,7 @@ export function creerModuleMonde({
       st.flaque?.maj(o);
       const dedans = dansLaBaie(pos, st.baie);
       // pour les lecteurs d'écran : la vue en mots, à l'arrivée, puis à chaque moment et à chaque événement
-      if (dedans) decrire(o, ev);
+      if (dedans) decrire(o, ev, dt);
       else st.momentDecrit = null;
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
       if (dedans) {
