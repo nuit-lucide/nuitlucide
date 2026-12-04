@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
 import { boutonDonneur, lignePoker } from '../../www/musee/casino/jeuPoker.js';
 import { creerPokerSolo, phraseGeste } from '../../www/musee/casino/pokerSolo.js';
-import { caisseMemoire, fauxCtx, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, hasardAGraine, MUSEE } from './aides.js';
 
 const boutons = (ctx) => [...ctx.ui.querySelectorAll('.casino-action')].map((b) => b.dataset.action);
 const tourner = (c, secondes, pas = 0.25) => {
@@ -14,6 +14,14 @@ const tourner = (c, secondes, pas = 0.25) => {
 beforeEach(() => {
   document.body.innerHTML = '';
 });
+
+// parties reproductibles : le hasard du navigateur suit une graine, remise à zéro avant chaque test, et la
+// caisse par défaut (localStorage) repart pleine, quel que soit l'ordre des tests
+beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe('la partie contre les automates', () => {
   it('quatre joueurs, les blindes, les automates jouent seuls jusqu’à la parole du visiteur', () => {

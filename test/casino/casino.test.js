@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
-import { caisseMemoire, fauxCtx, fauxWS, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, fauxWS, hasardAGraine, MUSEE } from './aides.js';
 
 const tourner = (c, secondes, pas = 0.1) => {
   for (let t = 0; t < secondes; t += pas) c.maj(pas);
@@ -19,7 +19,13 @@ async function monter({ hasard = () => 0.5, caisse = caisseMemoire(10), ...optio
   return { module, ctx, c, caisse };
 }
 
+// des parties reproductibles : le sabot de la table solo n'est plus tiré au vrai hasard (un double blackjack
+// d'entrée réglait la manche tout de suite et rendait la mise : « expected 10 to be 8 », une fois sur 500)
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
+  hasardAGraine(vi);
+  localStorage.clear();
   document.head.innerHTML = '';
   document.body.innerHTML = '';
 });
