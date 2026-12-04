@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
-import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
+import { gagnerDans, lectureTable, ligneEtat, mainEnMots, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
 import { caisseMemoire, fauxCtx, fauxWS, hasardAGraine, MUSEE } from './aides.js';
 
 const tourner = (c, secondes, pas = 0.1) => {
@@ -177,6 +177,12 @@ describe('la table de blackjack', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     c.maj(0.1);
     expect(c.table.vue.places[0].mise).toBeGreaterThan(0);
+    // les cartes données sont lues au lecteur d'écran, en toutes lettres, sans être affichées
+    const lecture = ctx.ui.querySelector('.casino-lecture');
+    expect(lecture.getAttribute('aria-live')).toBe('polite');
+    expect(lecture.textContent).toMatch(/^Vos cartes\u00a0: .+ de (pique|cœur|carreau|trèfle)/);
+    c.lever();
+    expect(lecture.textContent).toBe('');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
   });
   it('« Aller voir l’œuvre » relève le visiteur', async () => {
@@ -297,6 +303,17 @@ describe('petites règles de la table et de l’interface', () => {
     expect(ligneEtat({ ...vue, croupier: { total: 19 }, places: [{ cartes: [1, 2], total: 20, resultat: 'gagne', retour: 4 }] })).toBe('Vous : 20 · Croupier : 19 · Gagné, +4 jetons');
     expect(ligneEtat({ ...vue, croupier: { total: 19 }, places: [{ cartes: [1, 2], total: 17, resultat: 'perd', retour: 0 }] })).toBe('Vous : 17 · Croupier : 19 · Perdu');
     expect(pluriel(1, 'jeton')).toBe('1 jeton');
+  });
+  it('les cartes en toutes lettres pour le lecteur d’écran', () => {
+    expect(mainEnMots([])).toBe('');
+    expect(mainEnMots([0])).toBe('As de pique');
+    expect(mainEnMots([22, 6, null])).toBe('Dix de cœur, Sept de pique et une carte cachée');
+    const vue = { moi: 0, croupier: { cartes: [], total: 0 }, places: [{ cartes: [] }] };
+    expect(lectureTable(vue)).toBe('');
+    expect(lectureTable(null)).toBe('');
+    const enJeu = { moi: 0, croupier: { cartes: [6, null], total: 7 }, places: [{ cartes: [22, 12], total: 20 }] };
+    expect(lectureTable(enJeu)).toBe('Vos cartes : Dix de cœur et Roi de pique, total 20. Croupier : Sept de pique et une carte cachée, 7.');
+    expect(lectureTable({ ...enJeu, croupier: { cartes: [], total: 0 } })).toBe('Vos cartes : Dix de cœur et Roi de pique, total 20.');
   });
   it('l’interface : menu sans bouton actif, déplacement, style chargé une fois', () => {
     const liens = [];
