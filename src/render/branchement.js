@@ -7,6 +7,7 @@ import { renderPage } from './terminal.js';
 const TITRE = 'Brancher un assistant sur le musée';
 const INTRO = 'Cette adresse parle MCP (Model Context Protocol) : un assistant qui s’y branche visite le musée comme toi, et ne fait rien sans ton accord.';
 const MODE = 'Transport HTTP « streamable », sans compte ni clé.';
+const SANS_CLIENT = 'Pas de client MCP sous la main ? Le guide du musée appelle ces outils devant toi.';
 
 export const OUTILS_EN_CLAIR = {
   chercher_oeuvre: 'chercher des souvenirs par mots, salle ou années',
@@ -40,6 +41,7 @@ const liste = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
 export function pageBranchement(site) {
   return page(TITRE, `<h1>${typo(TITRE)}</h1>
 <p class="chapeau">${typo(INTRO)}</p>
+<p>${typo(SANS_CLIENT)} <a href="/visite#salle-guide">Parler au guide</a></p>
 <h2>L’adresse</h2>
 <p><code>${esc(site)}/mcp</code></p>
 <p>${typo(MODE)}</p>
@@ -63,8 +65,10 @@ export function texteBranchement(site) {
       { titre: 'Essayer au terminal', brut: essai(site) },
       { titre: 'Les huit outils', liste: Object.entries(OUTILS_EN_CLAIR).map(([nom, quoi]) => `${nom} : ${quoi}`) },
       { titre: 'À lui demander', liste: QUESTIONS },
+      { texte: SANS_CLIENT },
     ],
     liens: [
+      { label: 'Parler au guide, dans un navigateur', url: `${site}/visite#salle-guide` },
       { label: 'Entrer dans le musée', url: `${site}/musee/` },
       { label: 'Tout le musée au terminal', url: site },
     ],

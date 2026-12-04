@@ -26,6 +26,7 @@ describe('l’adresse du serveur MCP', () => {
     expect(r.text.match(/<li><code>/g)).toHaveLength(NOMS_OUTILS.length);
     expect(r.text).toContain('<meta property="og:url" content="https://musee.test/mcp">');
     expect(r.text).toContain('tabindex="0" role="region"');
+    expect(r.text).toContain('<a href="/visite#salle-guide">Parler au guide</a>');
   });
 
   it('dit la même chose au terminal, en 80 colonnes', async () => {
@@ -34,6 +35,7 @@ describe('l’adresse du serveur MCP', () => {
     expect(r.headers['content-type']).toContain('text/plain');
     expect(r.text).toContain('BRANCHER UN ASSISTANT SUR LE MUSÉE');
     expect(r.text).toContain('curl -s https://musee.test/mcp \\');
+    expect(r.text).toContain('https://musee.test/visite#salle-guide');
     for (const nom of NOMS_OUTILS) expect(r.text).toContain(nom);
     for (const ligne of r.text.split('\n')) expect(displayWidth(ligne)).toBeLessThanOrEqual(80);
   });
