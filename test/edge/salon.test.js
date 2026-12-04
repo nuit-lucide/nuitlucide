@@ -157,6 +157,18 @@ describe('salon de manette (Durable Object)', () => {
     expect(tel2.fermeture).toEqual({ code: 1000, raison: 'ecran parti' });
   });
 
+  it('si l’écran disparaît sans prévenir, les gestes du téléphone ne partent nulle part', async () => {
+    const { s, ouvrir } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const recus = ecran.recus.length;
+    ecran.readyState = 3; // coupure brutale : pas encore d'événement de fermeture
+    expect(() => s.webSocketMessage(tel, '{"t":"b","id":"a"}')).not.toThrow();
+    expect(() => s.webSocketMessage(tel, '{"t":"r","sens":1.5}')).not.toThrow();
+    expect(ecran.recus).toHaveLength(recus);
+    expect(tel.fermeture).toBeNull(); // le téléphone n'est pas coupé pour autant
+  });
+
   it('ignore une socket sans pièce jointe', () => {
     const { s } = salon();
     const orpheline = new FausseSocket();
