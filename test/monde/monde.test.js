@@ -218,6 +218,16 @@ describe('creerModuleMonde', () => {
     m.surImage(0.016, ctx);
     expect(el.textContent).toMatch(/^Through the observation window/);
     localStorage.removeItem('lang');
+    // monté en anglais : la borne 3D et les invites le sont aussi
+    localStorage.setItem('lang', 'en');
+    const ctx2 = fauxCtx();
+    const m2 = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m2.monter(ctx2);
+    for (let i = 0; i < 6; i++) m2.surImage(0.016, ctx2);
+    expect(ctx2.racines.baie.getObjectByName('monde:borne')).toBeDefined();
+    expect(ctx2.interactions.liste.get('monde:borne').libelle).toBe('compose your memory of the future');
+    m2.demonter();
+    localStorage.removeItem('lang');
     m.demonter();
     expect(el.isConnected).toBe(false);
   });
@@ -641,7 +651,7 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     const p = await m.ouvrirBorne();
     // les actions passent par assise.prendre : le moteur compose la manette et y ajoute « Se lever »
     const c = ctx.assise.prendre.mock.calls.at(-1)[0];
-    expect(c.actions).toBe(ACTIONS_BORNE);
+    expect(c.actions).toEqual(ACTIONS_BORNE);
     expect(document.activeElement.textContent).toBe('Les océans');
     expect(c.surAction('choisir')).toBe(true);
     expect(p.parcours.rang).toBe(1);

@@ -2,9 +2,10 @@
 // pour 2046 en quatre choix (aucun texte libre), le guide en écrit le cartel, et le cartel rejoint le mur de la nuit.
 // Les listes viennent du musée, la génération et le stockage de l'API (/api/souvenirs-futur).
 
+import { TEXTES, remplir } from './langue.js';
+
 export const API = '/api/souvenirs-futur';
-const ATTENTE = 'Le conservateur écrit ton cartel.';
-const ERREUR = 'Ce souvenir s’est effacé. Il reviendra à la prochaine visite.';
+const FR = TEXTES.fr;
 
 const lireJson = async (envoyer, url, options) => {
   const r = await envoyer(url, options);
@@ -45,9 +46,10 @@ export async function chargerSouvenirs(envoyer = globalThis.fetch) {
 export async function deposerSouvenir(choix, envoyer = globalThis.fetch) {
   try {
     const d = await lireJson(envoyer, API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choix }) });
-    return d?.souvenir ? { ok: true, souvenir: d.souvenir } : { ok: false, erreur: ERREUR };
+    return d?.souvenir ? { ok: true, souvenir: d.souvenir } : { ok: false, code: 'erreur', erreur: FR.erreur };
   } catch (e) {
-    return { ok: false, erreur: e?.status === 429 ? 'Un souvenir à la fois. Le conservateur reprend son souffle.' : ERREUR };
+    const code = e?.status === 429 ? 'limite' : 'erreur';
+    return { ok: false, code, erreur: FR[code] };
   }
 }
 
@@ -106,13 +108,13 @@ const el = (doc, nom, attributs = {}, texte = null) => {
   return n;
 };
 
-// le cartel rendu, avec les classes du site (même dessin que les cartels des œuvres)
-export function elementCartel(doc, s) {
+// le cartel rendu, avec les classes du site (même dessin que les cartels des œuvres) ; son texte reste en français
+export function elementCartel(doc, s, t = FR) {
   const c = el(doc, 'article', { class: 'cartel cartel-futur monde-cartel', 'data-etat': 'reveille' });
   c.append(
     el(doc, 'h3', { class: 'cartel-titre' }, s.titre ?? ''),
     el(doc, 'p', { class: 'cartel-qui' }, s.qui ?? ''),
-    el(doc, 'p', { class: 'cartel-date' }, s.annee ? `Souvenir du futur, vers ${s.annee}` : 'Souvenir du futur'),
+    el(doc, 'p', { class: 'cartel-date' }, s.annee ? `${t.souvenirDuFutur}, ${remplir(t.vers, { annee: s.annee })}` : t.souvenirDuFutur),
     el(doc, 'p', { class: 'cartel-texte' }, s.texte ?? ''),
   );
   if (s.numero) c.append(el(doc, 'p', { class: 'cartel-mentions' }, s.numero));
@@ -120,7 +122,8 @@ export function elementCartel(doc, s) {
 }
 
 // le panneau de la borne, dans le calque d'interface ; rend { element, fermer, action }
-export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document } = {}) {
+// textes : ceux de la langue du site (langue.js), le français par défaut
+export function monterBorne(calque, { titre = FR.titre, intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document, textes: t = FR } = {}) {
   const parcours = creerParcours(etapes);
   const racine = el(doc, 'section', { class: 'monde-borne', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'monde-borne-titre' });
   const tete = el(doc, 'h2', { id: 'monde-borne-titre', class: 'monde-borne-titre' }, titre);
@@ -154,23 +157,23 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     corps.replaceChildren();
     corps.removeAttribute('aria-busy');
     if (!r.ok) {
-      corps.append(el(doc, 'p', { class: 'monde-borne-erreur', role: 'alert' }, r.erreur), el(doc, 'div', { class: 'monde-borne-actions' }));
-      corps.lastChild.append(action('Réessayer', envoyer_), action('Fermer', fermer));
+      corps.append(el(doc, 'p', { class: 'monde-borne-erreur', role: 'alert' }, t[r.code] ?? r.erreur), el(doc, 'div', { class: 'monde-borne-actions' }));
+      corps.lastChild.append(action(t.reessayer, envoyer_), action(t.fermer, fermer));
       focaliser();
       return;
     }
-    const cartel = elementCartel(doc, r.souvenir);
+    const cartel = elementCartel(doc, r.souvenir, t);
     cartel.id = 'monde-borne-cartel';
-    corps.append(el(doc, 'p', { id: 'monde-borne-depot', class: 'monde-borne-etape' }, 'Ton souvenir est au mur de la baie.'), cartel, el(doc, 'div', { class: 'monde-borne-actions' }));
+    corps.append(el(doc, 'p', { id: 'monde-borne-depot', class: 'monde-borne-etape' }, t.auMur), cartel, el(doc, 'div', { class: 'monde-borne-actions' }));
     // le focus va au bouton : le lecteur d'écran lit avec lui la confirmation et le cartel écrit
-    const retourBaie = action('Retourner à la baie', fermer, 'monde-borne-principal bouton');
+    const retourBaie = action(t.retournerBaie, fermer, 'monde-borne-principal bouton');
     retourBaie.setAttribute('aria-describedby', 'monde-borne-depot monde-borne-cartel');
     corps.lastChild.append(retourBaie);
     surDepot(r.souvenir);
     focaliser();
   };
   async function envoyer_() {
-    corps.replaceChildren(el(doc, 'p', { class: 'monde-borne-etape', role: 'status' }, ATTENTE));
+    corps.replaceChildren(el(doc, 'p', { class: 'monde-borne-etape', role: 'status' }, t.attente));
     corps.setAttribute('aria-busy', 'true');
     envoi = deposerSouvenir(parcours.choix, envoyer);
     const r = await envoi;
@@ -182,29 +185,29 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     corps.replaceChildren();
     if (parcours.complet) {
       corps.append(
-        el(doc, 'p', { class: 'monde-borne-etape' }, 'Ton souvenir'),
+        el(doc, 'p', { class: 'monde-borne-etape' }, t.tonSouvenir),
         el(doc, 'p', { id: 'monde-borne-phrase', class: 'monde-borne-phrase' }, parcours.phrase()),
         el(doc, 'div', { class: 'monde-borne-actions' }),
       );
-      const ecrire = action('Écrire mon souvenir', envoyer_, 'monde-borne-principal bouton');
+      const ecrire = action(t.ecrire, envoyer_, 'monde-borne-principal bouton');
       ecrire.setAttribute('aria-describedby', 'monde-borne-phrase');
-      corps.lastChild.append(ecrire, action('Retour', retour));
+      corps.lastChild.append(ecrire, action(t.retour, retour));
       focaliser();
       return;
     }
     const e = parcours.etape;
-    const rang = `Étape ${parcours.rang + 1} sur ${etapes.length}`;
+    const rang = remplir(t.etape, { n: parcours.rang + 1, total: etapes.length });
     const groupe = el(doc, 'fieldset', { class: 'monde-borne-question' });
     // le lecteur d'écran entend l'étape avec la question, en entrant dans le groupe de choix
     const legende = el(doc, 'legend');
-    legende.append(el(doc, 'span', { class: 'visuellement-cache' }, `${rang} : `), e.question ?? '');
+    legende.append(el(doc, 'span', { class: 'visuellement-cache' }, `${rang}${t.separateur}`), e.question ?? '');
     groupe.append(legende);
     const liste = el(doc, 'div', { class: 'monde-borne-choix' });
     for (const c of choixDeLEtape(e, parcours.choix)) liste.append(action(c.libelle, () => choisir(c.id), 'monde-borne-option bouton-second'));
     groupe.append(liste);
     corps.append(el(doc, 'p', { class: 'monde-borne-etape', 'aria-hidden': 'true' }, rang), groupe, el(doc, 'div', { class: 'monde-borne-actions' }));
-    if (parcours.rang > 0) corps.lastChild.append(action('Retour', retour));
-    corps.lastChild.append(action('Fermer', fermer));
+    if (parcours.rang > 0) corps.lastChild.append(action(t.retour, retour));
+    corps.lastChild.append(action(t.fermer, fermer));
     focaliser();
   };
   function choisir(id) {
