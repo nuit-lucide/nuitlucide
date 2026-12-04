@@ -94,6 +94,11 @@ describe('la question « Reprendre ta visite ? »', () => {
     expect(document.querySelector('.nl-reprise')).toBeNull();
   });
 
+  it('pose le focus sur « Reprendre » à l’ouverture', () => {
+    const r = monterReprise({ doc: document, visite });
+    expect(document.activeElement).toBe(r.dialogue.querySelector('[data-reprendre]'));
+  });
+
   it('Nouvelle visite, ou Échap, gardent la visite neuve', () => {
     const surNouvelle = vi.fn();
     const r = monterReprise({ doc: document, visite: { ...visite, zone: null, reveillees: ['a'] }, surNouvelle });
