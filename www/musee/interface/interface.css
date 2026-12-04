@@ -132,6 +132,13 @@
 .nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
 .nl-reprise-texte { margin: 0; max-width: var(--mesure); }
 
+/* ---- la mini-carte : en bas à droite, une plaque discrète */
+.nl-mini {
+  position: fixed; right: max(var(--e-3), env(safe-area-inset-right)); bottom: max(var(--e-3), env(safe-area-inset-bottom));
+  width: 13.75rem; height: 6.25rem; background: var(--nuit-voile); border: var(--filet); pointer-events: none;
+}
+.nl-mini[hidden] { display: none; }
+
 /* ---- le didacticiel : une consigne à la fois, au-dessus du viseur, loin du coin, du cartel et des sous-titres */
 .nl-didacticiel {
   position: fixed; left: 0; right: 0; top: calc(50% - var(--e-9)); margin-inline: auto;

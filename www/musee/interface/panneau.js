@@ -34,7 +34,7 @@ export const GROUPES = [
     ],
   },
   {
-    titre: 'Lecture',
+    titre: 'Affichage',
     controles: [
       {
         cle: 'texte',
@@ -48,6 +48,7 @@ export const GROUPES = [
       },
       { cle: 'contraste', libelle: 'Contraste élevé', type: 'case' },
       { cle: 'mouvementReduit', libelle: 'Mouvement réduit', type: 'case' },
+      { cle: 'miniCarte', libelle: 'Mini-carte', type: 'case', pour: 'ordinateur' },
     ],
   },
   {

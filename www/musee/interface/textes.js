@@ -35,6 +35,8 @@ export const EN = {
   Essentielles: 'Essential only',
   Aucune: 'None',
   Lecture: 'Reading',
+  Affichage: 'Display',
+  'Mini-carte': 'Mini-map',
   'Taille du texte': 'Text size',
   Normale: 'Normal',
   Grande: 'Large',

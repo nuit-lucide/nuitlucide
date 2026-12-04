@@ -4,7 +4,7 @@
 // mode photo (P), et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
 // tant que rien n'est ouvert.
 import { monterAide } from './aide.js';
-import { monterCarte, zonesDuPlan } from './carte.js';
+import { monterCarte, monterMiniCarte, zonesDuPlan } from './carte.js';
 import { creerDidacticiel } from './didacticiel.js';
 import { monterBoutonManette } from './manette.js';
 import { monterReglages } from './panneau.js';
@@ -74,6 +74,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
   let photo = null;
   let lang = 'fr';
   let aide = null;
+  let mini = null;
   const ecrireVisite = () => progression?.ecrire();
   const reprendreSouris = () => {
     if (doc.body?.classList?.contains('tactile')) return;
@@ -145,6 +146,20 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
       aide = monterAide({ doc, lang });
+      // la mini-carte, sur ordinateur, si le visiteur l'a choisie dans les Réglages
+      if (!doc.body?.classList?.contains('tactile')) {
+        mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local });
+        mini?.afficher(reglages.valeurs.miniCarte);
+        const quitterMini = reglages.surChangement((v, cle) => {
+          if (cle === 'miniCarte' || cle === null) mini.afficher(v.miniCarte);
+          else if (cle === 'contraste') mini.rafraichir();
+        });
+        const avant = desabonner;
+        desabonner = () => {
+          avant();
+          quitterMini();
+        };
+      }
       panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe, lang, surCommandes: () => aide.ouvrir() });
       // la photo : la scène du moteur rendue une fois de plus, et le nom de la salle sur le cartouche
       const nomDe = (id) => zonesDuPlan(planDe(), lang).find((z) => z.id === id)?.nom ?? null;
@@ -183,6 +198,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       planConnu ??= planDe();
       const p = ctx.joueur.position;
       suivi.maj(dt, p.x, p.z, planConnu?.places ?? VIDE);
+      mini?.maj(dt, p.x, p.z, ctx.joueur.cap);
       progression?.maj(dt, p.x, p.z, ctx.joueur.cap, Boolean(ctx.assise?.assis));
       if (didacticiel?.actif) {
         didacticiel.maj(dt, p.x, p.z, ctx.joueur.cap);
@@ -256,6 +272,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     get aide() {
       return aide;
     },
+    get mini() {
+      return mini;
+    },
     demonter() {
       desabonner();
       fenetre?.removeEventListener?.('keydown', surTouche);
@@ -265,6 +284,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       didacticiel?.demonter();
       photo?.demonter();
       aide?.demonter();
+      mini?.demonter();
       panneau?.demonter();
       carte?.demonter();
       suivi?.demonter();
