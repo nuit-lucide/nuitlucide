@@ -4,6 +4,7 @@ import {
   amenagerBaie,
   BAIE_DEFAUT,
   bancsDeGalerie,
+  PAS_BANCS,
   boiteBanc,
   capVers,
   dansLaBaie,
@@ -15,6 +16,7 @@ import {
   trouverBaie,
 } from '../../www/musee/monde/baie.js';
 import { GALERIE } from '../../www/musee/moteur/plan.js';
+import { VERRIERES_GALERIE } from '../../www/musee/moteur/salles3d.js';
 
 // direction vue par une caméra de cap yaw (0 : elle regarde −z)
 const vue = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
@@ -81,16 +83,20 @@ describe('amenagerBaie', () => {
 });
 
 describe('bancsDeGalerie, placeAssise, boiteBanc', () => {
-  it('pose deux bancs dans l’axe de la galerie ; assis, on regarde vers la baie, au bout', () => {
+  it('s’assoit sur deux des bancs du moteur, dans la galerie (aucun banc en double) ; assis, on regarde à l’est', () => {
     const b = bancsDeGalerie();
     expect(b).toHaveLength(2);
+    expect(PAS_BANCS).toBe(VERRIERES_GALERIE.pas);
+    expect(b.map((x) => x.z)).toEqual([GALERIE.z1 - 13, GALERIE.z1 - 13 - 2 * PAS_BANCS]);
     for (const x of b) {
       expect(x.x).toBe((GALERIE.x0 + GALERIE.x1) / 2);
       expect(x.z).toBeLessThan(GALERIE.z1);
-      expect(x.z).toBeGreaterThan(GALERIE.z0);
-      expect(x.regard.yaw).toBeCloseTo(0);
-      expect(Math.abs(x.orientation)).toBeCloseTo(Math.PI);
+      expect(x.z).toBeGreaterThan(GALERIE.z0 + 1);
+      expect(x.regard.yaw).toBeCloseTo(capVers(1, 0));
+      expect(x.orientation).toBeCloseTo(Math.PI / 2);
     }
+    // une galerie courte : le dernier banc possible
+    expect(bancsDeGalerie({ x0: -3, x1: 3, z0: -30, z1: -9 }).map((x) => x.z)).toEqual([-22, -22]);
   });
   it('assoit la caméra au milieu du banc, à hauteur des yeux assis', () => {
     const p = placeAssise({ x: 0, z: -87.5, orientation: Math.PI });

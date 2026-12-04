@@ -73,16 +73,21 @@ export function amenagerBaie(b = BAIE_DEFAUT) {
 
 // deux bancs dans l'axe de la galerie, entre les portes, tournés vers le nord : assis, on voit au bout de la
 // perspective, par les portes alignées des 20 ans et de la baie, la vitre et ce qu'il y a derrière
+// les bancs de la galerie sont ceux du moteur (salles3d.js : un banc à z − 6 sous chaque verrière, tous les PAS_BANCS
+// mètres depuis z1 − 7) ; le monde n'en pose pas d'autres, il y ajoute seulement « s'asseoir » et le conservateur, sur
+// le premier et le troisième. Assis, on regarde vers l'est, en travers de la galerie
+export const PAS_BANCS = 12;
 export function bancsDeGalerie(galerie = GALERIE) {
   const cx = (galerie.x0 + galerie.x1) / 2;
-  const longueur = galerie.z1 - galerie.z0;
-  return [0.25, 0.75].map((f, i) => ({
+  const places = [];
+  for (let z = galerie.z1 - 7; z > galerie.z0 + 4; z -= PAS_BANCS) if (z - 6 > galerie.z0 + 1) places.push(z - 6);
+  return [places[0], places[2] ?? places.at(-1)].map((z, i) => ({
     id: `galerie-${i + 1}`,
     zone: 'galerie',
     x: cx,
-    z: galerie.z1 - longueur * f - 0.5,
-    orientation: orientationVers(0, -1),
-    regard: { yaw: capVers(0, -1), pitch: 0.04 },
+    z,
+    orientation: orientationVers(1, 0),
+    regard: { yaw: capVers(1, 0), pitch: 0.04 },
   }));
 }
 

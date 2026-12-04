@@ -438,7 +438,6 @@ export function creerModuleMonde({
       // [zone, fabrique, clé dans l'état]
       const aConstruire = [
         ['baie', () => creerBancs(amenagement.bancs, ctx.torche), 'bancsBaie'],
-        ['galerie', () => creerBancs(bancsGalerie, ctx.torche), 'bancsGalerie'],
         ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc, titre: textes.titre }), 'borne'],
         ['baie', () => creerMurSouvenirs(amenagement.mur, ctx.torche, { doc, textes }), 'mur'],
         ['baie', () => creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS }), 'cartelTerre'],
@@ -523,8 +522,9 @@ export function creerModuleMonde({
       };
       ciel.etat.guerison = st.cible;
 
+      // collisions : les bancs de la baie ; ceux de la galerie sont au moteur, qui a déjà les siennes
+      for (const b of amenagement.bancs) ctx.collisions?.ajouter?.(boiteBanc(b));
       for (const b of [...amenagement.bancs, ...bancsGalerie]) {
-        ctx.collisions?.ajouter?.(boiteBanc(b));
         ctx.interactions?.ajouter?.({ id: `monde:banc:${b.id}`, position: { x: b.x, y: 0.45, z: b.z }, rayon: 1.7, libelle: textes.sAsseoir, action: () => asseoir(ctx, b) });
       }
       const pb = amenagement.borne;

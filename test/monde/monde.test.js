@@ -107,21 +107,22 @@ describe('creerModuleMonde', () => {
     expect(ctx.racines.baie.children).toHaveLength(0);
     let tenu = false;
     void m.pret.then(() => (tenu = true));
-    for (let i = 0; i < 5; i++) m.surImage(0.016, ctx);
+    for (let i = 0; i < 4; i++) m.surImage(0.016, ctx);
     await attendre();
     expect(tenu).toBe(false);
     expect(ctx.racines.baie.getObjectByName('monde:flaque-soleil')).toBeUndefined();
-    // sixième image : tout est posé, le ciel a fini sa chauffe, le moteur peut lever le rideau
+    // cinquième image : tout est posé, le ciel a fini sa chauffe, le moteur peut lever le rideau
     m.surImage(0.016, ctx);
     await attendre();
     expect(tenu).toBe(true);
     expect(ctx.racines.baie.getObjectByName('monde:bancs')).toBeDefined();
     expect(ctx.racines.baie.getObjectByName('monde:borne')).toBeDefined();
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
-    expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
+    // la galerie garde les bancs du moteur : aucun banc du monde en double
+    expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeUndefined();
     m.surImage(0.016, ctx);
     expect([...ctx.interactions.liste.keys()]).toEqual(['monde:banc:baie-1', 'monde:banc:baie-2', 'monde:banc:baie-3', 'monde:banc:galerie-1', 'monde:banc:galerie-2', 'monde:borne']);
-    expect(ctx.collisions.ajouter).toHaveBeenCalledTimes(5);
+    expect(ctx.collisions.ajouter).toHaveBeenCalledTimes(3);
     expect(document.head.querySelector('link[data-monde]').href).toContain('monde.css');
     await attendre();
     expect(envoyer).toHaveBeenCalledWith('/api/voix');
@@ -565,8 +566,8 @@ describe('entrée en scène sans image figée', () => {
     expect(ctx.scene.getObjectByName('monde:ciel')).toBeDefined();
     // le mobilier : fabriqué un objet par image, compilé, puis tracé hors champ à l'image suivante et posé
     ctx.renderer = { render: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(), getScissorTest: () => false, getScissor: (v) => v.set(0, 0, 800, 600) };
-    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
-    expect(ctx.compiler).toHaveBeenCalledTimes(7);
+    for (let i = 0; i < 5; i++) m.surImage(0.016, ctx);
+    expect(ctx.compiler).toHaveBeenCalledTimes(6);
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeUndefined();
     for (const ok of enCours) ok();
     await attendre();
@@ -575,7 +576,6 @@ describe('entrée en scène sans image figée', () => {
     expect(ctx.renderer.render).toHaveBeenCalledTimes(1);
     expect(ctx.renderer.setScissor).toHaveBeenLastCalledWith(expect.objectContaining({ z: 800, w: 600 }));
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
-    expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
     // le ciel a fini sa chauffe pendant la fabrication : prêt dès que le dernier objet est posé
     let tenu = false;
     void m.pret.then(() => (tenu = true));
