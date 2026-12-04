@@ -241,6 +241,28 @@ describe('entrer dans le musée', () => {
     expect(charger).not.toHaveBeenCalled();
   });
 
+  it('sans WebGL : l’image de repli de la baie, une seule fois, sous le message ; un fichier en panne ne gêne rien', async () => {
+    const { doc, message } = page({ webgl: false });
+    const montrerRepliBaie = vi.fn();
+    const chargerRepli = vi.fn(async () => ({ montrerRepliBaie }));
+    const entree = monterEntree({ doc, fenetre: souris, charger: vi.fn(), chargerRepli });
+    await entree.entrer();
+    await entree.entrer();
+    await flush();
+    expect(chargerRepli).toHaveBeenCalledTimes(1);
+    expect(montrerRepliBaie).toHaveBeenCalledWith(message.parentNode, { langue: 'fr' });
+    // en anglais, et un module qui manque : le message reste, sans erreur
+    const autre = page({ webgl: false });
+    autre.doc.documentElement = { lang: 'en' };
+    const panne = vi.fn(async () => {
+      throw new Error('404');
+    });
+    expect(await monterEntree({ doc: autre.doc, fenetre: souris, charger: vi.fn(), chargerRepli: panne }).entrer()).toBeNull();
+    await flush();
+    expect(panne).toHaveBeenCalled();
+    expect(autre.message.textContent).toContain('ne peut pas afficher la 3D');
+  });
+
   it('se replie sans WebGL même sans zone de message', async () => {
     const { doc } = page({ webgl: false, message: false });
     expect(await monterEntree({ doc, fenetre: souris, charger: vi.fn() }).entrer()).toBeNull();
