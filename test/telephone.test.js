@@ -395,6 +395,25 @@ describe('le confort de la manette', () => {
   });
 });
 
+describe('la sensibilité du regard', () => {
+  const curseur = () => document.querySelector('#sensibilite');
+  const dit = () => document.querySelector('output[for="sensibilite"]').textContent;
+  const glisser = (valeur) => {
+    curseur().value = valeur;
+    curseur().dispatchEvent(new Event('input'));
+  };
+
+  it('dit la valeur pendant qu’on glisse, et l’envoie à l’écran quand on lâche', () => {
+    const t = connecter();
+    expect([curseur().min, curseur().max, curseur().value, dit()]).toEqual(['0.3', '3', '1', '× 1,0']);
+    glisser('2.4');
+    expect([dit(), t.relais.messages()]).toEqual(['× 2,4', []]);
+    curseur().dispatchEvent(new Event('change'));
+    expect(t.relais.messages()).toEqual([{ t: 'r', sens: 2.4 }]);
+    expect(nettoyer(t.relais.envoyes[0])).toEqual({ t: 'r', sens: 2.4 });
+  });
+});
+
 describe('la manette de l’endroit', () => {
   const TABLE = { t: 'ctx', mode: 'casino-blackjack', titre: 'Blackjack · mise 2 jetons', actions: [{ id: 'tirer', libelle: 'Tirer', style: 'principal' }, { id: 'rester', libelle: 'Rester' }, { id: 'lever', libelle: 'Se lever' }] };
   const el = (s) => document.querySelector(s);

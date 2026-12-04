@@ -27,8 +27,8 @@ export const MANIFESTE_VOIX = 'https://medias.nuitlucide.fr/audio/croupier/croup
 export const RAYON_INVITE = 1.1;
 export const AIDE = {
   machine: 'Espace : tirer le levier · − et + : la mise · Échap ou Q : se lever',
-  table: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever',
-  poker: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever avec son tapis',
+  table: '1, 2, 5, 0 : miser · T : tirer · R : rester · D : doubler · C : conseil · Espace : rejouer · Échap ou Q : se lever',
+  poker: 'S : suivre · R : relancer · T : tapis · X : se coucher · C : mes chances · Espace : main suivante · Échap ou Q : se lever avec son tapis',
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
@@ -38,7 +38,8 @@ const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
 // Les boutons du téléphone selon l'endroit (contrat de la manette contextuelle : 8 actions au plus,
 // id en minuscules, libellé de 24 caractères au plus). `etat` résume la partie en cours.
 export function actionsManette(etat) {
-  const a = (id, libelle) => ({ id, libelle: libelle.slice(0, 24) });
+  // style « principal » : le téléphone met en avant le geste attendu (lancer, jouer, tirer, main suivante)
+  const a = (id, libelle, principal = false) => ({ id, libelle: libelle.slice(0, 24), ...(principal ? { style: 'principal' } : {}) });
   const lever = a('lever', 'Se lever');
   const regler = [a('miser-moins', 'Miser −'), a('miser-plus', 'Miser +')];
   const c = actionsBrutes(etat, a, lever, regler);
@@ -47,21 +48,21 @@ export function actionsManette(etat) {
 
 function actionsBrutes(etat, a, lever, regler) {
   if (etat.type === 'machine') {
-    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a(`jouer-${etat.mise}`, `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
+    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a(`jouer-${etat.mise}`, `Lancer, ${pluriel(etat.mise, 'jeton')}`, true), lever] };
   }
   if (etat.type === 'table') {
     const g = etat.gestes;
     const titre = `Blackjack · mise ${pluriel(etat.mise, 'jeton')}`;
-    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a(`jouer-${etat.mise}`, `Jouer ${pluriel(etat.mise, 'jeton')}`), lever] };
-    if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x])), lever] };
-    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a(`jouer-${etat.mise}`, `Rejouer, ${pluriel(etat.mise, 'jeton')}`), ...regler, lever] };
+    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a(`jouer-${etat.mise}`, `Jouer ${pluriel(etat.mise, 'jeton')}`, true), lever] };
+    if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x], x === 'tirer')), lever] };
+    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a(`jouer-${etat.mise}`, `Rejouer, ${pluriel(etat.mise, 'jeton')}`, true), ...regler, lever] };
     return { mode: 'casino-blackjack', titre, actions: [lever] };
   }
   if (etat.type === 'poker') {
     const g = etat.gestes;
-    if (g.includes('donner')) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [a('jouer', etat.tapis > 0 ? 'Main suivante' : 'Reprendre des jetons'), lever] };
+    if (g.includes('donner')) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [a('jouer', etat.tapis > 0 ? 'Main suivante' : 'Reprendre des jetons', true), lever] };
     if (!g.length) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [lever] };
-    const suivre = g.includes('parole') ? a('suivre', 'Parole') : a('suivre', 'Suivre');
+    const suivre = g.includes('parole') ? a('suivre', 'Parole', true) : a('suivre', 'Suivre', true);
     return { mode: 'casino-poker', titre: 'Poker des automates', actions: [suivre, ...(g.includes('relancer') ? [a('relancer', 'Relancer')] : []), a('coucher', 'Se coucher'), lever] };
   }
   return { mode: 'libre' };

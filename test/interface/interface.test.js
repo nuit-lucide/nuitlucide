@@ -252,7 +252,7 @@ describe('le module interface', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();
     expect(document.body.querySelector('.nl-coin')).not.toBeNull();
-    expect(i.reglages.valeurs.voix).toBe('toutes');
+    expect(i.reglages.valeurs.voix).toBe('essentielles');
     appliquerLecture({}, {});
   });
 });

@@ -18,7 +18,7 @@ describe('les réglages du visiteur', () => {
     const r = creerReglages({ stockage: memoire(), fenetre: fenetreCalme(true) });
     expect(r.valeurs.mouvementReduit).toBe(true);
     expect(r.valeurs['regard.souris']).toBe(1);
-    expect(r.valeurs.voix).toBe('toutes');
+    expect(r.valeurs.voix).toBe('essentielles');
   });
 
   it('ramène chaque valeur dans son domaine', () => {
@@ -61,8 +61,8 @@ describe('les réglages du visiteur', () => {
     expect(r.valeurs.voix).toBe('aucune');
     expect(r.valeurs.volume).toBe(1);
     expect(r.valeurs.vue).toBe('1re');
-    expect(creerReglages({ stockage: memoire({ [CLE]: '{pas du json' }) }).valeurs.voix).toBe('toutes');
-    expect(creerReglages({ stockage: memoire({ [CLE]: '[1,2]' }) }).valeurs.voix).toBe('toutes');
+    expect(creerReglages({ stockage: memoire({ [CLE]: '{pas du json' }) }).valeurs.voix).toBe('essentielles');
+    expect(creerReglages({ stockage: memoire({ [CLE]: '[1,2]' }) }).valeurs.voix).toBe('essentielles');
     const bloque = { getItem: () => { throw new Error('bloqué'); }, setItem: () => { throw new Error('plein'); } };
     const b = creerReglages({ stockage: bloque, fenetre: null });
     expect(b.definir('texte', 'grand')).toBe(true);

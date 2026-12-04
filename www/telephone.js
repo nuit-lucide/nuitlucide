@@ -217,6 +217,29 @@ export function brancherContexte(doc, envoyer, { vibrer, lacher } = {}) {
   return { appliquer, relacher };
 }
 
+// La même échelle que le relais : de 0,3 (posé) à 3 (vif).
+const SENSIBILITE = { min: 0.3, max: 3, defaut: 1 };
+
+const bornerSensibilite = (valeur) => {
+  const n = Number(valeur);
+  if (!(n > 0)) return SENSIBILITE.defaut;
+  return Math.min(SENSIBILITE.max, Math.max(SENSIBILITE.min, Math.round(n * 100) / 100));
+};
+
+// La sensibilité du regard : le curseur dit sa valeur, l'écran la reçoit quand on le lâche.
+export function brancherSensibilite(curseur, envoyer) {
+  const sortie = curseur.ownerDocument.querySelector(`output[for="${curseur.id}"]`);
+  const montrer = () => {
+    sortie.textContent = `× ${bornerSensibilite(curseur.value).toFixed(1).replace('.', ',')}`;
+  };
+  curseur.addEventListener('input', montrer);
+  curseur.addEventListener('change', () => {
+    montrer();
+    envoyer({ t: 'r', sens: bornerSensibilite(curseur.value) });
+  });
+  montrer();
+}
+
 // Le plein écran, là où le navigateur le permet (sur iPhone, le bouton reste caché). Rend le débranchement.
 export function brancherPleinEcran(bouton, doc = globalThis.document) {
   const racine = doc.documentElement;
@@ -258,6 +281,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
     return bouton;
   });
   const contexte = brancherContexte(doc, envoyer, { vibrer, lacher: () => desMarche.forEach((b) => b.relacher()) });
+  brancherSensibilite(doc.querySelector('#sensibilite'), envoyer);
   const debrancherPleinEcran = brancherPleinEcran(doc.querySelector('#plein-ecran'), doc);
   const toutLacher = () => {
     for (const c of [...sticks, ...boutons, contexte]) c.relacher();
