@@ -145,7 +145,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit, lang });
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
-      aide = monterAide({ doc, lang });
+      aide = monterAide({ doc, lang, vue: Boolean(ctx.vue) });
       // la mini-carte, sur ordinateur, si le visiteur l'a choisie dans les Réglages
       if (!doc.body?.classList?.contains('tactile')) {
         mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local });
