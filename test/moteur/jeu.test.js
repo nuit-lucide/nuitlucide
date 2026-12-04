@@ -899,6 +899,34 @@ describe('lancerJeu : regard imposé, souris verrouillée', () => {
   });
 });
 
+describe('lancerJeu : la souris inversée', () => {
+  it('le réglage « inverser » retourne aussi le regard vertical à la souris', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    images(2);
+    const regarderEnBas = () => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: 40 }));
+    // les réglages vivent dans le stockage de la page, partagé entre les tests
+    jeu.reglages.definir('regard.inverser', false);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeLessThan(0);
+    jeu.reglages.definir('regard.inverser', true);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeGreaterThan(0);
+  });
+});
+
 describe('lancerJeu : l’ancre d’une salle', () => {
   it('/musee/#salle-<id> pose le visiteur à l’entrée de la salle, regard vers l’intérieur', async () => {
     const fenetre = fausseFenetre();

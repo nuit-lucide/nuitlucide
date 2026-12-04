@@ -16,6 +16,7 @@ import {
   orienterCamera,
   REGARD_MANETTE,
   regarderManette,
+  inverserSouris,
 } from './controles.js';
 import { auPlusTard, brancherAssets, envoyerTextures, idsAvecObjet, lireManifeste, texturesDe } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
@@ -399,6 +400,7 @@ export function lancerJeu({
   if (!tactile) {
     souris = new PointerLockControls(camera, canvas);
     souris.pointerSpeed = 0.8 * reglages.valeurs['regard.souris'];
+    inverserSouris(souris, () => reglages.valeurs['regard.inverser']);
     // le verrou a pu être demandé au clic « Entrer », avant la création des contrôles
     if (doc.pointerLockElement === canvas) souris.isLocked = true;
     canvas.addEventListener('click', () => {
