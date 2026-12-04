@@ -298,6 +298,7 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <a class="marque" href="/">Nuit Lucide</a>
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle" data-i18n="souvenirsReveilles" data-total="${total}">/ ${total} souvenirs réveillés</span></p>
 <p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle" data-i18n="nuitsRetrouvees">/ 20 Nuits retrouvées</span></p>
+<a class="bouton retour-musee" href="/musee/" data-i18n="retourMusee">Retour au musée</a>
 <button id="tout-eclairer" class="bouton-second" type="button" data-i18n="toutEclairer">Tout éclairer</button>
 <details id="carnet" class="carnet" hidden><summary><span data-i18n="carnet">Carnet</span> <span id="carnet-nombre" class="carnet-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
 </header>
@@ -314,6 +315,7 @@ ${renderVisitesGuidees(visites, musee)}
 </div>
 ${FINAL}
 ${corps}
+<p class="retour-bas"><a class="bouton retour-musee" href="/musee/" data-i18n="retourMusee">Retour au musée</a></p>
 </main>
 <footer class="visite-pied">
 <a href="/" data-i18n="accueil">Accueil</a> · <a href="/musee/" data-i18n="musee3d">Le musée en 3D</a> · <a href="/jury" data-i18n="jury">Pour le jury</a> · <a href="/sobriete" data-i18n="sobriete">Sobriété</a> · <a href="/credits" data-i18n="credits">Crédits</a> · <a href="/mentions-legales" data-i18n="legal">Mentions légales</a> · <a href="/confidentialite" data-i18n="privacy">Confidentialité</a> · <button id="langue" class="lien-bouton" type="button" lang="en">English</button>

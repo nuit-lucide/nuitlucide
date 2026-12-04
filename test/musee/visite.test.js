@@ -103,6 +103,14 @@ describe('rendu de la visite', () => {
     expect(html).toContain('<a class="bouton-second" href="/exposition">Lire le mur «&nbsp;Ton souvenir du futur&nbsp;»</a>');
   });
 
+  it('ramène au musée en 3D par un bouton dans l’en-tête et un en bas de la visite', () => {
+    const html = renderVisite(musee, editions);
+    const retour = '<a class="bouton retour-musee" href="/musee/" data-i18n="retourMusee">Retour au musée</a>';
+    expect(html.split(retour)).toHaveLength(3);
+    expect(html.indexOf(retour)).toBeLessThan(html.indexOf('</header>'));
+    expect(html.lastIndexOf(retour)).toBeGreaterThan(html.lastIndexOf('<section'));
+  });
+
   it('mène à la page de sobriété depuis son pied de page', () => {
     expect(renderVisite(musee, editions)).toContain('<a href="/sobriete" data-i18n="sobriete">Sobriété</a>');
   });
