@@ -100,6 +100,22 @@ describe('l’assise', () => {
     expect(a.actions).toEqual([]);
   });
 
+  it('changerActions : les boutons changent pendant qu’on est assis, la version monte', () => {
+    const a = creerAssise({ pos: { x: 0, z: 0 }, etat: { yaw: 0, pitch: 0 } });
+    const v0 = a.version;
+    expect(a.changerActions([{ id: 'x', libelle: 'X' }])).toBe(false);
+    a.prendre({ position: { x: 0, y: 1.2, z: 0 }, actions: [{ id: 'miser-plus', libelle: 'Miser +' }, { id: 'jouer', libelle: 'Jouer' }] });
+    expect(a.version).toBe(v0 + 1);
+    const neuf = Array.from({ length: 9 }, (_, i) => ({ id: `b${i}`, libelle: `B${i}` }));
+    expect(a.changerActions(neuf)).toBe(true);
+    expect(a.actions.map((x) => x.id)).toEqual(['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+    expect(a.version).toBe(v0 + 2);
+    a.changerActions('rien');
+    expect(a.actions).toEqual([]);
+    a.rendre();
+    expect(a.version).toBe(v0 + 4);
+  });
+
   it('regarde un point donné, et survit à un module qui plante au lever', () => {
     const pos = { x: 0, z: 0 };
     const etat = { yaw: 0, pitch: 0 };

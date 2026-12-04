@@ -853,6 +853,15 @@ describe('la manette contextuelle', () => {
     jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
     images(5);
     expect(recus).toEqual(['libre', 'assis']);
+    // les boutons de l'assise changent (phase du jeu, libellé de la mise) : la manette se redessine
+    jeu.modules.assise.changerActions([{ id: 'jouer', libelle: 'Lancer, 2 jetons' }]);
+    images(2);
+    expect(recus).toEqual(['libre', 'assis', 'assis']);
+    jeu.modules.assise.actions[0].libelle = 'Lancer, 3 jetons';
+    images(2);
+    expect(recus).toEqual(['libre', 'assis', 'assis', 'assis']);
+    images(2);
+    expect(recus).toHaveLength(4);
     // la manette d'un module passe avant, et ses boutons lui reviennent, appui et relâché
     const actions = [];
     jeu.modules.manette.contexte({ mode: 'casino-machine', titre: 'Machine', actions: [{ id: 'levier', libelle: 'Tirer', style: 'principal' }], surAction: (id, appui) => actions.push([id, appui]) });

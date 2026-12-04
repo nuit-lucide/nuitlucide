@@ -46,11 +46,14 @@ export function regardVers(depuis, cible) {
 // manette du téléphone ; surAction(id) reçoit les boutons du téléphone et le A de la manette tant qu'on est assis.
 export function creerAssise({ pos, etat, surChangement = () => {} }) {
   let courante = null;
+  // monte à chaque changement des boutons (s'asseoir, se lever, changerActions) : la manette se redessine
+  let version = 0;
   const assise = {
     prendre({ position, regard = null, surQuitter = null, actions = [], surAction = null } = {}) {
       if (!position) return false;
       if (courante) assise.rendre();
       courante = { y: position.y, surQuitter, surAction, actions: Array.isArray(actions) ? actions.slice(0, 7) : [], debout: { x: pos.x, z: pos.z } };
+      version++;
       Object.assign(pos, { x: position.x, z: position.z });
       const r = regard && Number.isFinite(regard.yaw) ? regard : regard ? regardVers(position, regard) : null;
       if (r) Object.assign(etat, { yaw: r.yaw, pitch: r.pitch ?? 0 });
@@ -62,6 +65,7 @@ export function creerAssise({ pos, etat, surChangement = () => {} }) {
       if (!courante) return false;
       const { surQuitter, debout } = courante;
       courante = null;
+      version++;
       Object.assign(pos, debout);
       surChangement(false);
       try {
@@ -77,6 +81,17 @@ export function creerAssise({ pos, etat, surChangement = () => {} }) {
     // les actions du module assis, pour la manette du téléphone
     get actions() {
       return courante?.actions ?? [];
+    },
+    // les boutons changent pendant qu'on est assis (phase du jeu, mise dans un libellé) : la manette suit ;
+    // « Se lever » reste ajouté par le jeu
+    changerActions(actions = []) {
+      if (!courante) return false;
+      courante.actions = Array.isArray(actions) ? actions.slice(0, 7) : [];
+      version++;
+      return true;
+    },
+    get version() {
+      return version;
     },
     // un bouton pendant qu'on est assis : au module, s'il l'écoute ; rend vrai s'il l'a pris
     action(id) {
