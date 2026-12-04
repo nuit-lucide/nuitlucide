@@ -23,6 +23,10 @@ export const EN = {
   // les réglages
   Réglages: 'Settings',
   'Réglages (Échap)': 'Settings (Esc)',
+  'Réglages (R ou Échap)': 'Settings (R or Esc)',
+  'R ou Échap': 'R or Esc',
+  Aide: 'Help',
+  'Toutes les commandes (H)': 'All the controls (H)',
   Regard: 'Looking around',
   Souris: 'Mouse',
   'Téléphone-manette': 'Phone controller',
@@ -46,6 +50,7 @@ export const EN = {
   'Mouvement réduit': 'Reduced motion',
   Vue: 'View',
   Caméra: 'Camera',
+  'Caméra · V': 'Camera · V',
   'À la 1re personne': 'First person',
   'À la 3e personne': 'Third person',
   Rétablir: 'Reset',
@@ -157,6 +162,17 @@ export function typo(texte) {
     .replace(/ :/g, ' :')
     .replace(/« /g, '« ')
     .replace(/ »/g, ' »');
+}
+
+// la touche d'un bouton, écrite après son nom (« Plan · M ») ; sur tactile, le nom seul
+export function avecTouche(doc, bouton, nom, touche) {
+  bouton.textContent = nom;
+  if (!touche) return bouton;
+  const t = doc.createElement('span');
+  t.className = 'nl-cle';
+  t.textContent = touche;
+  bouton.append(' · ', t);
+  return bouton;
 }
 
 // une phrase dans la langue voulue, ses valeurs posées
