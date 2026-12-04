@@ -220,6 +220,7 @@ export function lancerJeu({
     // la main reprise (ou la fin) : on reste où l'on est, la caméra garde son regard
     surFin: () => {
       bandeauExpress.cacher();
+      doc.body.classList.remove('visite-express');
       Object.assign(etat, { vx: 0, vz: 0 });
       imposerRegard();
     },
@@ -231,6 +232,8 @@ export function lancerJeu({
     if (!express.lancer(points)) return false;
     if (!torche.allumee) basculerLampe();
     bandeauExpress.montrer(points[0].texte);
+    // pendant la visite : les boutons de marche s'effacent, le bandeau prend leur place (téléphone)
+    doc.body.classList.add('visite-express');
     return true;
   };
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)

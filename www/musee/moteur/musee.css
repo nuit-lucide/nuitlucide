@@ -114,7 +114,7 @@ body:has(.cartel[data-etat='reveille']) .sous-titre {
   .son { min-height: var(--cible); }
   .sous-titre,
   body:has(.cartel[data-etat='reveille']) .sous-titre {
-    left: 50%; right: auto; translate: -50% 0; bottom: auto; max-width: calc(100vw - 2 * var(--e-3));
+    left: 50%; right: auto; translate: -50% 0; bottom: auto; max-width: calc(100vw - 2 * var(--e-3)); font-size: var(--t-mention);
     top: calc(max(var(--e-3), env(safe-area-inset-top)) + 2 * var(--cible) + var(--e-2) + var(--e-3));
   }
 }
@@ -185,6 +185,12 @@ body:has(#resume-perf) .hud .cartel { bottom: 5.5rem; }
 @media (max-width: 64rem) {
   .express { max-width: calc(100vw - 2 * var(--e-3)); top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--bouton-hauteur) + var(--cible) + 2 * var(--e-2) + var(--e-3)); }
 }
+/* téléphone : le bandeau en bas, à la place de « Courir » et du gyroscope, inutiles pendant la visite ; le haut reste
+   aux sous-titres et à l'interface */
+.visite-express .courir, .visite-express .gyro { display: none; }
 @media (max-width: 40rem) {
-  .express { flex-direction: column; align-items: stretch; width: auto; top: calc(max(var(--e-3), env(safe-area-inset-top)) + 2 * var(--cible) + var(--e-2) + var(--e-3)); }
+  .express {
+    flex-direction: column; align-items: stretch; gap: var(--e-2); width: auto; top: auto;
+    bottom: max(var(--e-6), env(safe-area-inset-bottom)); font-size: var(--t-mention);
+  }
 }

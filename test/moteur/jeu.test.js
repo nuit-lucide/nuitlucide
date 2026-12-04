@@ -1001,6 +1001,7 @@ describe('lancerJeu : la visite express', () => {
     const bandeau = document.querySelector('.express');
     expect(bandeau.hidden).toBe(false);
     expect(bandeau.textContent).toContain('90 secondes');
+    expect(document.body.classList.contains('visite-express')).toBe(true);
     images(60 * 4);
     // vers la tuile du hall : on avance vers -z, le regard suit le trajet
     expect(jeu.moteur.camera.position.z).toBeLessThan(7);
@@ -1010,6 +1011,7 @@ describe('lancerJeu : la visite express', () => {
     clavier(fenetre, 'keydown', 'KeyW');
     expect(jeu.express.actif).toBe(false);
     expect(bandeau.hidden).toBe(true);
+    expect(document.body.classList.contains('visite-express')).toBe(false);
     const z = jeu.moteur.camera.position.z;
     images(30);
     clavier(fenetre, 'keyup', 'KeyW');
