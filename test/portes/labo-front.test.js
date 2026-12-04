@@ -30,7 +30,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Une espace ordinaire avant « : ; ? ! » laisserait le signe passer seul à la ligne.
+const coupables = (element) => element.textContent.match(/ [:;?!»]|« /g) ?? [];
+
 describe('page du labo', () => {
+  it('garde la ponctuation avec son mot dans les cas, les tableaux et le registre', async () => {
+    const doc = await ouvrir(() => reponse(200, { ...bilan(), decisions: [decision] }));
+    for (const zone of ['lignes', 'cas', 'registre']) {
+      const element = doc.querySelector(`[data-labo="${zone}"]`);
+      for (const texte of element.querySelectorAll('[data-decision-de]')) texte.textContent = '';
+      expect(coupables(element), zone).toEqual([]);
+    }
+    expect(doc.querySelector('[data-labo="cas"]').textContent).toContain('Source : nuitdelinfo.com');
+  });
+
   it('montre le résultat, sa règle, ses sources et les vingt éditions', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()));
     expect(doc.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
@@ -182,7 +195,7 @@ describe('page du labo', () => {
   it('guide à l’écoute : chaque bouton nomme son cas, une saisie incomplète mène au champ', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()), { ouvrir: 'chute-2020' });
     const titres = [...doc.querySelectorAll('.labo-cas button[aria-controls]')].map((b) => doc.getElementById(b.getAttribute('aria-describedby')).textContent);
-    expect(titres).toEqual(bilan().cas.map((c) => c.titre));
+    expect(titres.map(plat)).toEqual(bilan().cas.map((c) => c.titre));
     const form = doc.querySelector('#rejeu-chute-2020 form');
     const envoyer = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
     envoyer();

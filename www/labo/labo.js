@@ -5,13 +5,16 @@ const nombre = new Intl.NumberFormat('fr-FR');
 const ecrire = (v) => (v == null ? '—' : nombre.format(v));
 const quand = (iso) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso));
 
+// Typographie française : la ponctuation double et les guillemets ne partent jamais seuls à la ligne.
+export const fine = (texte) => String(texte).replace(/ (?=[:;?!»])/g, ' ').replace(/« /g, '« ');
+
 function creer(doc, balise, attributs = {}, ...enfants) {
   const e = doc.createElement(balise);
   for (const [cle, valeur] of Object.entries(attributs)) {
     if (valeur === false || valeur == null) continue;
     e.setAttribute(cle, valeur === true ? '' : valeur);
   }
-  e.append(...enfants.filter((x) => x != null));
+  e.append(...enfants.filter((x) => x != null).map((x) => (typeof x === 'string' ? fine(x) : x)));
   return e;
 }
 
