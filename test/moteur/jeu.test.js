@@ -74,9 +74,11 @@ function preparerPage() {
 }
 
 // lance le jeu et rend une boucle pilotable
-function lancer({ fenetre = fausseFenetre(), params, sansPage = false, importerModule = async () => ({ default: null }) } = {}) {
+function lancer({ fenetre = fausseFenetre(), params, sansPage = false, verrouille = false, importerModule = async () => ({ default: null }) } = {}) {
   ici.renderer = fauxRenderer();
   const canvas = sansPage ? document.createElement('canvas') : preparerPage();
+  // la souris déjà verrouillée sur la scène (le clic « Entrer » l'a demandé)
+  if (verrouille) verrou(canvas);
   const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
   let now = 1000;
   const images = (n, ecart = 1000 / 60) => {
@@ -86,6 +88,17 @@ function lancer({ fenetre = fausseFenetre(), params, sansPage = false, importerM
     }
   };
   return { jeu, canvas, fenetre, images, renderer: ici.renderer };
+}
+
+// lance le jeu avec un faux module « interface » : rend aussi son contexte
+async function lancerAvecInterface(o = {}) {
+  const pris = { ctx: null };
+  const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (pris.ctx = c) } : null }));
+  const r = lancer({ ...o, importerModule });
+  r.images(3);
+  await new Promise((res) => setTimeout(res, 0));
+  await new Promise((res) => setTimeout(res, 0));
+  return { ...r, importerModule, ctxI: pris.ctx };
 }
 
 // élément qui tient le verrou du pointeur, comme le navigateur le donnerait
@@ -834,12 +847,7 @@ describe('lancerJeu : assis, la manette parle au module', () => {
 
 describe('lancerJeu : l’interface et ses réglages', () => {
   it('branche l’interface, lui donne réglages, voyage, plan et reprise ; applique les réglages au regard', async () => {
-    let ctxI = null;
-    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
-    const { jeu, fenetre, images } = lancer({ importerModule });
-    images(3);
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    const { jeu, fenetre, images, importerModule, ctxI } = await lancerAvecInterface();
     expect(importerModule).toHaveBeenCalledWith('/musee/interface/interface.js');
     expect(ctxI.reglages).toBe(jeu.reglages);
     await jeu.fiches;
@@ -880,14 +888,7 @@ describe('lancerJeu : l’interface et ses réglages', () => {
 
 describe('lancerJeu : regard imposé, souris verrouillée', () => {
   it('un téléport ou une assise garde son regard malgré la souris verrouillée', () => {
-    ici.renderer = fauxRenderer();
-    const canvas = preparerPage();
-    verrou(canvas);
-    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
-    let now = 1000;
-    const images = (n) => {
-      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
-    };
+    const { jeu, images } = lancer({ verrouille: true, params: '' });
     images(3);
     jeu.teleporter(0, 2, 1.2, 0);
     images(5);
@@ -896,6 +897,27 @@ describe('lancerJeu : regard imposé, souris verrouillée', () => {
     images(5);
     expect(jeu.etat.yaw).toBeCloseTo(-0.7, 6);
     expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
+  });
+});
+
+describe('lancerJeu : la souris inversée', () => {
+  it('le réglage « inverser » retourne aussi le regard vertical à la souris', () => {
+    const { jeu, images } = lancer({ verrouille: true, params: '' });
+    images(2);
+    const regarderEnBas = () => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: 40 }));
+    // les réglages vivent dans le stockage de la page, partagé entre les tests
+    jeu.reglages.definir('regard.inverser', false);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeLessThan(0);
+    jeu.reglages.definir('regard.inverser', true);
+    jeu.teleporter(jeu.moteur.camera.position.x, jeu.moteur.camera.position.z, jeu.etat.yaw, 0);
+    images(1);
+    regarderEnBas();
+    images(1);
+    expect(jeu.etat.pitch).toBeGreaterThan(0);
   });
 });
 
@@ -917,12 +939,7 @@ describe('lancerJeu : l’ancre d’une salle', () => {
 
 describe('lancerJeu : la vue à la troisième personne', () => {
   it('V, le bouton « vue » ou le réglage passent de la première à la troisième personne ; C change d’épaule', async () => {
-    let ctxI = null;
-    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
-    const { jeu, fenetre, images } = lancer({ importerModule });
-    images(3);
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    const { jeu, fenetre, images, importerModule, ctxI } = await lancerAvecInterface();
     expect(ctxI.vue.mode).toBe('1re');
     const { camera } = jeu.moteur;
     const pied = () => ({ x: jeu.troisieme.objet.position.x, z: jeu.troisieme.objet.position.z });

@@ -23,6 +23,7 @@ import {
   quaternionAppareil,
   suiviGyroscope,
   tourner,
+  inverserSouris,
   vecteurJoystick,
 } from '../../www/musee/moteur/controles.js';
 
@@ -658,5 +659,31 @@ describe('la manette v2 du téléphone', () => {
     expect(actionBouton('signe-4')).toBe('signe-4');
     expect(actionBouton('signe-5')).toBeNull();
     expect(actionBouton(undefined)).toBeNull();
+  });
+});
+
+describe('inverserSouris', () => {
+  it('retourne l’axe vertical de la souris quand le réglage le demande, relu à chaque mouvement', () => {
+    const recus = [];
+    let inverse = false;
+    const souris = {
+      domElement: { id: 'scene' },
+      _onMouseMove: (e) => recus.push([e.movementX, e.movementY]),
+      disconnect: vi.fn(),
+      connect: vi.fn(),
+    };
+    expect(inverserSouris(souris, () => inverse)).toBe(true);
+    expect(souris.disconnect).toHaveBeenCalled();
+    expect(souris.connect).toHaveBeenCalledWith(souris.domElement);
+    souris._onMouseMove({ movementX: 3, movementY: 7 });
+    inverse = true;
+    souris._onMouseMove({ movementX: 3, movementY: 7 });
+    expect(recus).toEqual([
+      [3, 7],
+      [3, -7],
+    ]);
+    // sans contrôles de souris : rien
+    expect(inverserSouris(null)).toBe(false);
+    expect(inverserSouris({})).toBe(false);
   });
 });
