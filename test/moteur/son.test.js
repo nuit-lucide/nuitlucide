@@ -88,6 +88,46 @@ describe('la file des voix', () => {
   });
 });
 
+describe('la file des voix filtrée (assis au casino)', () => {
+  it('refuse ce que le filtre écarte, vide l’attente, et désigne la voix en cours à couper', () => {
+    const f = creerFileVoix();
+    f.ajouter({ son: { duree: 5 }, priorite: 'reveil' });
+    f.ajouter({ son: {}, priorite: 'conservateur' });
+    f.ajouter({ son: {}, priorite: 'croupier' });
+    const enCours = f.suivante(0);
+    expect(enCours.priorite).toBe('reveil');
+    const croupier = (v) => v.priorite === 'croupier';
+    expect(f.filtrer(croupier)).toBe(enCours);
+    f.finir();
+    expect(f.ajouter({ son: {}, priorite: 'radio' })).toBe(false);
+    expect(f.suivante(1).priorite).toBe('croupier');
+    expect(f.filtrer(croupier)).toBeNull();
+    expect(f.filtrer(null)).toBeNull();
+    expect(f.ajouter({ son: {}, priorite: 'radio' })).toBe(true);
+  });
+
+  it('le lecteur coupe la voix du musée en cours et n’en laisse passer aucune, puis rend la parole', async () => {
+    const contexte = fauxContexte();
+    const sousTitre = document.createElement('p');
+    let t = 0;
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => t });
+    expect(s.direCle('evenement:entree-avec-son')).toBe(true);
+    const camera = new THREE.PerspectiveCamera();
+    camera.updateMatrixWorld();
+    expect(s.maj(camera).son.id).toBe('accueil');
+    await attendre();
+    expect(sousTitre.textContent).toBe('Approche.');
+    // assis au casino : la voix du musée se tait, son sous-titre s'efface
+    expect(s.exclusif(['croupier'])).toBe(true);
+    expect(sousTitre.hidden).toBe(true);
+    expect(s.parle).toBe(false);
+    expect(s.direCle('evenement:entree-avec-son')).toBe(false);
+    expect(s.exclusif(['croupier'])).toBe(false);
+    expect(s.exclusif(null)).toBe(false);
+    expect(s.direCle('evenement:entree-avec-son')).toBe(true);
+  });
+});
+
 describe('le lecteur', () => {
   it('dit une voix avec son sous-titre, baisse l’ambiance pendant qu’elle parle, puis la remonte', async () => {
     const contexte = fauxContexte();
