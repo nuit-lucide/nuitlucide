@@ -53,8 +53,8 @@ export function creerBancs(bancs, torche, geometrie = geometrieBanc()) {
 }
 
 // la borne de l'exposition éphémère, posée et tournée
-export function creerBorneSouvenir(place, torche, { doc = globalThis.document } = {}) {
-  const borne = creerBorne({ titre: 'Ton souvenir du futur' }, torche, { doc });
+export function creerBorneSouvenir(place, torche, { doc = globalThis.document, titre = 'Ton souvenir du futur' } = {}) {
+  const borne = creerBorne({ titre }, torche, { doc });
   borne.groupe.position.set(place.x, 0, place.z);
   borne.groupe.rotation.y = place.orientation;
   borne.groupe.name = 'monde:borne';

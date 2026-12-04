@@ -434,7 +434,7 @@ export function creerModuleMonde({
       const aConstruire = [
         ['baie', () => creerBancs(amenagement.bancs, ctx.torche), 'bancsBaie'],
         ['galerie', () => creerBancs(bancsGalerie, ctx.torche), 'bancsGalerie'],
-        ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc }), 'borne'],
+        ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc, titre: textes.titre }), 'borne'],
         ['baie', () => creerMurSouvenirs(amenagement.mur, ctx.torche, { doc, textes }), 'mur'],
         ['baie', () => creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS }), 'cartelTerre'],
         ['baie', () => creerFlaqueDeSoleil(baie), 'flaque'],
