@@ -995,3 +995,100 @@ describe('lancerJeu : la vue à la troisième personne', () => {
     expect(jeu.troisieme.objet.visible).toBe(false);
   });
 });
+
+describe('lancerJeu : la visite express', () => {
+  const attendreExpress = async (jeu, images) => {
+    for (let i = 0; i < 120 && !jeu.express.actif; i++) {
+      images(1);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  };
+
+  it('?visite=express : la caméra suit le trajet, le bandeau avance ; la lampe ne l’arrête pas, un pas si', async () => {
+    const { jeu, fenetre, images } = lancer({ params: 'visite=express' });
+    await jeu.fiches;
+    await attendreExpress(jeu, images);
+    expect(jeu.express.actif).toBe(true);
+    const bandeau = document.querySelector('.express');
+    expect(bandeau.hidden).toBe(false);
+    expect(bandeau.textContent).toContain('90 secondes');
+    images(60 * 4);
+    // vers la tuile du hall : on avance vers -z, le regard suit le trajet
+    expect(jeu.moteur.camera.position.z).toBeLessThan(7);
+    expect(Number(bandeau.style.getPropertyValue('--avance'))).toBeGreaterThan(0);
+    clavier(fenetre, 'keydown', 'KeyF');
+    expect(jeu.express.actif).toBe(true);
+    clavier(fenetre, 'keydown', 'KeyW');
+    expect(jeu.express.actif).toBe(false);
+    expect(bandeau.hidden).toBe(true);
+    const z = jeu.moteur.camera.position.z;
+    images(30);
+    clavier(fenetre, 'keyup', 'KeyW');
+    expect(jeu.moteur.camera.position.z).toBeLessThan(z);
+  });
+
+  it('un trajet donné : salles, phares et œuvres résolus ; il finit seul, ou s’arrête à la manette, au clic, au bouton', async () => {
+    const { jeu, fenetre, canvas, images } = lancer();
+    await jeu.fiches;
+    images(2);
+    const espace = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    expect(
+      jeu.lancerExpress([
+        { x: 0, z: 0, pause: 0.5, texte: 'un' },
+        { salle: 'espace', aller: 0.5 },
+        { phare: 'espace', aller: 0.5, pause: 0.5, texte: 'deux' },
+        { oeuvre: 'tuile-mer-2034', aller: 0.5 },
+        { salle: 'inconnue' },
+        { phare: 'inconnue' },
+        { oeuvre: 'inconnue' },
+      ]),
+    ).toBe(true);
+    expect(jeu.express.duree).toBeCloseTo(2.5, 6);
+    images(60);
+    const p = jeu.moteur.camera.position;
+    expect(p.x).toBeLessThan(espace.porte.x);
+    images(160);
+    expect(jeu.express.actif).toBe(false);
+    expect(document.querySelector('.express').hidden).toBe(true);
+    // la tuile du hall : devant elle, en +z
+    expect(p.x).toBeCloseTo(0, 3);
+    expect(p.z).toBeGreaterThan(2.2);
+    // la manette : un bouton (pas la lampe), ou le stick de marche
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: true });
+    manette(fenetre, { type: 'joystick', x: 0.1, y: 0 });
+    expect(jeu.express.actif).toBe(true);
+    manette(fenetre, { type: 'joystick', x: 0, y: -1 });
+    expect(jeu.express.actif).toBe(false);
+    manette(fenetre, { type: 'joystick', x: 0, y: 0 });
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    expect(jeu.express.actif).toBe(false);
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    canvas.dispatchEvent(new Event('pointerdown'));
+    expect(jeu.express.actif).toBe(false);
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    document.querySelector('.express button').click();
+    expect(jeu.express.actif).toBe(false);
+    // rien à jouer : rien ne part
+    expect(jeu.lancerExpress([{ oeuvre: 'inconnue' }])).toBe(false);
+  });
+
+  it('l’option express de l’entrée lance la visite, lampe allumée', async () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    const fenetre = fausseFenetre();
+    const jeu = lancerJeu({ canvas, doc: document, fenetre, params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), express: true });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    // la lampe éteinte avant le départ : la visite la rallume
+    clavier(fenetre, 'keydown', 'KeyF');
+    expect(jeu.torche.allumee).toBe(false);
+    await jeu.fiches;
+    await attendreExpress(jeu, images);
+    expect(jeu.express.actif).toBe(true);
+    expect(jeu.torche.allumee).toBe(true);
+  });
+});
