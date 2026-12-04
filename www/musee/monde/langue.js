@@ -2,65 +2,42 @@
 // « lang », comme l'interface). Les listes de la borne arrivent du musée en français : leur anglais est donné ici,
 // par identifiant. Le cartel écrit par le conservateur reste en français, comme tous les cartels du musée.
 
-export const TEXTES = {
-  fr: {
-    titre: 'Ton souvenir du futur',
-    etape: 'Étape {n} sur {total}',
-    // entre l'étape et la question, lues ensemble au lecteur d'écran
-    separateur: ' : ',
-    fermer: 'Fermer',
-    retour: 'Retour',
-    tonSouvenir: 'Ton souvenir',
-    ecrire: 'Écrire mon souvenir',
-    auMur: 'Ton souvenir est au mur de la baie.',
-    retournerBaie: 'Retourner à la baie',
-    reessayer: 'Réessayer',
-    attente: 'Le conservateur écrit ton cartel.',
-    erreur: 'Ce souvenir s’est effacé. Il reviendra à la prochaine visite.',
-    limite: 'Un souvenir à la fois. Le conservateur reprend son souffle.',
-    souvenirDuFutur: 'Souvenir du futur',
-    vers: 'vers {annee}',
-    unJour: 'un jour',
-    sansTitre: 'Souvenir sans titre',
-    murVide: 'Le mur attend le premier souvenir de la nuit. Compose le tien à la borne.',
-    entete0: 'Exposition éphémère : les souvenirs rapportés par les visiteurs',
-    entete1: 'Exposition éphémère : 1 souvenir rapporté par un visiteur',
-    enteteN: 'Exposition éphémère : {n} souvenirs rapportés par les visiteurs',
-    choixPrecedent: 'Choix précédent',
-    choixSuivant: 'Choix suivant',
-    choisir: 'Choisir',
-    sAsseoir: 's’asseoir',
-    composer: 'composer ton souvenir du futur',
-  },
-  en: {
-    titre: 'Your memory of the future',
-    etape: 'Step {n} of {total}',
-    separateur: ': ',
-    fermer: 'Close',
-    retour: 'Back',
-    tonSouvenir: 'Your memory',
-    ecrire: 'Write my memory',
-    auMur: 'Your memory is on the wall of the observation bay.',
-    retournerBaie: 'Back to the bay',
-    reessayer: 'Try again',
-    attente: 'The curator is writing your label.',
-    erreur: 'This memory faded away. It will come back on your next visit.',
-    limite: 'One memory at a time. The curator is catching their breath.',
-    souvenirDuFutur: 'Memory of the future',
-    vers: 'around {annee}',
-    unJour: 'some day',
-    sansTitre: 'Untitled memory',
-    murVide: 'The wall is waiting for the night’s first memory. Compose yours at the kiosk.',
-    entete0: 'Pop-up exhibition: memories brought back by visitors',
-    entete1: 'Pop-up exhibition: 1 memory brought back by a visitor',
-    enteteN: 'Pop-up exhibition: {n} memories brought back by visitors',
-    choixPrecedent: 'Previous choice',
-    choixSuivant: 'Next choice',
-    choisir: 'Choose',
-    sAsseoir: 'sit down',
-    composer: 'compose your memory of the future',
-  },
+// chaque clé : [français, anglais], une ligne par texte (comme les pages du site)
+const PAIRES = {
+  titre: ['Ton souvenir du futur', 'Your memory of the future'],
+  etape: ['Étape {n} sur {total}', 'Step {n} of {total}'],
+  // entre l'étape et la question, lues ensemble au lecteur d'écran
+  separateur: [' : ', ': '],
+  fermer: ['Fermer', 'Close'],
+  retour: ['Retour', 'Back'],
+  tonSouvenir: ['Ton souvenir', 'Your memory'],
+  ecrire: ['Écrire mon souvenir', 'Write my memory'],
+  auMur: ['Ton souvenir est au mur de la baie.', 'Your memory is on the wall of the observation bay.'],
+  retournerBaie: ['Retourner à la baie', 'Back to the bay'],
+  reessayer: ['Réessayer', 'Try again'],
+  attente: ['Le conservateur écrit ton cartel.', 'The curator is writing your label.'],
+  erreur: ['Ce souvenir s’est effacé. Il reviendra à la prochaine visite.', 'This memory faded away. It will come back on your next visit.'],
+  limite: ['Un souvenir à la fois. Le conservateur reprend son souffle.', 'One memory at a time. The curator is catching their breath.'],
+  souvenirDuFutur: ['Souvenir du futur', 'Memory of the future'],
+  vers: ['vers {annee}', 'around {annee}'],
+  unJour: ['un jour', 'some day'],
+  sansTitre: ['Souvenir sans titre', 'Untitled memory'],
+  murVide: ['Le mur attend le premier souvenir de la nuit. Compose le tien à la borne.', 'The wall is waiting for the night’s first memory. Compose yours at the kiosk.'],
+  entete0: ['Exposition éphémère : les souvenirs rapportés par les visiteurs', 'Pop-up exhibition: memories brought back by visitors'],
+  entete1: ['Exposition éphémère : 1 souvenir rapporté par un visiteur', 'Pop-up exhibition: 1 memory brought back by a visitor'],
+  enteteN: ['Exposition éphémère : {n} souvenirs rapportés par les visiteurs', 'Pop-up exhibition: {n} memories brought back by visitors'],
+  choixPrecedent: ['Choix précédent', 'Previous choice'],
+  choixSuivant: ['Choix suivant', 'Next choice'],
+  choisir: ['Choisir', 'Choose'],
+  sAsseoir: ['s’asseoir', 'sit down'],
+  composer: ['composer ton souvenir du futur', 'compose your memory of the future'],
 };
+
+export const TEXTES = { fr: {}, en: {} };
+for (const [cle, [francais, anglais]] of Object.entries(PAIRES)) {
+  TEXTES.fr[cle] = francais;
+  TEXTES.en[cle] = anglais;
+}
 
 export const textesDe = (langue) => TEXTES[langue] ?? TEXTES.fr;
 
