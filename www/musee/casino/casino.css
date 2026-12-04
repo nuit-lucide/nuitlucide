@@ -23,6 +23,8 @@
 .casino-action:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
 .casino-action[disabled] { opacity: 0.55; cursor: not-allowed; }
 .casino-aide { margin: 0; color: var(--brume); font-size: var(--t-mention); }
+/* lue par les lecteurs d'écran, invisible à l'écran */
+.casino-lecture { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .casino-resultat { display: grid; gap: var(--e-1); padding-block: var(--e-2); border-block: 1px solid var(--lampe-voile); }
 .casino-resultat p, .casino-resultat h3 { margin: 0; }
 .casino-rarete { color: var(--brume); font-size: var(--t-mention); text-transform: uppercase; letter-spacing: 0.08em; }

@@ -55,7 +55,10 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   menu.setAttribute('role', 'toolbar');
   menu.setAttribute('aria-label', 'Actions');
   const aide = el(doc, 'p', 'casino-aide');
-  racine.append(tete, message, resultat, menu, aide);
+  // les cartes en toutes lettres pour les lecteurs d'écran (elles ne sont dessinées que dans la 3D)
+  const lecture = el(doc, 'p', 'casino-lecture');
+  lecture.setAttribute('aria-live', 'polite');
+  racine.append(tete, message, resultat, menu, aide, lecture);
   // les sous-titres restent visibles même panneau replié, en bas de l'écran
   const sousTitres = el(doc, 'p', 'casino-sous-titres');
   sousTitres.setAttribute('aria-live', 'polite');
@@ -85,6 +88,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       surLever = quandLever;
       const actif = doc.activeElement;
       if (actif && !racine.contains(actif)) retour = actif;
+      // le lecteur d'écran annonce où l'on s'est assis, pas seulement « Casino »
+      racine.setAttribute('aria-label', nom ? `Casino des souvenirs, ${typo(nom)}` : 'Casino des souvenirs');
       titre.textContent = typo(nom);
       aide.textContent = typo(ligneAide);
       racine.hidden = false;
@@ -99,6 +104,7 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       racine.hidden = true;
       resultat.hidden = true;
       message.textContent = '';
+      lecture.textContent = '';
       sousTitres.hidden = true;
     },
     jetons(n) {
@@ -106,6 +112,11 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     },
     message(texte) {
       message.textContent = typo(texte ?? '');
+    },
+    // Les cartes en mots : réécrites seulement si elles changent, pour ne pas répéter l'annonce.
+    lecture(texte) {
+      const t = typo(texte ?? '');
+      if (lecture.textContent !== t) lecture.textContent = t;
     },
     // actions : [{ id, libelle, actif = true }] ; le premier actif est choisi.
     menu(actions, quand) {

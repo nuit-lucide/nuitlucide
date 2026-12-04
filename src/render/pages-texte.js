@@ -10,6 +10,7 @@ import { renderPage } from './terminal.js';
 
 export const PAGES_ECRITES = {
   '/jury': () => readFile(new URL('../../www/jury.html', import.meta.url), 'utf8'),
+  '/sobriete': () => readFile(new URL('../../www/sobriete.html', import.meta.url), 'utf8'),
   '/credits': () => renderCredits(chargerMusee()),
   '/confidentialite': () => renderConfidentialite(lireSite()),
   '/mentions-legales': () => renderMentions(lireSite()),

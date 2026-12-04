@@ -8,6 +8,7 @@ import { TRANCHES } from './salle3d.js';
 import { pluriel } from './interface.js';
 import { NOMS_RARETE } from '../../machine.js';
 import { phraseConseil } from './regles/conseil.js';
+import { nomCarte } from './regles/blackjack.js';
 import { commentaireGuide, souvenirDeTable } from './souvenir.js';
 
 export const MISES = [1, 2, 5, 10];
@@ -39,6 +40,20 @@ export function ligneEtat(vue) {
   if (!p?.cartes.length) return vue.phase === 'mises' ? 'Faites vos jeux.' : c;
   const r = { gagne: 'Gagné', blackjack: 'Blackjack', egalite: 'Égalité', perd: 'Perdu', saute: 'Sauté' }[p.resultat];
   return `Vous : ${p.total} · ${c}${r ? ` · ${r}${p.retour ? `, +${pluriel(p.retour, 'jeton')}` : ''}` : ''}`;
+}
+
+// Une main en mots : « Dix de cœur, Sept de pique et une carte cachée ».
+export function mainEnMots(cartes) {
+  const noms = cartes.map((c) => (c === null || c === undefined ? 'une carte cachée' : nomCarte(c)));
+  return noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : (noms[0] ?? '');
+}
+
+// Ce que lit le lecteur d'écran : les cartes de la place et celles du croupier, avec les totaux.
+export function lectureTable(vue) {
+  const p = vue?.places[vue.moi];
+  if (!p?.cartes.length) return '';
+  const croupier = vue.croupier.cartes.length ? ` Croupier : ${mainEnMots(vue.croupier.cartes)}, ${vue.croupier.total}.` : '';
+  return `Vos cartes : ${mainEnMots(p.cartes)}, total ${p.total}.${croupier}`;
 }
 
 export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}), debloquer = () => false, reduit = false }) {
@@ -133,6 +148,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     const p = vue.places[place];
     ui.jetons(caisse.jetons);
     ui.message(ligneEtat(vue));
+    ui.lecture?.(lectureTable(vue));
     if (actions.includes('miser')) {
       ui.menu(MISES.map((n) => ({ id: `miser-${n}`, libelle: `Miser ${pluriel(n, 'jeton')}`, actif: caisse.jetons >= n })), choisir);
     } else if (actions.includes('tirer')) {
