@@ -128,9 +128,9 @@ describe('assistant côté page', () => {
     const { element, assistant } = monter(fetchImpl, { compteur: true, fenetre: Object.assign(window, { matchMedia: () => ({ matches: true }) }) });
     await flush();
     const affichage = element.querySelector('.assistant-compteur');
-    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 4');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 4');
     await assistant.demander('Réveille un souvenir');
-    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 5');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 5');
     expect(vus).toEqual([4, 5]);
   });
 
@@ -173,7 +173,7 @@ describe('le guide par-dessus la scène 3D', () => {
     const { guide, fetchImpl, suggestions } = ouvrir({ oeuvre: eclairee, onFermer });
     const { element } = guide;
     expect(element.open).toBe(true);
-    expect(element.querySelector('.guide-borne-contexte').textContent).toBe(`Dans ta lampe : « ${titre} » (${annee})`);
+    expect(droit(element.querySelector('.guide-borne-contexte').textContent)).toBe(`Dans ta lampe : « ${titre} » (${annee})`);
     expect(suggestions()).toEqual(suggestionsPour(eclairee));
     await guide.assistant.demander('Réveille-le');
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body).historique).toEqual([{ role: 'contexte', oeuvre: id }]);
@@ -189,7 +189,7 @@ describe('le guide par-dessus la scène 3D', () => {
   it('garde la conversation d’une ouverture à l’autre, sans œuvre éclairée la seconde fois', async () => {
     const premier = ouvrir({ oeuvre: { id: 'futur', titre: 'Un océan guéri', type: 'futur' } });
     expect(premier.suggestions()[0]).toBe('Raconte-moi « Un océan guéri » : d’où vient ce souvenir ?');
-    expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
+    expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
     await premier.guide.assistant.demander('Q');
     premier.guide.fermer();
     premier.guide.fermer();

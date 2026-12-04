@@ -239,7 +239,7 @@ export function monterAssistant(
       const r = await fetchImpl('/api/souvenirs');
       const corps = await r.json();
       if (!r.ok || !Number.isInteger(corps.total)) return;
-      affichage.textContent = `Souvenirs réveillés par les visiteurs : ${corps.total}`;
+      affichage.textContent = fine(`Souvenirs réveillés par les visiteurs : ${corps.total}`);
       affichage.hidden = false;
       element.dispatchEvent(new fenetre.CustomEvent('souvenirs', { bubbles: true, detail: { total: corps.total } }));
     } catch {
@@ -357,7 +357,7 @@ function creerBorne(doc, { fenetre = doc.defaultView, ...options }) {
   function ouvrir(oeuvre, onFermer) {
     const o = assistant.situer(oeuvre);
     contexte.hidden = !o;
-    contexte.textContent = o ? `Dans ta lampe : « ${o.titre} »${o.annee ? ` (${o.annee})` : ''}` : '';
+    contexte.textContent = o ? fine(`Dans ta lampe : « ${o.titre} »${o.annee ? ` (${o.annee})` : ''}`) : '';
     suite = onFermer ?? null;
     if (!dialogue.open) {
       verrou = doc.pointerLockElement ?? null;
