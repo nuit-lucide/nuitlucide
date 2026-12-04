@@ -133,7 +133,15 @@ export function creerFileVoix() {
 // le lecteur : contexte (AudioContext créé au clic), sousTitre (élément du DOM)
 // horloge : celle de la page (s) ; la file des voix la suit, pour que les sous-titres avancent même si le
 // navigateur tient le contexte audio suspendu
-export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000 }) {
+// qui parle, devant le sous-titre (« La tuile : … ») : d'après le personnage de la voix, ou sa priorité
+export const NOMS_VOIX = { conservateur: 'Le gardien', croupier: 'Le croupier', radio: 'La radio', oubli: 'Une œuvre endormie', audiodescription: 'Description', lucioles: 'Les lucioles' };
+export function nomDeVoix(v, titreOeuvre = () => null) {
+  const s = v?.son ?? {};
+  if (s.declencheur?.type === 'oeuvre') return titreOeuvre(s.declencheur.cle) ?? null;
+  return NOMS_VOIX[s.personnage] ?? (v?.priorite === 'croupier' ? NOMS_VOIX.croupier : null);
+}
+
+export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000, nommer = () => null }) {
   const index = indexerSons(manifeste);
   const tampons = new Map();
   const maitre = contexte.createGain();
@@ -307,7 +315,8 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
           if (lecture && !v.son.duree && lecture.source?.buffer?.duration) v.fin = horloge() + lecture.source.buffer.duration;
           v.demarrer?.(lecture);
         });
-        montrerSousTitre(v.son.texte);
+        const nom = v.son.texte ? nommer(v) : null;
+        montrerSousTitre(nom ? `${nom} : ${v.son.texte}` : v.son.texte);
         busAmbiance.gain.setTargetAtTime(BAISSE_VOIX, contexte.currentTime, 0.2);
       } else if (!file.occupee) {
         montrerSousTitre(null);

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, prioriteDe, REGLES, voixPermise } from '../../www/musee/moteur/son.js';
+import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, nomDeVoix, prioriteDe, REGLES, voixPermise } from '../../www/musee/moteur/son.js';
 
 const son = (id, type, cle, extra = {}) => ({ id, declencheur: cle ? { type, cle } : { type }, url: `/a/${id}.mp3`, duree: 2, volume: 0.8, spatial: false, texte: null, ...extra });
 const MANIFESTE = {
@@ -85,6 +85,28 @@ describe('la file des voix', () => {
     expect(f.suivante(6)).toBeNull();
     expect(f.occupee).toBe(false);
     expect(f.courante).toBeNull();
+  });
+});
+
+describe('qui parle', () => {
+  it('nomme la voix d’après son personnage, son œuvre ou sa priorité', () => {
+    expect(nomDeVoix({ son: { personnage: 'conservateur' } })).toBe('Le gardien');
+    expect(nomDeVoix({ son: { declencheur: { type: 'oeuvre', cle: 'tuile' } } }, (id) => (id === 'tuile' ? 'La tuile qui boit la mer' : null))).toBe('La tuile qui boit la mer');
+    expect(nomDeVoix({ son: { declencheur: { type: 'oeuvre', cle: 'x' } } })).toBeNull();
+    expect(nomDeVoix({ son: { url: '/c.mp3' }, priorite: 'croupier' })).toBe('Le croupier');
+    expect(nomDeVoix({ son: { personnage: 'troll' } })).toBeNull();
+    expect(nomDeVoix(null)).toBeNull();
+  });
+
+  it('le lecteur met le nom devant le sous-titre', async () => {
+    const contexte = fauxContexte();
+    const sousTitre = document.createElement('p');
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => 0, nommer: () => 'Le gardien' });
+    s.direCle('evenement:entree-avec-son');
+    const camera = new THREE.PerspectiveCamera();
+    camera.updateMatrixWorld();
+    s.maj(camera);
+    expect(sousTitre.textContent).toBe('Le gardien : Approche.');
   });
 });
 
