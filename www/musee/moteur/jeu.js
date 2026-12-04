@@ -143,7 +143,17 @@ export function lancerJeu({
     },
   });
   const cartel = doc.querySelector('#cartel');
-  if (cartel) monterCartel(cartel, { cible: doc });
+  // l'audiodescription de l'œuvre du cartel (src/data/voix.json), sur demande : touche L, avec le son
+  const pisteDescription = (id) => son?.index?.get(`audiodescription:${id}`)?.[0] ?? null;
+  const aideEcoute = (o) => {
+    const piste = tactile ? null : pisteDescription(o.id);
+    return piste ? `L : écouter la description${piste.duree ? ` (${Math.round(piste.duree)} s)` : ''}` : null;
+  };
+  const carte = cartel ? monterCartel(cartel, { cible: doc, ecoute: aideEcoute }) : null;
+  const ecouterDescription = () => {
+    const id = carte?.oeuvre;
+    return Boolean(id && pisteDescription(id) && son.direCle(`audiodescription:${id}`, { priorite: 'evenement' }));
+  };
   const nombre = doc.querySelector('#compteur-nombre');
   const libelle = doc.querySelector('#compteur');
   if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: doc });
@@ -379,8 +389,9 @@ export function lancerJeu({
   canvas.addEventListener('pointerdown', () => reprendreMain());
   fenetre.addEventListener('keydown', (e) => {
     // la visite express s'arrête au moindre geste ; la lampe, la vue et l'épaule se règlent sans l'arrêter
-    if (express.actif && !['KeyF', 'KeyV', 'KeyC', 'ShiftLeft', 'ShiftRight'].includes(e.code)) reprendreMain();
+    if (express.actif && !['KeyF', 'KeyV', 'KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'].includes(e.code)) reprendreMain();
     if (e.code === 'KeyV' && !e.repeat) basculerVue();
+    else if (e.code === 'KeyL' && !e.repeat) ecouterDescription();
     else if (e.code === 'KeyC' && !e.repeat && troisieme.actif) troisieme.changerEpaule();
     else if (e.code === 'Enter') guidage.accepter() || final.suivant();
     // Échap qui a servi (guide refusé, visiteur relevé) n'ouvre pas les réglages de l'interface
@@ -727,6 +738,7 @@ export function lancerJeu({
     troisieme,
     express,
     lancerExpress,
+    ecouterDescription,
     erreursModules,
   };
 }

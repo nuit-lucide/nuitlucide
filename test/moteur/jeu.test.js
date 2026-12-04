@@ -616,6 +616,7 @@ describe('lancerJeu : le son', () => {
       { id: 'accueil', declencheur: { type: 'evenement', cle: 'entree-avec-son' }, texte: 'Approche.', url: '/a/accueil.mp3', duree: 1, volume: 1 },
       { id: 'amb-hall', declencheur: { type: 'ambiance', cle: 'hall' }, texte: null, url: '/a/amb.mp3', duree: 42, volume: 0.25, boucle: true },
       { id: 'lampe', declencheur: { type: 'effet', cle: 'lampe-eteindre' }, texte: null, url: '/a/lampe.mp3', duree: 0.5, volume: 0.5 },
+      { id: 'ad-tuile', declencheur: { type: 'audiodescription', cle: 'tuile-mer-2034' }, texte: 'Une tuile.', url: '/a/ad.mp3', duree: 31.6, volume: 1 },
     ],
   };
   function fauxAudio() {
@@ -677,6 +678,32 @@ describe('lancerJeu : le son', () => {
     clavier(fenetre, 'keydown', 'KeyW');
     for (let i = 0; i < 90; i++) ici.renderer.boucle((now += 16));
     clavier(fenetre, 'keyup', 'KeyW');
+  });
+
+  it('L : l’audiodescription de l’œuvre du cartel, sur demande, annoncée dans le cartel', async () => {
+    const fenetre = fenetreSon();
+    const audio = fauxAudio();
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    document.querySelector('#cartel').insertAdjacentHTML('beforeend', '<p data-cartel="ecoute" hidden></p>');
+    const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), audio });
+    await attendre();
+    let now = 1000;
+    for (let i = 0; i < 4; i++) ici.renderer.boucle((now += 16));
+    await attendre();
+    jeu.reglages.definir('voix', 'toutes');
+    // cartel caché : rien à écouter
+    expect(jeu.ecouterDescription()).toBe(false);
+    const ligne = document.querySelector('[data-cartel="ecoute"]');
+    document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: OEUVRES.find((o) => o.id === 'tuile-mer-2034') }));
+    expect(ligne.hidden).toBe(false);
+    expect(ligne.textContent).toBe('L : écouter la description (32 s)');
+    expect(jeu.ecouterDescription()).toBe(true);
+    clavier(fenetre, 'keydown', 'KeyL');
+    // une œuvre sans piste : pas de ligne, rien à écouter
+    document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: OEUVRES.find((o) => o.id === 'atelier-vaccins-2031') }));
+    expect(ligne.hidden).toBe(true);
+    expect(jeu.ecouterDescription()).toBe(false);
   });
 
   it('sans le son : rien ne joue, puis le bouton l’active (ce clic est le geste)', async () => {
