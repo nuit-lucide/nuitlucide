@@ -122,6 +122,14 @@ describe('le cartel écrit par le guide', () => {
     expect(logger.error).toHaveBeenCalledTimes(1);
     expect(await creerRedacteur({ donnees, client: faux(new Error('sans journal')) })(c)).toMatchObject({ par: 'secours' });
   });
+
+  it('garde au journal une panne lisible, même quand ce n’est pas une erreur en règle', async () => {
+    const logger = { warn: vi.fn(), error: vi.fn() };
+    const client = { messages: { parse: vi.fn(() => Promise.reject('coupure sèche '.repeat(40))) } };
+    expect(await creerRedacteur({ donnees, client, logger })(composer(donnees, CHOIX))).toMatchObject({ par: 'secours' });
+    const [composant, message, details] = logger.error.mock.calls[0];
+    expect([composant, message.startsWith('coupure sèche'), message.length, details]).toEqual(['exposition', true, 300, { statut: undefined }]);
+  });
 });
 
 const secours = async (c) => ({ ...cartelDeSecours(c), par: 'secours' });
