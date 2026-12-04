@@ -75,6 +75,19 @@ describe('les liens de la 3D avec le reste du musée', () => {
     expect(agirBorne({ action: { type: 'lien', href: '/machine' } }, { fenetre: { location: { assign } }, doc: document })).toBe(true);
     expect(assign).toHaveBeenCalledWith('/machine');
     expect(exitPointerLock).toHaveBeenCalled();
+    // l'interface prend la page (événement annulé) : on reste dans le jeu ; sinon, on navigue
+    const cible = new EventTarget();
+    const recus = [];
+    const fenetre = { location: { assign: vi.fn() }, addEventListener: cible.addEventListener.bind(cible), dispatchEvent: cible.dispatchEvent.bind(cible) };
+    agirBorne({ titre: 'La machine', action: { type: 'lien', href: '/machine' } }, { fenetre, doc: document });
+    expect(fenetre.location.assign).toHaveBeenCalledWith('/machine');
+    cible.addEventListener('ouvrir-page', (e) => {
+      recus.push(e.detail);
+      e.preventDefault();
+    });
+    expect(agirBorne({ titre: 'Le labo', action: { type: 'lien', href: '/labo/' } }, { fenetre, doc: document })).toBe(true);
+    expect(recus).toEqual([{ href: '/labo/', titre: 'Le labo' }]);
+    expect(fenetre.location.assign).toHaveBeenCalledTimes(1);
     document.body.innerHTML = '<dialog id="guide-dialogue"><div data-guide></div></dialog>';
     const dialogue = document.querySelector('#guide-dialogue');
     dialogue.showModal = vi.fn();
