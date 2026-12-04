@@ -27,6 +27,7 @@ import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
 import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from './guidage.js';
 import { creerReglages } from '../interface/reglages.js';
 import { creerModules } from './modules.js';
+import { creerTroisieme } from './troisieme.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
@@ -248,6 +249,27 @@ export function lancerJeu({
 
   // ---- réglages communs (sensibilités, inversion, voix, volume, vue), tenus par l'interface (nl-reglages)
   const reglages = creerReglages({ stockage: fenetre.localStorage, fenetre });
+  // ---- la vue à la troisième personne (V, bouton « vue », réglage « vue ») : le Veilleur et la caméra à l'épaule
+  const troisieme = creerTroisieme({ scene, torche, calme });
+  let veilleurDemande = false;
+  const appliquerVue = (mode) => {
+    troisieme.basculer(mode === '3e');
+    // le Veilleur de l'atelier, chargé la première fois qu'on passe en troisième personne (sur ordinateur)
+    if (troisieme.actif && !veilleurDemande && assets?.chargerVeilleur) {
+      veilleurDemande = true;
+      void assets.chargerVeilleur().then((g) => troisieme.remplacer(g));
+    }
+    moteur.signalerMouvement?.();
+  };
+  const basculerVue = () => reglages.definir('vue', troisieme.actif ? '1re' : '3e');
+  const vue = {
+    get mode() {
+      return troisieme.actif ? '3e' : '1re';
+    },
+    basculer: basculerVue,
+    // l'épaule de la caméra, à droite ou à gauche (touche C)
+    changerEpaule: () => troisieme.changerEpaule(),
+  };
 
   // ---- modules (jeu.brancher) : un calque DOM pour leur interface ; le ciel et la baie du monde montent dès le hall
   const calqueModules = doc.createElement('div');
@@ -284,6 +306,7 @@ export function lancerJeu({
     oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
     reveiller: (id) => reveil.maj(id, 1, 1),
     reglages,
+    vue,
     dire: (arg, options) => son?.direExterne(arg, options) ?? null,
     aller: (p) => {
       modules.assise.rendre();
@@ -312,7 +335,9 @@ export function lancerJeu({
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
   fenetre.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter') guidage.accepter() || final.suivant();
+    if (e.code === 'KeyV' && !e.repeat) basculerVue();
+    else if (e.code === 'KeyC' && !e.repeat && troisieme.actif) troisieme.changerEpaule();
+    else if (e.code === 'Enter') guidage.accepter() || final.suivant();
     // Échap qui a servi (guide refusé, visiteur relevé) n'ouvre pas les réglages de l'interface
     else if (e.code === 'Escape' && (guidage.refuser() || modules.assise.rendre())) e.preventDefault?.();
   });
@@ -436,7 +461,9 @@ export function lancerJeu({
   // les réglages du regard : sensibilité de la manette (et du curseur du téléphone), inversion, souris ; volume du son
   const reglesManette = (v) => ({ ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * v['regard.manette'], tangage: REGARD_MANETTE.tangage * v['regard.manette'] * (v['regard.inverser'] ? -1 : 1) });
   let reglesRegard = reglesManette(reglages.valeurs);
+  appliquerVue(reglages.valeurs.vue);
   reglages.surChangement((v) => {
+    if ((v.vue === '3e') !== troisieme.actif) appliquerVue(v.vue);
     reglesRegard = reglesManette(v);
     if (souris) souris.pointerSpeed = 0.8 * v['regard.souris'];
     son?.volume?.(v.volume);
@@ -450,6 +477,7 @@ export function lancerJeu({
     if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
+    else if (a === 'vue') basculerVue();
     // menu : non au guide, ou l'on se relève, ou l'on revient au hall
     else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
     else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));
@@ -511,9 +539,13 @@ export function lancerJeu({
     }
     camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
+    // troisième personne : la caméra recule à l'épaule, la lampe part de la lanterne du Veilleur
+    const lanterne = troisieme.maj(dt, { pos, etat, camera, vitesse: Math.hypot(etat.vx, etat.vz), boites: monde.boites, assis: modules.assise.assis });
+    if (lanterne && (dx || dz)) moteur.signalerMouvement?.();
     camera.updateMatrixWorld();
     camera.getWorldDirection(regard);
-    main.copy(MAIN).applyMatrix4(camera.matrixWorld);
+    if (lanterne) main.copy(lanterne);
+    else main.copy(MAIN).applyMatrix4(camera.matrixWorld);
     torche.suivre(main, regard, dt, calme ? 0 : undefined);
     torche.uniforms.uTemps.value = t;
     // l'oreille suit la caméra ; la file des voix avance (une à la fois, avec son sous-titre)
@@ -587,6 +619,8 @@ export function lancerJeu({
           .then((mf) => (mf ? brancherAssets({ moteur, torche, monde, salles: () => salles, manifeste: mf }) : null))
           .then((a) => {
             assets = a;
+            // déjà en troisième personne : le Veilleur de l'atelier remplace la silhouette
+            if (troisieme.actif) appliquerVue('3e');
           })
           .catch(() => {});
       }
@@ -619,6 +653,7 @@ export function lancerJeu({
     guidage,
     final,
     reglages,
+    troisieme,
     erreursModules,
   };
 }

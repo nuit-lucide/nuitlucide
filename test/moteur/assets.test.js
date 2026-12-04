@@ -309,6 +309,34 @@ describe('le branchement des assets de l’atelier', () => {
     await expect(brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: async () => ({ ok: false }) })).resolves.toBeNull();
   });
 
+  it('charge le Veilleur de l’atelier : pixels nets, lanterne en lumière pure, le reste sous la lampe', async () => {
+    const moteur = fauxMoteur();
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const veilleur = () => {
+      const g = new THREE.Group();
+      const map = new THREE.Texture();
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'manteau', map })));
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(), new THREE.MeshStandardMaterial({ name: 'lumiere' })));
+      g.add(new THREE.Group());
+      return g;
+    };
+    const lu = { ...manifeste, oeuvres: {}, veilleur: { glb: 'veilleur.glb' } };
+    const a = await brancherAssets({ moteur, torche: creerTorche(), monde, importer: fauxImporteur(salleFactice, veilleur), manifeste: lu });
+    const v = await a.chargerVeilleur();
+    const [manteau, lanterne] = v.children[0].children;
+    expect(manteau.material).toBeInstanceOf(THREE.MeshLambertMaterial);
+    expect(manteau.material.map.magFilter).toBe(THREE.NearestFilter);
+    expect(manteau.material.emissiveMap).toBe(manteau.material.map);
+    expect(lanterne.material).toBeInstanceOf(THREE.MeshBasicMaterial);
+    expect(moteur.garde.compiler).toHaveBeenCalledWith(v);
+    // sans Veilleur au manifeste, ou en panne : la silhouette reste
+    const b = await brancherAssets({ moteur, torche: creerTorche(), monde, importer: fauxImporteur(salleFactice, veilleur), manifeste: { ...lu, veilleur: null } });
+    await expect(b.chargerVeilleur()).resolves.toBeNull();
+    const c = await brancherAssets({ moteur, torche: creerTorche(), monde, importer: fauxImporteur(salleFactice, veilleur), manifeste: { ...lu, veilleur: { glb: 'panne.glb' } } });
+    await expect(c.chargerVeilleur()).resolves.toBeNull();
+    expect(c.etat.echecs).toBe(1);
+  });
+
   it('prend un manifeste déjà lu, et suit la table de la bascule pour une œuvre renommée', async () => {
     const moteur = fauxMoteur();
     const monde = construireMusee({ torche: creerTorche(), doc: null });

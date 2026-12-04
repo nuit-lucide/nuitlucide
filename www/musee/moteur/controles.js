@@ -114,7 +114,7 @@ export function regarderManette(etat, stick, lisse, dt, r = REGARD_MANETTE) {
 export function actionBouton(id) {
   if (id === 'lampe' || id === 'b') return 'lampe';
   if (id === 'a') return 'interagir';
-  if (id === 'courir' || id === 'son' || id === 'menu') return id;
+  if (id === 'courir' || id === 'son' || id === 'menu' || id === 'vue') return id;
   const signe = /^signe-([1-4])$/.exec(id ?? '');
   return signe ? `signe-${signe[1]}` : null;
 }
