@@ -64,6 +64,24 @@ export async function chargerImagesTerre(entree, Chargeur = THREE.ImageBitmapLoa
 
 // la Voie lactée de l'atelier (ESO/S. Brunier, CC BY 4.0, assombrie) : 4096 × 2048 en KTX2, sur ordinateur
 export const CIEL_ATELIER = 'https://medias.nuitlucide.fr/3d/monde/ciel-2046.22a6641e55.ktx2';
+// la Terre de l'atelier, sur ordinateur : Blue Marble 4096 × 2048 (océan nuancé) et ses masques (R = Black Marble 2016,
+// G = vrais nuages, A = eau), en KTX2 aux adresses immuables ; le téléphone garde les WebP de TEXTURES_TERRE
+export const TERRE_ATELIER = {
+  jour: 'https://medias.nuitlucide.fr/3d/monde/terre.jour.457476f101.ktx2',
+  masques: 'https://medias.nuitlucide.fr/3d/monde/terre.masques.482f9fbfd2.ktx2',
+  ciel: CIEL_ATELIER,
+};
+
+// une entrée du manifeste de l'atelier : une adresse, ou un objet { ktx2 | url, … }
+const adresse = (v) => (typeof v === 'string' ? v : (v?.ktx2 ?? v?.url ?? null));
+// la clé `monde` du manifeste ramenée à des adresses (jour, masques, ciel) ; null si elle n'a pas de Terre
+export function entreeMonde(monde) {
+  if (!monde) return null;
+  const e = { jour: adresse(monde.jour), masques: adresse(monde.masques), ciel: adresse(monde.ciel) };
+  if (!e.jour || !e.masques) return null;
+  for (const k of ['cicatrices', 'nuages', 'alpha']) if (k in monde) e[k] = monde[k];
+  return e;
+}
 
 async function chargeurKTX2(renderer, importer) {
   const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
@@ -95,7 +113,7 @@ export async function chargerTexturesMonde(renderer, entree, importer = (s) => i
   if (ciel) ciel.colorSpace = 'srgb';
   // KTX2 : la première ligne est le nord, sans retournement
   // convention de l'atelier : A = eau (sauf alpha: 'terre'), G = nuages, R = lumières déjà nettoyées
-  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.04, 0.6] };
+  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.3, 0.95] };
 }
 
 // envoie au GPU (par la file du moteur) les textures d'un objet, une seule fois chacune
@@ -332,9 +350,12 @@ export function creerModuleMonde({
     st.texturesDemandees = true;
     try {
       const mf = await ctx.manifeste;
-      // sur téléphone, pas de panorama de 4096 px : la bande procédurale suffit
+      // sur téléphone : les WebP NASA, sans panorama de 4096 px. Sur ordinateur : la Terre et le ciel de l'atelier
+      // (manifeste, sinon leurs adresses), et les WebP en repli si le KTX2 échoue
       const grossier = Boolean(fenetre?.matchMedia?.('(pointer: coarse)').matches) && !fenetre?.matchMedia?.('(pointer: fine)').matches;
-      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? { ...TEXTURES_TERRE, ciel: grossier ? null : CIEL_ATELIER }, importer);
+      const repli = { ...TEXTURES_TERRE, ciel: grossier ? null : CIEL_ATELIER };
+      const choix = grossier ? repli : (entreeMonde(mf?.monde) ?? TERRE_ATELIER);
+      const t = (await chargerTexturesMonde(ctx.renderer, choix, importer).catch(() => null)) ?? (choix === repli ? null : await chargerTexturesMonde(ctx.renderer, repli, importer));
       // envoyées au GPU une par image (surImage), puis seulement branchées sur la Terre
       if (t && st) {
         st.aEnvoyer.push(...[t.jour, t.masques, t.ciel].filter(Boolean));

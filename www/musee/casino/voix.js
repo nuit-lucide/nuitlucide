@@ -2,6 +2,8 @@
 // enveloppe (ouverture de la bouche, 30 valeurs par seconde) que suit la mâchoire de l'automate.
 // Les répliques enregistrées viennent d'un manifeste ; sans lui, la mâchoire suit le texte.
 
+import { typo } from './interface.js';
+
 export const FREQUENCE = 30;
 // Les répliques et leur texte exact (les sous-titres), dans l'ordre de la table.
 export const REPLIQUES = {
@@ -82,13 +84,35 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
   const tampons = new Map();
 
   let audio = null;
+  // la file du musée peut faire attendre la réplique : la mâchoire part quand la lecture commence
+  let enFile = false;
+  let recaler = false;
+  let enCours = null;
+  // La file de voix du musée : une seule voix à la fois, et c'est elle qui affiche le sous-titre quand la
+  // réplique commence. Une voix refusée tout de suite (réglage « Voix », file pleine) : le casino affiche
+  // lui-même le sous-titre et la mâchoire suit le texte.
+  async function direParLaFile(entree, n, texte) {
+    enFile = true;
+    let refusee = false;
+    try {
+      enCours = lecteur.dire({ url: entree.url, texte: typo(texte), duree: entree.duree, priorite: 'croupier' });
+      let tenue = false;
+      Promise.resolve(enCours).then(
+        () => (tenue = true),
+        () => (tenue = true),
+      );
+      await null;
+      const r = await enCours;
+      refusee = tenue && (r === null || r === undefined);
+    } catch {
+      refusee = true;
+    }
+    if (n !== numero) return;
+    if (refusee) sousTitre(texte);
+    recaler = true;
+  }
   async function jouerSon(entree, n) {
     if (!actif || !entree?.url) return;
-    // la file de voix du musée : une seule voix à la fois, le croupier passe après le réveil d'une œuvre
-    if (lecteur?.dire) {
-      if (lecteur.actif !== false) lecteur.dire(entree.url, { priorite: 'croupier', texte: entree.texte });
-      return;
-    }
     if (lecteur?.jouer) {
       audio?.pause?.();
       audio = lecteur.actif === false ? null : lecteur.jouer(entree.url);
@@ -122,6 +146,7 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
       if (!actif) {
         source?.stop?.();
         audio?.pause?.();
+        enCours?.pause?.();
       }
       return actif;
     },
@@ -134,13 +159,25 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
       const env = !texteLibre && entree?.enveloppe?.length ? entree.enveloppe : enveloppeTexte(texte);
       actuelle = { id, texte, env, duree: Math.max(entree?.duree ?? 0, env.length / FREQUENCE) };
       debut = t;
-      sousTitre(texte);
-      if (!texteLibre) void jouerSon(entree, numero);
+      if (!texteLibre && lecteur?.dire && entree?.url && actif && lecteur.actif !== false) {
+        enCours?.pause?.();
+        void direParLaFile(entree, numero, texte);
+      } else {
+        sousTitre(texte);
+        if (!texteLibre) void jouerSon(entree, numero);
+      }
       return actuelle;
     },
     // À chaque image : l'ouverture de la bouche ; la réplique finie, le sous-titre reste 2 s puis s'efface.
     amplitude(t) {
       if (!actuelle) return 0;
+      if (recaler) {
+        debut = t;
+        recaler = false;
+        enFile = false;
+      }
+      // en attente dans la file : bouche fermée, le sous-titre est déjà là
+      if (enFile) return 0;
       const ecoule = t - debut;
       if (ecoule > actuelle.duree + 2) {
         actuelle = null;
@@ -155,6 +192,7 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
     taire() {
       source?.stop?.();
       audio?.pause?.();
+      enCours?.pause?.();
       actuelle = null;
       sousTitre(null);
     },

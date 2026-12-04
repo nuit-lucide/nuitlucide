@@ -1,3 +1,16 @@
+// Le hasard du navigateur (crypto.getRandomValues), remplacé par une suite à graine : sabots, tirages et
+// automates donnent la même partie à chaque lancement, dans n'importe quel ordre de tests.
+export function hasardAGraine(vi, graine = 20261204) {
+  let x = graine >>> 0;
+  return vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((t) => {
+    for (let i = 0; i < t.length; i += 1) {
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+      t[i] = x;
+    }
+    return t;
+  });
+}
+
 // Doublures des tests du casino : un contexte 2D qui n'affiche rien, un faux contexte audio,
 // un faux WebSocket et un faux ctx de module du moteur.
 export function faux2D() {
@@ -92,8 +105,15 @@ export function fauxCtx(THREE, doc) {
       courante: null,
       prendre(o) {
         if (this.courante) this.rendre();
-        this.courante = o;
+        // comme le vrai : une copie des actions (7 au plus)
+        this.courante = { ...o, actions: Array.isArray(o.actions) ? o.actions.slice(0, 7) : [] };
         assises.push(o);
+      },
+      get actions() {
+        return this.courante?.actions ?? [];
+      },
+      action(id) {
+        return this.courante?.surAction ? this.courante.surAction(id) !== false : false;
       },
       rendre() {
         const c = this.courante;
