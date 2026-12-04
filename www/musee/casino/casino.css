@@ -43,19 +43,53 @@
   .casino-panneau { transition: opacity var(--duree-effacement, 0.3s) ease; }
 }
 
-/* Téléphone en portrait : le panneau monte en haut, compact, pour laisser voir les rouleaux et les cartes ;
-   les sous-titres descendent en bas. Sur un écran sans survol, l'aide clavier n'a pas lieu d'être. */
+/* Bureau : les sous-titres du musée (la voix du croupier passe par eux) glissent à gauche du panneau. */
+body:has(.casino-panneau:not([hidden])) .sous-titre {
+  left: calc(50% - (25rem + var(--e-5)) / 2);
+  max-width: min(46rem, calc(100vw - 25rem - 3 * var(--e-5)));
+}
+
+/* Téléphone en portrait : le panneau se cale sous les boutons du musée (son, plan, réglages), compact, pour
+   laisser voir les rouleaux et les cartes ; les sous-titres descendent au-dessus du bouton « Courir ».
+   Sur un écran sans survol, l'aide clavier n'a pas lieu d'être. */
 @media (max-width: 40rem) {
   .casino-panneau {
-    top: var(--e-2); bottom: auto; left: var(--e-2); right: var(--e-2); width: auto;
-    max-height: 42vh; gap: var(--e-1); padding: var(--e-2) var(--e-3); font-size: var(--t-mention);
+    top: calc(max(var(--e-3), env(safe-area-inset-top)) + 2 * var(--cible) + 2 * var(--e-2)); bottom: auto;
+    left: var(--e-2); right: var(--e-2); width: auto;
+    max-height: 36vh; gap: var(--e-1); padding: var(--e-2) var(--e-3); font-size: var(--t-mention);
   }
-  .casino-titre { font-size: var(--t-texte); }
+  .casino-tete { align-items: center; gap: var(--e-2); }
+  .casino-titre { font-size: var(--t-texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .casino-jetons { white-space: nowrap; }
   .casino-oeuvre { font-size: var(--t-texte); }
   /* les boutons d'abord, sous l'en-tête : le résultat et le commentaire défilent en dessous */
   .casino-tete { order: -2; }
   .casino-menu { order: -1; }
-  .casino-sous-titres { top: auto; bottom: var(--e-4); font-size: var(--t-texte); }
+  .casino-sous-titres,
+  body:has(.casino-panneau:not([hidden])) .sous-titre {
+    top: auto; left: 50%; right: auto; translate: none; transform: translateX(-50%);
+    bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--bouton-hauteur) + var(--e-2) + var(--cible) + var(--e-3));
+    max-width: calc(100vw - 2 * var(--e-3)); font-size: var(--t-mention);
+  }
+}
+
+/* Téléphone en paysage (peu de hauteur) : le panneau passe à gauche, sous le compteur, sur toute la hauteur,
+   les boutons d'abord ; la colonne de boutons du musée reste libre à droite, les sous-titres entre les deux. */
+@media (min-width: 40.01rem) and (max-height: 30rem) {
+  .casino-panneau {
+    left: max(var(--e-3), env(safe-area-inset-left)); right: auto;
+    top: calc(max(var(--e-4), env(safe-area-inset-top)) + 2.5rem); bottom: var(--e-3);
+    width: min(22rem, 46vw); max-height: none; align-content: start;
+    gap: var(--e-1); padding: var(--e-2) var(--e-3); font-size: var(--t-mention);
+  }
+  .casino-titre, .casino-oeuvre { font-size: var(--t-texte); }
+  .casino-tete { order: -2; }
+  .casino-menu { order: -1; }
+  .casino-sous-titres,
+  body:has(.casino-panneau:not([hidden])) .sous-titre {
+    top: auto; bottom: var(--e-3); transform: none; translate: none;
+    left: calc(min(22rem, 46vw) + 2 * var(--e-3)); right: 8.5rem; max-width: none; font-size: var(--t-mention);
+  }
 }
 @media (hover: none) {
   .casino-aide { display: none; }
