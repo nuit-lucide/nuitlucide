@@ -15,7 +15,8 @@ export const SCHEMA = {
   'regard.tactile': nombre(0.3, 3, 1),
   'regard.manette': nombre(0.3, 3, 1),
   'regard.inverser': bascule(),
-  voix: choix(['toutes', 'essentielles', 'aucune'], 'toutes'),
+  // « essentielles » d'office : les réveils des œuvres et les grands moments, sans voix de partout
+  voix: choix(['toutes', 'essentielles', 'aucune'], 'essentielles'),
   volume: nombre(0, 1, 1),
   texte: choix(['normal', 'grand', 'tres-grand'], 'normal'),
   contraste: bascule(),
