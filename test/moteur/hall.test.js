@@ -599,6 +599,9 @@ describe('construireMusee', () => {
     expect(pos.x).toBe(PLAN.porte.x);
     expect(pos.y).toBeGreaterThan(PLAN.porte.hauteur);
     expect(pos.y).toBeLessThan(PLAN.salles[0].hauteur);
+    // entière sous la corniche, au-dessus de l'enseigne « Les salles »
+    expect(pos.y + 0.79).toBeLessThan(5.9);
+    expect(pos.y - 0.79).toBeGreaterThan(PLAN.porte.hauteur + 0.45 + 0.16);
     expect(typeof musee.horloge.maj).toBe('function');
   });
 
