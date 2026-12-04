@@ -65,6 +65,8 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
   opacity: 0; transition: opacity var(--duree-ui) var(--courbe-ui); pointer-events: none;
 }
 .aide.visible { opacity: 1; }
+/* un cartel ouvert en bas à gauche : l'aide se retire le temps de sa lecture (elle passait dessous) */
+body:has(.cartel[data-etat='reveille']) .aide.visible { opacity: 0; }
 
 /* ---- cartel : la plaque du musée, qui apparaît au réveil */
 .hud .cartel {
