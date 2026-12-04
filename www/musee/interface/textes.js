@@ -122,6 +122,7 @@ export const EN = {
   'Ces commandes': 'These controls',
   'H ou ?': 'H or ?',
   'Réglages, puis Commandes': 'Settings, then Controls',
+  'Réglages, puis Affichage': 'Settings, then Display',
   'Changer de vue': 'Switch view',
   'Changer d’épaule': 'Switch shoulder',
   'Réglages, puis Vue': 'Settings, then View',
