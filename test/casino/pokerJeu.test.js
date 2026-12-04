@@ -135,7 +135,7 @@ describe('la table de poker dans la salle', () => {
   it('sans assez de jetons, pas de place à la table', async () => {
     const { ctx, c } = await monter(caisseMemoire(1));
     c.asseoirPoker();
-    expect(ctx.ui.querySelector('.casino-message').textContent).toMatch(/au moins 2 jetons/);
+    expect(ctx.ui.querySelector('.casino-message').textContent).toMatch(/au moins 2\u00a0jetons/);
     c.poker.choisir('recaver');
     c.lever();
   });

@@ -194,12 +194,12 @@ describe('la manette contextuelle du téléphone', () => {
   it('à la machine : Miser −, Miser +, Lancer, Se lever ; la mise change le libellé', async () => {
     const { c, envois } = await monterAvecManette();
     c.asseoirMachine(0);
-    expect(envois.at(-1)).toMatchObject({ mode: 'casino-machine', titre: 'Machine à souvenirs · 1 jeton' });
+    expect(envois.at(-1)).toMatchObject({ mode: 'casino-machine', titre: 'Machine à souvenirs · 1\u00a0jeton' });
     expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus', true);
     envois.at(-1).surAction('miser-plus', false);
     expect(c.machines.mise).toBe(2);
-    expect(envois.at(-1).actions[2].libelle).toBe('Lancer, 2 jetons');
+    expect(envois.at(-1).actions[2].libelle).toBe('Lancer, 2\u00a0jetons');
     const n = envois.length;
     c.machines.menu();
     expect(envois).toHaveLength(n);
@@ -218,7 +218,7 @@ describe('la manette contextuelle du téléphone', () => {
     expect(envois.at(-1).mode).toBe('casino-blackjack');
     expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus');
-    expect(envois.at(-1).titre).toBe('Blackjack · mise 2 jetons');
+    expect(envois.at(-1).titre).toBe('Blackjack · mise 2\u00a0jetons');
     envois.at(-1).surAction('jouer');
     c.maj(0.1);
     expect(c.table.vue.places[1].mise).toBe(2);
@@ -228,7 +228,7 @@ describe('la manette contextuelle du téléphone', () => {
     }
     for (let k = 0; k < 60 && c.table.vue.phase !== 'reglement'; k += 1) c.maj(0.1);
     expect(ids(envois.at(-1))).toEqual(['jouer-2', 'miser-moins', 'miser-plus', 'lever']);
-    expect(envois.at(-1).actions[0].libelle).toBe('Rejouer, 2 jetons');
+    expect(envois.at(-1).actions[0].libelle).toBe('Rejouer, 2\u00a0jetons');
     envois.at(-1).surAction('miser-moins');
     expect(c.table.miseChoisie).toBe(1);
   });

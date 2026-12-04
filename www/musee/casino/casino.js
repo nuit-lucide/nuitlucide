@@ -8,7 +8,7 @@ import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
 import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
-import { chargerStyle, creerInterface, pluriel, URL_STYLE } from './interface.js';
+import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
 import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
@@ -354,7 +354,8 @@ export function creerModuleCasino({
       const cle = JSON.stringify(c);
       if (cle === derniereManette) return;
       derniereManette = cle;
-      ctx.manette?.contexte?.({ ...c, surAction: surActionManette });
+      // le téléphone affiche ces textes tels quels : même typographie que le panneau
+      ctx.manette?.contexte?.({ ...c, titre: typo(c.titre), actions: c.actions?.map((a) => ({ ...a, libelle: typo(a.libelle) })), surAction: surActionManette });
       // l'assise du moteur : par sa méthode si elle existe, sinon dans sa liste (il en surveille les id)
       const nouvelles = actionsAssise(c);
       if (typeof ctx.assise?.changerActions === 'function') ctx.assise.changerActions(nouvelles);
