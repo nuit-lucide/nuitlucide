@@ -129,6 +129,9 @@ export function resumeEntree(entree = {}) {
   return texte.length > 120 ? `${texte.slice(0, 117)}…` : texte;
 }
 
+// Typographie française à l'écran : la ponctuation double et les guillemets restent avec leur mot.
+const fine = (texte) => texte.replace(/ (?=[:;?!»])/g, ' ').replace(/« /g, '« ');
+
 function ligne(doc, classe, texte) {
   const li = doc.createElement('li');
   li.className = classe;
@@ -200,7 +203,7 @@ export function monterAssistant(
       ...liste.map((s) => {
         const b = doc.createElement('button');
         b.type = 'button';
-        b.textContent = s;
+        b.textContent = fine(s); // la question envoyée, elle, reste telle quelle
         b.addEventListener('click', () => {
           champ.value = s;
           formulaire.requestSubmit();
