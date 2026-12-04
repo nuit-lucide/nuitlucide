@@ -118,7 +118,7 @@ export function creerFileVoix() {
     filtrer(fn = null) {
       filtre = fn;
       if (!fn) return null;
-      attente = attente.filter(fn);
+      attente = attente.filter((v) => fn(v));
       return courante && !fn(courante) ? courante : null;
     },
     get courante() {
