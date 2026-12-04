@@ -111,6 +111,13 @@ describe('protocole de la manette (contrat avec le serveur)', () => {
     expect(lireTelephone('{"t":"aller"}')).toBeNull();
   });
 
+  it('lit aussi la manette contextuelle de l’écran arrivée en trame binaire', () => {
+    const contexte = { t: 'ctx', mode: 'assis', titre: 'Table', actions: [{ id: 'se-lever', libelle: 'Se lever' }] };
+    const octets = new TextEncoder().encode(JSON.stringify(contexte));
+    expect(lireEcran(octets)).toEqual(contexte);
+    expect(lireEcran(octets.buffer)).toEqual(contexte);
+  });
+
   it('lit aussi les messages binaires', () => {
     const octets = new TextEncoder().encode('{"t":"p","x":0.5,"y":0.25}');
     expect(lireTelephone(octets.buffer)).toEqual({ t: 'p', x: 0.5, y: 0.25 });

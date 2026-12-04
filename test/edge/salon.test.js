@@ -116,6 +116,32 @@ describe('salon de manette (Durable Object)', () => {
     expect(role.fermeture).toEqual({ code: 1008, raison: 'role inconnu' });
   });
 
+  it('ne relaie pas une manette contextuelle invalide, sans couper l’écran', async () => {
+    const { s, ouvrir } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const avant = tel.recus.length;
+    const neuf = Array.from({ length: 9 }, (_, k) => ({ id: `a${k}`, libelle: 'A' }));
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'poker', actions: neuf }));
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'Poker' }));
+    expect(tel.recus).toHaveLength(avant);
+    expect(ecran.fermeture).toBeNull();
+    // le message valide suivant passe
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'poker', actions: neuf.slice(0, 8) }));
+    expect(tel.recus.at(-1).actions).toHaveLength(8);
+  });
+
+  it('garde le téléphone à 1 Ko même quand l’écran a droit à 2 Ko', async () => {
+    const { s, ouvrir } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const message = `{"t":"v","ms":60,"bourrage":"${'x'.repeat(1500)}"}`;
+    s.webSocketMessage(ecran, message);
+    expect(ecran.fermeture).toBeNull(); // 1,5 Ko : permis à l'écran
+    s.webSocketMessage(tel, message);
+    expect(tel.fermeture).toEqual({ code: 1009, raison: 'message trop gros' });
+  });
+
   it('limite le téléphone à 60 messages par seconde et coupe les messages trop gros', async () => {
     const { s, ouvrir, avancer } = salon();
     const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
