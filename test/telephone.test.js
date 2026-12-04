@@ -3,10 +3,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nettoyer } from '../src/manette/manette.js';
+import { nettoyer, nettoyerEcran } from '../src/manette/manette.js';
 import { EMOTES } from '../www/musee/multi/protocole.js';
 import { TEXTES_EMOTES } from '../www/musee/multi/calque.js';
-import { brancherPleinEcran, cadencer, codeDepuisChemin, demarrerTelephone, vecteurJoystickTel } from '../www/telephone.js';
+import { brancherPleinEcran, cadencer, codeDepuisChemin, demarrerTelephone, lireContexte, vecteurJoystickTel } from '../www/telephone.js';
 
 const page = readFileSync(path.resolve('www/manette.html'), 'utf8')
   .match(/<body[^>]*>([\s\S]*)<\/body>/)[1]
@@ -392,5 +392,72 @@ describe('le confort de la manette', () => {
     brancherPleinEcran(bouton, { documentElement: {} })();
     brancherPleinEcran(null, document)();
     expect(bouton.hidden).toBe(true);
+  });
+});
+
+describe('la manette de l’endroit', () => {
+  const TABLE = { t: 'ctx', mode: 'casino-blackjack', titre: 'Blackjack · mise 2 jetons', actions: [{ id: 'tirer', libelle: 'Tirer', style: 'principal' }, { id: 'rester', libelle: 'Rester' }, { id: 'lever', libelle: 'Se lever' }] };
+  const el = (s) => document.querySelector(s);
+  const proposes = () => [...document.querySelectorAll('#actions-contexte button')].map((b) => b.textContent);
+  const appuyer = (id) => {
+    geste(el(`#actions-contexte [data-bouton="${id}"]`), 'pointerdown', 0, 0);
+    geste(el(`#actions-contexte [data-bouton="${id}"]`), 'pointerup', 0, 0);
+  };
+
+  it('remplace Lampe, A et Courir par les actions de la table, et chacune répond', () => {
+    const t = connecter();
+    t.vibrations.length = 0;
+    t.relais.recevoir(TABLE);
+    expect(proposes()).toEqual(['Tirer', 'Rester', 'Se lever']);
+    expect([el('#actions-marche').hidden, el('#actions-contexte').hidden, el('#contexte-titre').textContent]).toEqual([true, false, 'Blackjack · mise 2 jetons']);
+    expect(el('#actions-contexte [data-bouton="tirer"]').dataset.style).toBe('principal');
+    expect(t.vibrations).toEqual([30]);
+    appuyer('rester');
+    expect(t.relais.messages()).toEqual([{ t: 'b', id: 'rester', appui: true }, { t: 'b', id: 'rester', appui: false }]);
+    for (const d of t.relais.envoyes) expect(nettoyer(d)).toEqual(JSON.parse(d));
+    // ce que la table envoie passe bien le relais
+    expect(nettoyerEcran(JSON.stringify(TABLE))).toEqual(TABLE);
+  });
+
+  it('rend la manette de marche quand le visiteur se lève ou que la liaison tombe', () => {
+    const t = connecter();
+    for (const retour of [{ t: 'ctx', mode: 'libre', actions: [] }, { t: 'ctx', mode: 'marche', actions: TABLE.actions }, { t: 'ctx', mode: 'casino-poker' }]) {
+      t.relais.recevoir(TABLE);
+      t.relais.recevoir(retour);
+      expect([el('#actions-marche').hidden, proposes(), el('#commandes').hasAttribute('data-contexte'), el('#contexte-titre').hidden], retour.mode).toEqual([false, [], false, true]);
+    }
+    t.relais.recevoir(TABLE);
+    t.relais.fermer();
+    expect([el('#actions-marche').hidden, proposes()]).toEqual([false, []]);
+  });
+
+  it('annonce une œuvre à portée sans changer de boutons ni vibrer', () => {
+    const t = connecter();
+    t.vibrations.length = 0;
+    t.relais.recevoir({ t: 'ctx', mode: 'libre', titre: 'La pluie partagée', actions: [{ id: 'a', libelle: 'Ouvrir', style: 'principal' }] });
+    expect(el('#contexte-titre').textContent).toBe('La pluie partagée · A : Ouvrir');
+    expect([el('#actions-marche').hidden, proposes(), t.vibrations]).toEqual([false, [], []]);
+  });
+
+  it('relâche ce qui était enfoncé avant de changer les boutons', () => {
+    const t = connecter();
+    geste(el('[data-bouton="courir"]'), 'pointerdown', 0, 0);
+    t.relais.recevoir(TABLE);
+    geste(el('#actions-contexte [data-bouton="tirer"]'), 'pointerdown', 0, 0);
+    t.relais.recevoir({ ...TABLE, actions: [{ id: 'rester', libelle: 'Rester' }] });
+    expect(t.relais.messages().map((m) => `${m.id} ${m.appui}`)).toEqual(['courir true', 'courir false', 'tirer true', 'tirer false']);
+    geste(el('#actions-contexte [data-bouton="rester"]'), 'pointerdown', 0, 0);
+    montrer('hidden');
+    expect(t.relais.messages().at(-1)).toEqual({ t: 'b', id: 'rester', appui: false });
+  });
+
+  it('garde le doigt sur la même action au clavier, et ignore ce qui est mal formé', () => {
+    const t = connecter();
+    t.relais.recevoir(TABLE);
+    el('#actions-contexte [data-bouton="rester"]').focus();
+    t.relais.recevoir({ ...TABLE, titre: 'Blackjack · mise 3 jetons' });
+    expect(document.activeElement.dataset.bouton).toBe('rester');
+    expect(lireContexte({ mode: 'assis', titre: 5, actions: [{ id: 'A!', libelle: 'x' }, { id: 'ok' }, null, { id: 'menu', libelle: 'Se lever' }] })).toEqual({ marche: false, titre: '', actions: [{ id: 'menu', libelle: 'Se lever' }] });
+    expect(lireContexte({ mode: 'assis', actions: 'non' }).marche).toBe(true);
   });
 });
