@@ -172,6 +172,11 @@ describe('la table de blackjack', () => {
   it('les raccourcis affichés : 2 pour miser 2 jetons, T pour tirer, Q pour se lever', async () => {
     const { ctx, c } = await monter();
     c.asseoirTable(0);
+    // l'aide d'une ligne nomme les touches de la table
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(typo(AIDE.table));
+    for (const touche of ['T\u00a0: tirer', 'R\u00a0: rester', 'D\u00a0: doubler', 'Échap ou Q\u00a0: se lever']) {
+      expect(ctx.ui.querySelector('.casino-aide').textContent).toContain(touche);
+    }
     const bouton = (id) => ctx.ui.querySelector(`.casino-action[data-action="${id}"]`);
     expect(bouton('miser-2').textContent).toBe(`Miser 2\u00a0jetons · 2`);
     expect(bouton('miser-10').getAttribute('aria-keyshortcuts')).toBe('0');

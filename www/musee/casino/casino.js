@@ -27,8 +27,8 @@ export const MANIFESTE_VOIX = 'https://medias.nuitlucide.fr/audio/croupier/croup
 export const RAYON_INVITE = 1.1;
 export const AIDE = {
   machine: 'Espace : tirer le levier · − et + : la mise · Échap ou Q : se lever',
-  table: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever',
-  poker: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever avec son tapis',
+  table: '1, 2, 5, 0 : miser · T : tirer · R : rester · D : doubler · C : conseil · Espace : rejouer · Échap ou Q : se lever',
+  poker: 'S : suivre · R : relancer · T : tapis · X : se coucher · C : mes chances · Espace : main suivante · Échap ou Q : se lever avec son tapis',
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
