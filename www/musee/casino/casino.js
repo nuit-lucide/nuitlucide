@@ -189,6 +189,7 @@ export function creerModuleCasino({
     let changeDePlace = false;
     const table = creerJeuTable({
       salle,
+      reduit,
       places,
       croupier,
       poseCroupier,
@@ -215,7 +216,7 @@ export function creerModuleCasino({
       },
     });
 
-    const poker = creerJeuPoker({ salle, table: disp.poker, places: salle.placesPoker, caisse, voix, sons, ui, creerPartie: (n) => creerPokerSolo({ tapis: n }) });
+    const poker = creerJeuPoker({ salle, reduit, table: disp.poker, places: salle.placesPoker, caisse, voix, sons, ui, creerPartie: (n) => creerPokerSolo({ tapis: n }) });
 
     // l'heure où le visiteur s'est assis : la touche (ou le bouton A) qui l'a fait asseoir arrive aussi
     // aux écouteurs du casino, juste après ceux du moteur ; elle ne doit pas tirer le levier.

@@ -28,13 +28,13 @@ export function lignePoker(vue) {
   return `Pot : ${vue.pot} · Votre tapis : ${moi?.tapis ?? 0}. ${autres.join(' · ')}. ${tour}`.trim();
 }
 
-export function creerJeuPoker({ salle, table, places, croupier = null, caisse, voix, sons, ui, creerPartie }) {
+export function creerJeuPoker({ salle, table, places, croupier = null, caisse, voix, sons, ui, creerPartie, reduit = false }) {
   let partie = null;
   let vue = null;
   let t = 0;
   let enMouvement = false;
   // les cartes partent du centre de la table
-  const donne = creerDonne({ salle, debut: C0, fin: C1, depart: { x: table.x, z: table.z }, ecart: 0.12, quandPosee: () => sons?.carte() });
+  const donne = creerDonne({ salle, debut: C0, fin: C1, depart: { x: table.x, z: table.z }, ecart: 0.12, reduit, quandPosee: () => sons?.carte() });
 
   function recalculer() {
     const entrees = [];
