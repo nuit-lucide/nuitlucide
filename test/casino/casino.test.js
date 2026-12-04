@@ -232,6 +232,19 @@ describe('le carnet de succès', () => {
   });
 });
 
+describe('le nom du panneau', () => {
+  it('dit où l’on est assis : machine, table de blackjack, poker', () => {
+    const calque = document.createElement('div');
+    const ui = creerInterface(calque);
+    const panneau = calque.querySelector('.casino-panneau');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs');
+    ui.ouvrir('Table de blackjack', 'aide');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs, Table de blackjack');
+    ui.ouvrir('', 'aide');
+    expect(panneau.getAttribute('aria-label')).toBe('Casino des souvenirs');
+  });
+});
+
 describe('la typographie française des textes affichés', () => {
   it('insécable avant « : ; ! ? », à l’intérieur des guillemets, sans toucher aux adresses ni aux heures', () => {
     const n = '\u00a0';
