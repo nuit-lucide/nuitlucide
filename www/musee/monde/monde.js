@@ -258,7 +258,7 @@ export function creerModuleMonde({
     st.momentDecrit = moment;
     st.ciel.pointFaceBaie(st.point);
     const langue = langueVisiteur(doc, fenetre?.localStorage);
-    return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }));
+    return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }), langue);
   }
 
   // une texture de la Terre au GPU par image ; toutes envoyées : la Terre les prend
@@ -334,6 +334,7 @@ export function creerModuleMonde({
     st.panneau = monterBorne(st.calque, {
       ...traduireChoix(st.choix, st.langue),
       textes: textesDe(st.langue),
+      langue: st.langue,
       envoyer,
       doc,
       surDepot: (s) => {

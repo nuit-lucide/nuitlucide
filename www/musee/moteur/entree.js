@@ -19,6 +19,8 @@ export function sansWebGL(doc = globalThis.document) {
 
 // panneau de la manette (QR et liaison), servi à la racine du site
 export const URL_MANETTE = '/manette.js';
+// sans WebGL : l'image de repli de la baie sur la Terre (pôle monde), montrée sous le message
+export const URL_REPLI_BAIE = '/musee/monde/repli.js';
 
 // modules du jeu, demandés tous en même temps au clic (sinon ils arrivent en cascade, import après import)
 export const MODULES = [
@@ -50,6 +52,7 @@ export function monterEntree({
   fenetre = globalThis.window,
   charger = () => import('./jeu.js'),
   chargerManette = () => import(/* @vite-ignore */ URL_MANETTE),
+  chargerRepli = () => import(/* @vite-ignore */ URL_REPLI_BAIE),
 } = {}) {
   const bouton = doc.querySelector('#entrer');
   const sansSon = doc.querySelector('#entrer-sans-son');
@@ -72,6 +75,7 @@ export function monterEntree({
     panneau.hidden = true;
   }
   let lance = null;
+  let repliMontre = false;
   // avecSon : le contexte audio naît dans le clic (le navigateur l'exige) ; sans le son, aucun son ne part
   // express : la visite express de 90 s part dès que le musée est prêt
   const entrer = (avecSon = false, { express = false } = {}) => {
@@ -87,7 +91,18 @@ export function monterEntree({
       }
     }
     if (sansWebGL(doc)) {
-      if (message) message.textContent = 'Ton navigateur ne peut pas afficher la 3D. La visite sans 3D raconte les mêmes souvenirs.';
+      if (message) {
+        message.textContent = 'Ton navigateur ne peut pas afficher la 3D. La visite sans 3D raconte les mêmes souvenirs.';
+        // une seule fois ; un fichier absent ou en panne ne change rien au message
+        if (!repliMontre) {
+          repliMontre = true;
+          const langue = doc.documentElement?.lang?.startsWith('en') ? 'en' : 'fr';
+          void Promise.resolve()
+            .then(chargerRepli)
+            .then((m) => m.montrerRepliBaie(message.parentNode, { langue }))
+            .catch(() => {});
+        }
+      }
       return Promise.resolve(null);
     }
     doc.body.classList.add('en-visite');

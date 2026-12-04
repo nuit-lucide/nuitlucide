@@ -110,7 +110,8 @@ const el = (doc, nom, attributs = {}, texte = null) => {
 
 // le cartel rendu, avec les classes du site (même dessin que les cartels des œuvres) ; son texte reste en français
 export function elementCartel(doc, s, t = FR) {
-  const c = el(doc, 'article', { class: 'cartel cartel-futur monde-cartel', 'data-etat': 'reveille' });
+  // écrit en français, comme tous les cartels : lang le dit au lecteur d'écran sur le site en anglais
+  const c = el(doc, 'article', { class: 'cartel cartel-futur monde-cartel', 'data-etat': 'reveille', lang: 'fr' });
   c.append(
     el(doc, 'h3', { class: 'cartel-titre' }, s.titre ?? ''),
     el(doc, 'p', { class: 'cartel-qui' }, s.qui ?? ''),
@@ -123,9 +124,10 @@ export function elementCartel(doc, s, t = FR) {
 
 // le panneau de la borne, dans le calque d'interface ; rend { element, fermer, action }
 // textes : ceux de la langue du site (langue.js), le français par défaut
-export function monterBorne(calque, { titre = FR.titre, intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document, textes: t = FR } = {}) {
+export function monterBorne(calque, { titre = FR.titre, intro = '', etapes = [], envoyer = globalThis.fetch, surDepot = () => {}, surFermer = () => {}, doc = globalThis.document, textes: t = FR, langue = 'fr' } = {}) {
   const parcours = creerParcours(etapes);
-  const racine = el(doc, 'section', { class: 'monde-borne', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'monde-borne-titre' });
+  // lang : la langue des textes du panneau (la page peut rester marquée en français quand le site est en anglais)
+  const racine = el(doc, 'section', { class: 'monde-borne', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'monde-borne-titre', lang: langue });
   const tete = el(doc, 'h2', { id: 'monde-borne-titre', class: 'monde-borne-titre' }, titre);
   const corps = el(doc, 'div', { class: 'monde-borne-corps' });
   racine.append(tete, corps);
