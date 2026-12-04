@@ -144,6 +144,7 @@ export function monterReglages({
   bouton.textContent = T('Réglages');
   if (!tactile) bouton.title = T('Réglages (Échap)');
   bouton.setAttribute('aria-haspopup', 'dialog');
+  if (!tactile) bouton.setAttribute('aria-keyshortcuts', 'Escape');
   conteneur.append(bouton);
 
   const dialogue = doc.createElement('dialog');
