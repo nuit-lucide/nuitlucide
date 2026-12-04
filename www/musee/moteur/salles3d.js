@@ -159,20 +159,15 @@ function galerie(kit, murs) {
   const V = VERRIERES_GALERIE;
   const trous = [];
   const verrieres = [];
-  const bancs = [];
   const boites = [];
   for (let z = GALERIE.z1 - 7; z > GALERIE.z0 + 4; z -= V.pas) {
     trous.push({ x: 0, z, largeur: V.largeur, profondeur: V.profondeur, puits: V.puits });
     verrieres.push(new THREE.PlaneGeometry(V.largeur, V.profondeur).rotateX(Math.PI / 2).translate(0, GALERIE.hauteur + V.puits - 0.02, z));
-    // un banc entre deux verrières, jamais sur le seuil de la salle des 20 ans (il barrait la porte de la baie)
-    if (z - 6 - 1.2 > GALERIE.z0 + 1) {
-      bancs.push(new THREE.BoxGeometry(0.7, 0.45, 2.4).translate(0, 0.225, z - 6));
-      boites.push(boiteCentree(0, z - 6, 0.7, 2.4));
-    }
+    // pas de banc ici : ceux de la galerie sont posés par le monde (les deux se croisaient)
   }
   const g = coque(kit, r, murs, AMBIANCES.defaut, { trous });
   const verre = Object.assign(new THREE.Mesh(fusion(verrieres), verreDeVerriere(kit.tm, kit.doc)), { name: 'verrieres-galerie', renderOrder: 7, userData: { coque: true } });
-  g.add(verre, new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
+  g.add(verre);
   return { groupe: g, boites };
 }
 

@@ -64,10 +64,9 @@ describe('les salles autour du hall', () => {
     expect(carte.mock.calls[19][0]).toEqual({ annee: 2026 });
     expect(salles.zones.get('galerie').groupe.children.length).toBeGreaterThan(0);
     expect(salles.zoneDe(0, (GALERIE.z0 + GALERIE.z1) / 2)).toBe('galerie');
-    // les bancs de la galerie restent dans la galerie : aucun sur le seuil de la salle des 20 ans
+    // aucun banc du moteur dans la galerie : ceux du monde suffisent (ils se croisaient)
     const bancs = salles.boites.filter((b) => b.maxX - b.minX === 0.7 && Math.abs(b.maxZ - b.minZ - 2.4) < 1e-9);
-    expect(bancs.length).toBe(3);
-    for (const b of bancs) expect(b.minZ).toBeGreaterThan(GALERIE.z0 + 1);
+    expect(bancs).toEqual([]);
   });
 
   it('ouvre la baie sur la salle des 20 ans, et la construit sans porte en double', () => {
