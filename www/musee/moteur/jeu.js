@@ -448,8 +448,17 @@ export function lancerJeu({
     // PointerLockControls émet lock et unlock avant de changer isLocked : on suit l'événement, pas l'état
     souris.addEventListener('lock', () => aide?.classList.remove('visible'));
     souris.addEventListener('unlock', () => aide?.classList.add('visible'));
-    // Échap libère la souris : il rend aussi la main pendant la visite express
+    // Échap libère la souris : il rend aussi la main pendant la visite express ; bouger franchement la souris aussi
     souris.addEventListener('unlock', () => reprendreMain());
+    let elan = 0;
+    doc.addEventListener('mousemove', (e) => {
+      if (!express.actif || !souris.isLocked) {
+        elan = 0;
+        return;
+      }
+      elan += Math.abs(e.movementX ?? 0) + Math.abs(e.movementY ?? 0);
+      if (elan > 240) reprendreMain();
+    });
     aide?.classList.toggle('visible', !souris.isLocked);
   } else {
     const joy = doc.querySelector('#joystick');

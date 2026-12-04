@@ -1074,6 +1074,21 @@ describe('lancerJeu : la visite express', () => {
     expect(jeu.lancerExpress([{ oeuvre: 'inconnue' }])).toBe(false);
   });
 
+  it('souris verrouillée : un petit geste ne l’arrête pas, un franc mouvement rend la main', async () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    await jeu.fiches;
+    jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
+    const bouger = (dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0 }));
+    bouger(30);
+    expect(jeu.express.actif).toBe(true);
+    for (let i = 0; i < 10; i++) bouger(30);
+    expect(jeu.express.actif).toBe(false);
+    bouger(30);
+  });
+
   it('l’option express de l’entrée lance la visite, lampe allumée', async () => {
     ici.renderer = fauxRenderer();
     const canvas = preparerPage();
