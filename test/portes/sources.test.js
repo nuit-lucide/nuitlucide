@@ -147,6 +147,12 @@ describe('les pages relues au navigateur', () => {
     expect(bilan().phrase).toContain('relues au navigateur');
   });
 
+  it('cherchent les preuves attendues de chaque page, et rien d’autre', () => {
+    for (const r of bilan().racines.filter((x) => x.relecture)) {
+      expect(r.relecture.preuves.map((p) => p.texte), r.source).toEqual(PREUVES[r.source]);
+    }
+  });
+
   it('ne s’appliquent ni à une autre adresse ni à une page que le robot a lue', () => {
     const [o] = racinesDe(musee.oeuvres);
     const releve = { resultats: [{ id: o.id, source: o.racine.source, verdict: 'confirmee', statut: 200, preuves: [] }] };
