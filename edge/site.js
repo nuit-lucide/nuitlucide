@@ -222,6 +222,27 @@ export function creerSite({
     return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
   }
 
+  // /edge.txt : le même état, lisible dans un terminal (80 colonnes)
+  async function etatTexte(requete, url, env, ctx) {
+    const e = await (await etat(requete, url, env, ctx)).json();
+    const o = e.origine;
+    const copie = e.copie_de_secours_accueil ? `accueil recopié le ${e.copie_de_secours_accueil}` : 'aucune';
+    const lignes = [
+      "Nuit Lucide, servie depuis l'edge (Cloudflare Workers)",
+      '',
+      `  centre de données   ${e.centre ?? 'inconnu'}`,
+      `  version             ${e.version}`,
+      o.statut ? `  origine             ${o.statut} en ${o.ms} ms (mesuré à l'instant, /sante)` : `  origine             injoignable après ${o.ms} ms : l'edge sert ses copies`,
+      `  copie de secours    ${copie}`,
+      `  lucioles en ligne   ${e.lucioles_en_ligne ?? 'inconnu'}`,
+      '',
+      `  heure               ${e.heure}`,
+      `  en JSON             ${url.origin}/edge.json`,
+    ];
+    const texte = new Response(`${lignes.join('\n')}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' } });
+    return avecEntetes(texte, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
+  }
+
   async function multiSocket(requete, url, env) {
     if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
     if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
@@ -321,6 +342,8 @@ export function creerSite({
         return lucioles(url, env, ctx);
       case 'etat':
         return etat(requete, url, env, ctx);
+      case 'etat-texte':
+        return etatTexte(requete, url, env, ctx);
       case 'multi-socket':
         return multiSocket(requete, url, env);
       case 'manette-qr':
