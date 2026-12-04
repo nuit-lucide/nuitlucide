@@ -81,3 +81,33 @@
     max-height: calc(100vh - var(--e-7) - var(--e-6) - var(--e-2) - var(--e-4));
   }
 }
+/* téléphone en paysage (écran bas) : les boutons de l'interface forment une colonne à droite ;
+   le sous-titre et le panneau de la borne restent à sa gauche, et le panneau prend toute la hauteur */
+@media (min-width: 721px) and (max-height: 30rem) {
+  .monde-sous-titre {
+    top: var(--e-8);
+    right: auto;
+    margin: 0;
+    max-width: calc(100vw - 2 * var(--marge) - 16rem);
+  }
+  .monde-borne {
+    top: var(--e-7);
+    left: var(--marge);
+    right: auto;
+    width: min(var(--largeur-cartel), calc(100vw - 2 * var(--marge) - 16rem));
+    max-height: calc(100vh - var(--e-7) - var(--e-4));
+  }
+  body:has(.monde-borne) .monde-sous-titre { max-width: calc(100vw - 2 * var(--marge) - 16rem); }
+}
+/* téléphone, borne ouverte : le panneau couvre l'écran ; le sous-titre passe devant lui, en bas, le temps
+   de la réplique (il ne capte pas le doigt) */
+@media (max-width: 720px), (max-height: 30rem) {
+  body:has(.monde-borne) .monde-sous-titre {
+    top: auto;
+    bottom: var(--e-4);
+    /* opaque : le texte du panneau ne doit pas transparaître sous la réplique */
+    background: var(--nuit-900);
+    outline: 1px solid var(--nuit-500);
+    z-index: 41;
+  }
+}
