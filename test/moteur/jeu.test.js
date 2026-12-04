@@ -74,12 +74,12 @@ function preparerPage() {
 }
 
 // lance le jeu et rend une boucle pilotable
-function lancer({ fenetre = fausseFenetre(), params, sansPage = false, verrouille = false, importerModule = async () => ({ default: null }) } = {}) {
+function lancer({ fenetre = fausseFenetre(), params, sansPage = false, verrouille = false, importerModule = async () => ({ default: null }), ...autres } = {}) {
   ici.renderer = fauxRenderer();
   const canvas = sansPage ? document.createElement('canvas') : preparerPage();
   // la souris déjà verrouillée sur la scène (le clic « Entrer » l'a demandé)
   if (verrouille) verrou(canvas);
-  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
+  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...autres, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
   let now = 1000;
   const images = (n, ecart = 1000 / 60) => {
     for (let i = 0; i < n; i++) {
@@ -1064,10 +1064,7 @@ describe('lancerJeu : la visite express', () => {
   });
 
   it('souris verrouillée : un petit geste ne l’arrête pas, un franc mouvement rend la main', async () => {
-    ici.renderer = fauxRenderer();
-    const canvas = preparerPage();
-    verrou(canvas);
-    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    const { jeu } = lancer({ verrouille: true, params: '' });
     await jeu.fiches;
     jeu.lancerExpress([{ x: 0, z: 0, pause: 5 }]);
     const bouger = (dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0 }));
@@ -1079,14 +1076,7 @@ describe('lancerJeu : la visite express', () => {
   });
 
   it('l’option express de l’entrée lance la visite, lampe allumée', async () => {
-    ici.renderer = fauxRenderer();
-    const canvas = preparerPage();
-    const fenetre = fausseFenetre();
-    const jeu = lancerJeu({ canvas, doc: document, fenetre, params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), express: true });
-    let now = 1000;
-    const images = (n) => {
-      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
-    };
+    const { jeu, fenetre, images } = lancer({ params: '', express: true });
     // la lampe éteinte avant le départ : la visite la rallume
     clavier(fenetre, 'keydown', 'KeyF');
     expect(jeu.torche.allumee).toBe(false);
