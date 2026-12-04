@@ -31,6 +31,14 @@ describe('la machine à souvenirs au terminal', () => {
     for (const l of r.text.split('\n')) expect(displayWidth(l)).toBeLessThanOrEqual(80);
   });
 
+  it('montre aussi un souvenir sans année ni résumé, sans trou dans le cadre', () => {
+    const nu = { oeuvres: [{ id: 'nu', titre: 'Un souvenir nu', salle: 'x' }], nomSalle: () => 'Réserve' };
+    const texte = texteMachine(nu, { site: 'https://musee.test' });
+    expect(texte).toContain('Un souvenir nu');
+    expect(texte).not.toMatch(/undefined|\(\)/);
+    expect(texte).toContain('curl -sL https://musee.test/oeuvre/nu');
+  });
+
   it('envoie le navigateur à la machine, et le dit quand les collections sont vides', async () => {
     const { app } = appMcp();
     const r = await request(app).get('/tirage').set({ Accept: 'text/html', 'User-Agent': 'Mozilla/5.0' });
