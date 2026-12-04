@@ -69,7 +69,11 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   function focaliser(i) {
     if (!boutons.length) return;
     choix = (i + boutons.length) % boutons.length;
-    boutons.forEach((b, k) => b.classList.toggle('choisi', k === choix));
+    // barre d'outils à tabulation itinérante : Tab entre dans la barre sur le bouton choisi, les flèches s'y déplacent
+    boutons.forEach((b, k) => {
+      b.classList.toggle('choisi', k === choix);
+      b.tabIndex = k === choix ? 0 : -1;
+    });
     boutons[choix].focus?.({ preventScroll: true });
   }
 
