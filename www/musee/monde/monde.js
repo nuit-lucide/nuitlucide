@@ -22,6 +22,8 @@ export const ACTIONS_BORNE = actionsBorne('fr');
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
+// distance (m) à la baie d'où la Terre se voit encore par sa porte : la salle qui la précède, pas la galerie
+export const PORTEE_TERRE = 15;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
 export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 // phases (radians) et rotation de la Terre pour les vues imposées
@@ -578,10 +580,11 @@ export function creerModuleMonde({
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
-      const visibleBaie = ctx.zones?.visible?.('baie');
-      // aussi depuis la galerie : par les portes alignées, la Terre luit au bout de la perspective (elle ne coûte
-      // que les pixels vus par une ouverture)
-      st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
+      // la Terre est dessinée au fond du ciel : seulement dans la baie et dans la salle qui la précède, d'où l'on voit
+      // la vitre par la porte. Plus loin, les salles que le moteur ne dessine pas laissent voir le fond par leurs
+      // portes, et la Terre y apparaîtrait à travers les murs
+      const versLaBaie = ctx.zones?.visible ? Boolean(ctx.zones.visible('baie')) : true;
+      st.ciel.etat.terreVisible = dansLaBaie(pos, st.baie) || (versLaBaie && procheDeLaBaie(pos, st.baie, PORTEE_TERRE));
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       if (!st.calme) st.tempsCiel += dt;
       st.ciel.maj(o, ctx.camera, ev, st.tempsCiel);

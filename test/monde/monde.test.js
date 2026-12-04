@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS, PORTEE_TERRE } from '../../www/musee/monde/monde.js';
 import { PHASE_CALME, PHASE_JOUR, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -148,6 +148,28 @@ describe('creerModuleMonde', () => {
     ctx.camera.position.set(0, 1.62, -60);
     m.surImage(0.016, ctx);
     expect(m.etat.ciel.etat.terreVisible).toBe(true);
+    m.demonter();
+  });
+
+  it('la Terre ne se voit que de la baie et de la salle qui la précède, jamais depuis la galerie', () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    const voit = (z, baieVue = true) => {
+      ctx.zones.visible.mockReturnValue(baieVue);
+      ctx.camera.position.set(0, 1.62, z);
+      m.surImage(0.016, ctx);
+      return m.etat.ciel.etat.terreVisible;
+    };
+    // galerie : la baie peut être « visible » par les portails, mais les salles non dessinées laisseraient voir la Terre
+    expect(voit(-50)).toBe(false);
+    expect(voit(-56)).toBe(false);
+    // salle des 20 ans, devant la porte de la baie
+    expect(voit(-62)).toBe(true);
+    expect(voit(-62, false)).toBe(false);
+    // dans la baie, toujours
+    expect(voit(-80, false)).toBe(true);
+    expect(PORTEE_TERRE).toBeLessThan(16);
     m.demonter();
   });
 
