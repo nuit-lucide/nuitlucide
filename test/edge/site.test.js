@@ -133,6 +133,19 @@ describe('site à l’edge : fichiers statiques', () => {
     expect(assets.vus).toEqual(['/_fichiers.json', '/credits.html']);
   });
 
+  it('si la liste des fichiers est illisible, essaie chaque fichier possible plutôt que d’échouer', async () => {
+    const { demander, assets } = monter();
+    const lire = assets.fetch.bind(assets);
+    assets.fetch = async (requete) => {
+      if (new URL(requete.url).pathname === '/_fichiers.json') throw new Error('lecture impossible');
+      return lire(requete);
+    };
+    const r = await demander('/credits');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('<h1>Crédits</h1>');
+    expect(assets.vus).toContain('/credits.html');
+  });
+
   it('renvoie un navigateur venu en http vers https', async () => {
     const { demander } = monter();
     const r = await demander('http://nuitlucide.fr/musee/');
