@@ -16,6 +16,7 @@ import {
   orienterCamera,
   REGARD_MANETTE,
   regarderManette,
+  inverserSouris,
 } from './controles.js';
 import { auPlusTard, brancherAssets, envoyerTextures, idsAvecObjet, lireManifeste, texturesDe } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
@@ -27,9 +28,11 @@ import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
 import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from './guidage.js';
 import { creerReglages } from '../interface/reglages.js';
 import { creerModules } from './modules.js';
+import { creerTroisieme } from './troisieme.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
+import { PARCOURS_EXPRESS, creerExpress, monterBandeauExpress, preparerParcours } from './express.js';
 import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
 import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
@@ -68,6 +71,7 @@ export function lancerJeu({
   importerModule = (url) => import(/* @vite-ignore */ url),
   audio = null,
   importerSucces = () => import(/* @vite-ignore */ URL_SUCCES),
+  express: demandeExpress = false,
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -197,6 +201,41 @@ export function lancerJeu({
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
   });
+  // ---- la visite express (bouton de l'entrée, ou ?visite=express) : un trajet en données, joué en 90 s environ
+  const resoudreEtape = (e) => {
+    const places = salles?.plan.places ?? [];
+    if (e.salle) return entreeDeSalle(places.find((s) => s.id === e.salle));
+    const expo = salles?.plan.exposition ?? [];
+    if (e.phare) {
+      const o = expo.find((x) => x.salle.id === e.phare)?.oeuvres[0];
+      return o ? devant(o) : null;
+    }
+    const o = [...exposees, ...expo.flatMap((x) => x.oeuvres)].find((x) => x.id === e.oeuvre);
+    return o ? devant(o) : null;
+  };
+  let reprendreMain = () => false;
+  const bandeauExpress = monterBandeauExpress(doc, () => reprendreMain());
+  const express = creerExpress({
+    surEtape: (p) => bandeauExpress.texte(p.texte),
+    // la main reprise (ou la fin) : on reste où l'on est, la caméra garde son regard
+    surFin: () => {
+      bandeauExpress.cacher();
+      doc.body.classList.remove('visite-express');
+      Object.assign(etat, { vx: 0, vz: 0 });
+      imposerRegard();
+    },
+  });
+  reprendreMain = () => express.arreter('main');
+  const lancerExpress = (parcours = PARCOURS_EXPRESS) => {
+    modules.assise.rendre();
+    const points = preparerParcours(parcours, resoudreEtape);
+    if (!express.lancer(points)) return false;
+    if (!torche.allumee) basculerLampe();
+    bandeauExpress.montrer(points[0].texte);
+    // pendant la visite : les boutons de marche s'effacent, le bandeau prend leur place (téléphone)
+    doc.body.classList.add('visite-express');
+    return true;
+  };
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
   if (moteur.renderer.initTexture) monde.kit.envoyer = (tex) => void moteur.file.ajouter('texture', () => moteur.renderer.initTexture(tex));
@@ -248,6 +287,30 @@ export function lancerJeu({
 
   // ---- réglages communs (sensibilités, inversion, voix, volume, vue), tenus par l'interface (nl-reglages)
   const reglages = creerReglages({ stockage: fenetre.localStorage, fenetre });
+  // mouvement réduit : le réglage de l'interface (la préférence du système par défaut), appliqué à chaud (balancement de la
+  // tête, champ de vision à la course, lampe qui traîne, œuvres et Veilleur qui bougent)
+  let reduit = Boolean(reglages.valeurs.mouvementReduit);
+  // ---- la vue à la troisième personne (V, bouton « vue », réglage « vue ») : le Veilleur et la caméra à l'épaule
+  const troisieme = creerTroisieme({ scene, torche, calme: () => reduit });
+  let veilleurDemande = false;
+  const appliquerVue = (mode) => {
+    troisieme.basculer(mode === '3e');
+    // le Veilleur de l'atelier, chargé la première fois qu'on passe en troisième personne (sur ordinateur)
+    if (troisieme.actif && !veilleurDemande && assets?.chargerVeilleur) {
+      veilleurDemande = true;
+      void assets.chargerVeilleur().then((g) => troisieme.remplacer(g));
+    }
+    moteur.signalerMouvement?.();
+  };
+  const basculerVue = () => reglages.definir('vue', troisieme.actif ? '1re' : '3e');
+  const vue = {
+    get mode() {
+      return troisieme.actif ? '3e' : '1re';
+    },
+    basculer: basculerVue,
+    // l'épaule de la caméra, à droite ou à gauche (touche C)
+    changerEpaule: () => troisieme.changerEpaule(),
+  };
 
   // ---- modules (jeu.brancher) : un calque DOM pour leur interface ; le ciel et la baie du monde montent dès le hall
   const calqueModules = doc.createElement('div');
@@ -284,6 +347,7 @@ export function lancerJeu({
     oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
     reveiller: (id) => reveil.maj(id, 1, 1),
     reglages,
+    vue,
     dire: (arg, options) => son?.direExterne(arg, options) ?? null,
     aller: (p) => {
       modules.assise.rendre();
@@ -311,8 +375,14 @@ export function lancerJeu({
     if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
+  // un clic ou un doigt sur la scène rend la main pendant la visite express
+  canvas.addEventListener('pointerdown', () => reprendreMain());
   fenetre.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter') guidage.accepter() || final.suivant();
+    // la visite express s'arrête au moindre geste ; la lampe, la vue et l'épaule se règlent sans l'arrêter
+    if (express.actif && !['KeyF', 'KeyV', 'KeyC', 'ShiftLeft', 'ShiftRight'].includes(e.code)) reprendreMain();
+    if (e.code === 'KeyV' && !e.repeat) basculerVue();
+    else if (e.code === 'KeyC' && !e.repeat && troisieme.actif) troisieme.changerEpaule();
+    else if (e.code === 'Enter') guidage.accepter() || final.suivant();
     // Échap qui a servi (guide refusé, visiteur relevé) n'ouvre pas les réglages de l'interface
     else if (e.code === 'Escape' && (guidage.refuser() || modules.assise.rendre())) e.preventDefault?.();
   });
@@ -374,6 +444,7 @@ export function lancerJeu({
   if (!tactile) {
     souris = new PointerLockControls(camera, canvas);
     souris.pointerSpeed = 0.8 * reglages.valeurs['regard.souris'];
+    inverserSouris(souris, () => reglages.valeurs['regard.inverser']);
     // le verrou a pu être demandé au clic « Entrer », avant la création des contrôles
     if (doc.pointerLockElement === canvas) souris.isLocked = true;
     canvas.addEventListener('click', () => {
@@ -383,6 +454,17 @@ export function lancerJeu({
     // PointerLockControls émet lock et unlock avant de changer isLocked : on suit l'événement, pas l'état
     souris.addEventListener('lock', () => aide?.classList.remove('visible'));
     souris.addEventListener('unlock', () => aide?.classList.add('visible'));
+    // Échap libère la souris : il rend aussi la main pendant la visite express ; bouger franchement la souris aussi
+    souris.addEventListener('unlock', () => reprendreMain());
+    let elan = 0;
+    doc.addEventListener('mousemove', (e) => {
+      if (!express.actif || !souris.isLocked) {
+        elan = 0;
+        return;
+      }
+      elan += Math.abs(e.movementX ?? 0) + Math.abs(e.movementY ?? 0);
+      if (elan > 240) reprendreMain();
+    });
     aide?.classList.toggle('visible', !souris.isLocked);
   } else {
     const joy = doc.querySelector('#joystick');
@@ -436,7 +518,10 @@ export function lancerJeu({
   // les réglages du regard : sensibilité de la manette (et du curseur du téléphone), inversion, souris ; volume du son
   const reglesManette = (v) => ({ ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * v['regard.manette'], tangage: REGARD_MANETTE.tangage * v['regard.manette'] * (v['regard.inverser'] ? -1 : 1) });
   let reglesRegard = reglesManette(reglages.valeurs);
+  appliquerVue(reglages.valeurs.vue);
   reglages.surChangement((v) => {
+    if ((v.vue === '3e') !== troisieme.actif) appliquerVue(v.vue);
+    reduit = Boolean(v.mouvementReduit);
     reglesRegard = reglesManette(v);
     if (souris) souris.pointerSpeed = 0.8 * v['regard.souris'];
     son?.volume?.(v.volume);
@@ -450,12 +535,14 @@ export function lancerJeu({
     if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
+    else if (a === 'vue') basculerVue();
     // menu : non au guide, ou l'on se relève, ou l'on revient au hall
     else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
     else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));
   };
   fenetre.addEventListener('manette', (e) => {
     const d = e.detail;
+    if (express.actif && ((d.type === 'bouton' && d.appui && !['lampe', 'b', 'vue'].includes(d.id)) || (d.type === 'joystick' && Math.hypot(d.x, d.y) > 0.3))) reprendreMain();
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     // un bouton de la manette d'un module lui revient (appui et relâché) ; sinon, le jeu
@@ -481,7 +568,7 @@ export function lancerJeu({
   const voit = (b) => cadre.intersectsBox(b);
   const distanceA = (b) => b.distanceToPoint(camera.position);
   moteur.demarrer((dt, t) => {
-    if (tAllume !== null) torche.facteur = allumage(t - tAllume, calme);
+    if (tAllume !== null) torche.facteur = allumage(t - tAllume, reduit);
     if (Math.floor(t) !== seconde) {
       // l'horloge du hall donne l'heure du visiteur
       seconde = Math.floor(t);
@@ -493,10 +580,20 @@ export function lancerJeu({
     }
     if (souris?.isLocked) lireCamera(camera, etat);
     if (regarderManette(etat, stick, stickLisse, dt, reglesRegard)) moteur.signalerMouvement?.();
+    // visite express : la pose du trajet remplace la marche et le regard
+    const guide = express.maj(dt);
+    let vitesseGuide = 0;
+    if (guide) {
+      vitesseGuide = dt > 0 ? Math.hypot(guide.x - pos.x, guide.z - pos.z) / dt : 0;
+      Object.assign(pos, { x: guide.x, z: guide.z });
+      Object.assign(etat, { yaw: guide.yaw, pitch: guide.pitch, vx: 0, vz: 0 });
+      bandeauExpress.avancer(express.duree ? express.ecoule / express.duree : 1);
+      moteur.signalerMouvement?.();
+    }
     // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
-    const { dx, dz } = modules.assise.assis ? { dx: 0, dz: 0 } : avancer(etat, dt);
+    const { dx, dz } = modules.assise.assis || guide ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)
-    const fov = champDeVision(FOV_BASE, etat, calme);
+    const fov = champDeVision(FOV_BASE, etat, reduit);
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -509,12 +606,16 @@ export function lancerJeu({
       dernierePose.yaw = etat.yaw;
       dernierePose.pitch = etat.pitch;
     }
-    camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
+    camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (reduit ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
+    // troisième personne : la caméra recule à l'épaule, la lampe part de la lanterne du Veilleur
+    const lanterne = troisieme.maj(dt, { pos, etat, camera, vitesse: guide ? vitesseGuide : Math.hypot(etat.vx, etat.vz), boites: monde.boites, assis: modules.assise.assis });
+    if (lanterne && (dx || dz)) moteur.signalerMouvement?.();
     camera.updateMatrixWorld();
     camera.getWorldDirection(regard);
-    main.copy(MAIN).applyMatrix4(camera.matrixWorld);
-    torche.suivre(main, regard, dt, calme ? 0 : undefined);
+    if (lanterne) main.copy(lanterne);
+    else main.copy(MAIN).applyMatrix4(camera.matrixWorld);
+    torche.suivre(main, regard, dt, reduit ? 0 : undefined);
     torche.uniforms.uTemps.value = t;
     // l'oreille suit la caméra ; la file des voix avance (une à la fois, avec son sous-titre)
     son?.maj(camera);
@@ -549,7 +650,7 @@ export function lancerJeu({
         // un réveil ou un endormissement en cours se joue à pleine cadence
         if ((r.eveil > 0 && r.eveil < 1) || (r.progres > 0 && !r.eveillee)) moteur.signalerMouvement?.();
         // au final, toutes les œuvres s'allument avec le musée
-        oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, calme ? 0 : t);
+        oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, reduit ? 0 : t);
       }
     }
     lucioles?.maj(dt, t);
@@ -581,12 +682,16 @@ export function lancerJeu({
       moteur.pret();
       voile?.classList.add('leve');
       if (params.get('final') === '1') final.lancer();
+      // la visite express part une fois le plan des salles connu
+      if (demandeExpress || params.get('visite') === 'express') void fiches.then(() => lancerExpress()).catch(() => {});
       // les assets de l'atelier (salles cuites, œuvres en volume), une fois le musée jouable ; pas sur téléphone
       if (avecAssets) {
         manifeste
           .then((mf) => (mf ? brancherAssets({ moteur, torche, monde, salles: () => salles, manifeste: mf }) : null))
           .then((a) => {
             assets = a;
+            // déjà en troisième personne : le Veilleur de l'atelier remplace la silhouette
+            if (troisieme.actif) appliquerVue('3e');
           })
           .catch(() => {});
       }
@@ -619,6 +724,9 @@ export function lancerJeu({
     guidage,
     final,
     reglages,
+    troisieme,
+    express,
+    lancerExpress,
     erreursModules,
   };
 }

@@ -53,6 +53,7 @@ export function monterEntree({
 } = {}) {
   const bouton = doc.querySelector('#entrer');
   const sansSon = doc.querySelector('#entrer-sans-son');
+  const boutonExpress = doc.querySelector('#entrer-express');
   const canvas = doc.querySelector('#scene');
   const message = doc.querySelector('#message');
   if (!bouton || !canvas) return null;
@@ -72,7 +73,8 @@ export function monterEntree({
   }
   let lance = null;
   // avecSon : le contexte audio naît dans le clic (le navigateur l'exige) ; sans le son, aucun son ne part
-  const entrer = (avecSon = false) => {
+  // express : la visite express de 90 s part dès que le musée est prêt
+  const entrer = (avecSon = false, { express = false } = {}) => {
     if (lance) return lance;
     const Audio = fenetre.AudioContext ?? fenetre.webkitAudioContext;
     let audio = null;
@@ -95,7 +97,7 @@ export function monterEntree({
     precharger(doc);
     lance = charger()
       .then(({ lancerJeu }) => {
-        fenetre.__musee = lancerJeu({ canvas, doc, fenetre, audio });
+        fenetre.__musee = lancerJeu({ canvas, doc, fenetre, audio, ...(express ? { express } : {}) });
         return fenetre.__musee;
       })
       .catch((e) => {
@@ -111,6 +113,9 @@ export function monterEntree({
   });
   sansSon?.addEventListener('click', () => {
     entrer(false).catch(() => {});
+  });
+  boutonExpress?.addEventListener('click', () => {
+    entrer(true, { express: true }).catch(() => {});
   });
   return { entrer };
 }

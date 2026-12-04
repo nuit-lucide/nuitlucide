@@ -55,7 +55,7 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
 
   const toutEclairer = () => {
     lampe.toutEclairer();
-    annonce.textContent = `Tout le musée est éclairé : ${reveilles} souvenirs réveillés.`;
+    annonce.textContent = `Tout le musée est éclairé\u00a0: ${reveilles} souvenirs réveillés.`;
   };
   doc.getElementById('tout-eclairer').addEventListener('click', toutEclairer);
   // « Ouvert de 16 h 39 à 8 h 01 » : taper 1639 allume tout, ici aussi.

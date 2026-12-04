@@ -69,9 +69,11 @@ export function pageAccueil(musee, { site }) {
     ],
     liens: [
       { label: 'Le musée en 3D', url: `${adresse}/musee/` },
+      { label: 'Pour le jury : chaque défi et sa preuve', url: `${adresse}/jury` },
       { label: 'La visite sans 3D', url: `${adresse}/visite` },
       { label: 'Le labo de vérification', url: `${adresse}/labo` },
       { label: 'Les souvenirs du futur des visiteurs', url: `${adresse}/exposition` },
+      { label: 'La machine à souvenirs : trois cartels au hasard', url: `${adresse}/tirage` },
       { label: 'Le serveur MCP', url: `${adresse}/mcp` },
       { label: 'Les souvenirs réveillés', url: `${adresse}/api/souvenirs` },
       { label: 'Les collections en JSON', url: `${adresse}/api/musee` },

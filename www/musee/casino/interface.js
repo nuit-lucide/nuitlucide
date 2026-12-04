@@ -55,7 +55,10 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   menu.setAttribute('role', 'toolbar');
   menu.setAttribute('aria-label', 'Actions');
   const aide = el(doc, 'p', 'casino-aide');
-  racine.append(tete, message, resultat, menu, aide);
+  // les cartes en toutes lettres pour les lecteurs d'écran (elles ne sont dessinées que dans la 3D)
+  const lecture = el(doc, 'p', 'casino-lecture');
+  lecture.setAttribute('aria-live', 'polite');
+  racine.append(tete, message, resultat, menu, aide, lecture);
   // les sous-titres restent visibles même panneau replié, en bas de l'écran
   const sousTitres = el(doc, 'p', 'casino-sous-titres');
   sousTitres.setAttribute('aria-live', 'polite');
@@ -65,11 +68,17 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   let boutons = [];
   let choix = -1;
   let surChoix = () => {};
+  // ce qui avait le focus avant de s'asseoir : il le retrouve quand le visiteur se lève
+  let retour = null;
 
   function focaliser(i) {
     if (!boutons.length) return;
     choix = (i + boutons.length) % boutons.length;
-    boutons.forEach((b, k) => b.classList.toggle('choisi', k === choix));
+    // barre d'outils à tabulation itinérante : Tab entre dans la barre sur le bouton choisi, les flèches s'y déplacent
+    boutons.forEach((b, k) => {
+      b.classList.toggle('choisi', k === choix);
+      b.tabIndex = k === choix ? 0 : -1;
+    });
     boutons[choix].focus?.({ preventScroll: true });
   }
 
@@ -77,14 +86,25 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     racine,
     ouvrir(nom, ligneAide, quandLever = () => {}) {
       surLever = quandLever;
+      const actif = doc.activeElement;
+      if (actif && !racine.contains(actif)) retour = actif;
+      // le lecteur d'écran annonce où l'on s'est assis, pas seulement « Casino »
+      racine.setAttribute('aria-label', nom ? `Casino des souvenirs, ${typo(nom)}` : 'Casino des souvenirs');
       titre.textContent = typo(nom);
       aide.textContent = typo(ligneAide);
       racine.hidden = false;
     },
     fermer() {
+      // le focus ne reste pas perdu dans un panneau caché
+      if (racine.contains(doc.activeElement)) {
+        if (retour?.isConnected && retour !== doc.body) retour.focus?.({ preventScroll: true });
+        else doc.activeElement.blur?.();
+      }
+      retour = null;
       racine.hidden = true;
       resultat.hidden = true;
       message.textContent = '';
+      lecture.textContent = '';
       sousTitres.hidden = true;
     },
     jetons(n) {
@@ -92,6 +112,11 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     },
     message(texte) {
       message.textContent = typo(texte ?? '');
+    },
+    // Les cartes en mots : réécrites seulement si elles changent, pour ne pas répéter l'annonce.
+    lecture(texte) {
+      const t = typo(texte ?? '');
+      if (lecture.textContent !== t) lecture.textContent = t;
     },
     // actions : [{ id, libelle, actif = true }] ; le premier actif est choisi.
     menu(actions, quand) {

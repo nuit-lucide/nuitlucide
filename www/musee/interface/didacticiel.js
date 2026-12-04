@@ -1,4 +1,4 @@
-// Le didacticiel : quatre consignes courtes, la première fois seulement, 20 s au plus. Chacune passe dès que le geste
+// Le didacticiel : cinq consignes courtes, la première fois seulement, 20 s au plus. Chacune passe dès que le geste
 // est fait, ou d'elle-même au bout de quelques secondes ; H (ou « Passer ») les passe toutes. Les textes suivent ce que
 // le visiteur a en main : le clavier, le téléphone-manette ou l'écran tactile.
 
@@ -11,10 +11,13 @@ export const VITESSE_COURSE = 4.2;
 const REGARD = 0.35;
 
 // [touche, consigne] selon le mode ; une touche nulle n'est pas affichée
+// les touches de l'interface se traduisent ; celles du téléphone et de la page (Lampe, Courir) gardent leur nom
+export const TRADUITES = new Set(['Maj', 'Plan', 'Réglages']);
+
 export const ETAPES = [
   {
     id: 'lampe',
-    duree: 5,
+    duree: 4,
     textes: {
       clavier: ['F', 'Allume ou éteins ta lampe'],
       manette: ['Lampe', 'Allume ou éteins ta lampe'],
@@ -32,7 +35,7 @@ export const ETAPES = [
   },
   {
     id: 'courir',
-    duree: 5,
+    duree: 4,
     textes: {
       clavier: ['Maj', 'Tiens Maj pour courir'],
       manette: ['Courir', 'Tiens Courir, ou pousse le stick au bord'],
@@ -41,11 +44,21 @@ export const ETAPES = [
   },
   {
     id: 'plan',
-    duree: 4,
+    duree: 3,
     textes: {
       clavier: ['M', 'Le plan du musée'],
       manette: ['Plan', 'Le plan du musée, en haut à droite'],
       tactile: ['Plan', 'Le plan du musée, en haut à droite'],
+    },
+  },
+  {
+    // la dernière : où retrouver tout ça (H ouvre la carte des commandes et clôt le didacticiel)
+    id: 'aide',
+    duree: 3,
+    textes: {
+      clavier: ['H', 'Toutes les commandes'],
+      manette: ['H', 'Toutes les commandes, au clavier'],
+      tactile: ['Réglages', 'Toutes les commandes : Réglages, puis Commandes'],
     },
   },
 ];
@@ -98,7 +111,7 @@ export function creerDidacticiel({
     const e = etapes[rang];
     if (!e) return;
     const [t, texte] = e.textes[modeCourant] ?? e.textes.clavier;
-    touche.textContent = t ? tr(lang, t) : '';
+    touche.textContent = t ? (TRADUITES.has(t) ? tr(lang, t) : t) : '';
     touche.hidden = !t;
     consigne.textContent = tr(lang, texte);
     numero.textContent = `${rang + 1}/${etapes.length}`;
@@ -146,7 +159,8 @@ export function creerDidacticiel({
       const v = px === null || dt <= 0 ? 0 : Math.hypot(x - px, z - pz) / dt;
       return v > VITESSE_COURSE;
     }
-    return carteOuverte();
+    if (e.id === 'plan') return carteOuverte();
+    return false;
   };
 
   return {

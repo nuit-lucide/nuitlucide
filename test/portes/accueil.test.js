@@ -84,7 +84,7 @@ describe('accueil du terminal', () => {
   });
 
   it('donne les adresses utiles et la façon de brancher le serveur MCP', () => {
-    for (const chemin of ['/musee/', '/visite', '/labo', '/mcp', '/api/souvenirs']) expect(page).toContain(`${SITE}${chemin}`);
+    for (const chemin of ['/musee/', '/jury', '/visite', '/labo', '/tirage', '/mcp', '/api/souvenirs']) expect(page).toContain(`${SITE}${chemin}`);
     expect(page).toContain('claude mcp add --transport http nuit-lucide \\');
     expect(page).toContain('"method":"tools/list"');
     expect(page).not.toContain(`${SITE}//`);
