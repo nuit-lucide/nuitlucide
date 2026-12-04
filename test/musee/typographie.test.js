@@ -38,6 +38,10 @@ describe('la typographie française des données', () => {
   it('pose une espace insécable dans les transitions de la visite guidée', () => {
     expect(fautesDonnees(donnees('visites'))).toEqual([]);
   });
+
+  it('pose une espace insécable dans les descriptions des salles', () => {
+    expect(fautesDonnees(donnees('salles'))).toEqual([]);
+  });
 });
 
 describe('la typographie française des pages', () => {

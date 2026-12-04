@@ -316,7 +316,7 @@
     "nom": "Entraide et actions humaines",
     "type": "theme",
     "ordre": 5,
-    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul.",
+    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul.",
     "disposition": {
       "oeuvres": [
         {
@@ -406,28 +406,28 @@
     "nom": "Le guide-conservateur",
     "type": "special",
     "ordre": 7,
-    "description": "Le gardien de nuit a tout lu. Pose-lui une question : il cherche une œuvre, décrit une salle, propose une visite, et peut réveiller un souvenir pour toi."
+    "description": "Le gardien de nuit a tout lu. Pose-lui une question : il cherche une œuvre, décrit une salle, propose une visite, et peut réveiller un souvenir pour toi."
   },
   {
     "id": "machine",
     "nom": "La machine à souvenirs",
     "type": "special",
     "ordre": 8,
-    "description": "Trois rouleaux : une époque, un domaine, un inventeur. Mise un jeton gagné en réveillant des souvenirs, et la machine t’emmène vers une œuvre. La banque gagne toujours, mais ici elle te fait découvrir."
+    "description": "Trois rouleaux : une époque, un domaine, un inventeur. Mise un jeton gagné en réveillant des souvenirs, et la machine t’emmène vers une œuvre. La banque gagne toujours, mais ici elle te fait découvrir."
   },
   {
     "id": "labo",
     "nom": "Le labo de vérification",
     "type": "special",
     "ordre": 9,
-    "description": "Ce souvenir est-il fiable ? Les sources, la règle de calcul, l’incohérence rejouée, et ta décision, conservée avec son motif."
+    "description": "Ce souvenir est-il fiable ? Les sources, la règle de calcul, l’incohérence rejouée, et ta décision, conservée avec son motif."
   },
   {
     "id": "baie",
     "nom": "La baie d’observation",
     "type": "special",
     "ordre": 10,
-    "description": "Derrière la vitre, la Terre de 2046 : des cicatrices de feux, des côtes qui ont changé, et partout des forêts qui repoussent."
+    "description": "Derrière la vitre, la Terre de 2046 : des cicatrices de feux, des côtes qui ont changé, et partout des forêts qui repoussent."
   },
   {
     "id": "casino",
