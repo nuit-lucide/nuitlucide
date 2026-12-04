@@ -109,7 +109,11 @@ body:has(.cartel[data-etat='reveille']) .aide.visible { opacity: 0; }
 /* borne visée : l'invitation à l'ouvrir, sous le viseur */
 /* le son : le choix à l'entrée, un bouton pour couper toujours visible, les sous-titres en bas de l'écran */
 .entree-choix { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
-.son { position: fixed; right: var(--e-3); top: max(var(--e-3), env(safe-area-inset-top)); z-index: 3; }
+/* jamais coupé au bord droit : marge de sécurité de l'écran, largeur bornée à la fenêtre */
+.son {
+  position: fixed; right: max(var(--e-3), env(safe-area-inset-right)); top: max(var(--e-3), env(safe-area-inset-top)); z-index: 3;
+  max-width: calc(100vw - 2 * var(--e-3)); white-space: nowrap;
+}
 .sous-titre {
   position: fixed; left: 50%; bottom: var(--e-6); translate: -50% 0; z-index: 3; margin: 0;
   max-width: min(46rem, calc(100vw - 2 * var(--e-3))); padding: var(--e-2) var(--e-3);
