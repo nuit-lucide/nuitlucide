@@ -116,6 +116,21 @@ describe('salon de manette (Durable Object)', () => {
     expect(role.fermeture).toEqual({ code: 1008, raison: 'role inconnu' });
   });
 
+  it('ne relaie pas une manette contextuelle invalide, sans couper l’écran', async () => {
+    const { s, ouvrir } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const avant = tel.recus.length;
+    const neuf = Array.from({ length: 9 }, (_, k) => ({ id: `a${k}`, libelle: 'A' }));
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'poker', actions: neuf }));
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'Poker' }));
+    expect(tel.recus).toHaveLength(avant);
+    expect(ecran.fermeture).toBeNull();
+    // le message valide suivant passe
+    s.webSocketMessage(ecran, JSON.stringify({ t: 'ctx', mode: 'poker', actions: neuf.slice(0, 8) }));
+    expect(tel.recus.at(-1).actions).toHaveLength(8);
+  });
+
   it('garde le téléphone à 1 Ko même quand l’écran a droit à 2 Ko', async () => {
     const { s, ouvrir } = salon();
     const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
