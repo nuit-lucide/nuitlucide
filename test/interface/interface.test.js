@@ -228,6 +228,26 @@ describe('le module interface', () => {
     i.demonter();
   });
 
+  it('R ou O ouvrent et ferment les Réglages, le bouton Aide · H ouvre la carte des commandes', () => {
+    const ctx = { ui: document.querySelector('.calque-modules'), joueur: { position: { x: 0, z: 5 }, cap: 0 } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire({ 'nl-didacticiel': '1' }) });
+    i.monter(ctx);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+    expect(i.panneau.ouvert).toBe(true);
+    i.panneau.dialogue.querySelector('button').dispatchEvent(new KeyboardEvent('keydown', { key: 'R', bubbles: true }));
+    expect(i.panneau.ouvert).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o' }));
+    expect(i.panneau.ouvert).toBe(true);
+    i.panneau.dialogue.querySelector('button').dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true, ctrlKey: true }));
+    expect(i.panneau.ouvert).toBe(true);
+    i.panneau.fermer();
+    const aide = document.querySelector('.nl-aide-bouton');
+    expect(aide.textContent).toBe('Aide · H');
+    aide.click();
+    expect(i.aide.ouvert).toBe(true);
+    i.demonter();
+  });
+
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();

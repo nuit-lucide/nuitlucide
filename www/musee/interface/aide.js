@@ -15,7 +15,7 @@ export const LIGNES = [
   ['Le plan du musée', 'M', '—', 'Bouton Plan'],
   ['Mini-carte', 'Réglages, puis Affichage', '—', '—'],
   ['Photo souvenir', 'P', '—', 'Bouton Photo'],
-  ['Réglages', 'Échap, souris libre', '—', 'Bouton Réglages'],
+  ['Réglages', 'R ou Échap', '—', 'Bouton Réglages'],
   ['Ces commandes', 'H ou ?', '—', 'Réglages, puis Commandes'],
 ];
 // la vue à la troisième personne, quand le jeu l'a

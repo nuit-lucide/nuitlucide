@@ -7,14 +7,18 @@
   top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--bouton-hauteur) + var(--e-2));
   right: max(var(--e-3), env(safe-area-inset-right));
   display: flex; flex-direction: column; align-items: flex-end; gap: var(--e-2);
-  max-width: calc(100vw - 2 * var(--e-3));
+  max-width: min(26rem, calc(100vw - 2 * var(--e-3)));
   pointer-events: none;
 }
-.nl-coin > * { pointer-events: auto; }
+/* rien ne dépasse de l'écran : chaque élément du coin tient dans sa largeur, quitte à passer à la ligne */
+.nl-coin > * { pointer-events: auto; max-width: 100%; }
+
+/* la touche d'un bouton du coin, plus discrète que son nom */
+.nl-cle { color: var(--brume); font-weight: var(--graisse-texte); font-variant-numeric: tabular-nums; }
 
 /* ---- le téléphone-manette : une plaque discrète, un filet de lumière à gauche */
 .nl-manette-bouton {
-  display: inline-flex; align-items: center; gap: var(--e-2);
+  display: inline-flex; align-items: center; gap: var(--e-2); text-align: left;
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-family: var(--police-texte); font-size: var(--t-mention); font-weight: var(--graisse-forte);
   color: var(--lune); background: var(--nuit-voile);
@@ -58,9 +62,9 @@
 .nl-manette-place .manette-ouvrir { min-height: var(--cible); }
 
 /* ---- plan et réglages : deux petites plaques côte à côte */
-.nl-coin-ligne { display: flex; gap: var(--e-2); pointer-events: none; }
+.nl-coin-ligne { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); pointer-events: none; }
 .nl-coin-ligne > * { pointer-events: auto; }
-.nl-plan-bouton, .nl-reglages-bouton, .nl-photo-bouton {
+.nl-plan-bouton, .nl-reglages-bouton, .nl-photo-bouton, .nl-aide-bouton {
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
 }

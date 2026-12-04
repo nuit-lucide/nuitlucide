@@ -3,7 +3,7 @@
 // un fondu rapide. Dessiné en canvas 2D à l'ouverture et à chaque changement, jamais quand le plan est fermé.
 import { GALERIE, HALL } from '../moteur/plan.js';
 import { compterParSalle, zoneIci } from './suivi.js';
-import { tr } from './textes.js';
+import { avecTouche, tr } from './textes.js';
 
 export const CLE_LUCIOLES = 'nl-lucioles';
 export const TOTAL_LUCIOLES = 20;
@@ -264,7 +264,7 @@ export function monterCarte({
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
-  bouton.textContent = T('Plan');
+  avecTouche(doc, bouton, T('Plan'), tactile ? null : 'M');
   if (!tactile) bouton.title = T('Plan du musée (M)');
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');

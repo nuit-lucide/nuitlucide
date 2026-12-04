@@ -2,7 +2,7 @@
 // la lampe, puis une image PNG avec un petit cartouche « Nuit Lucide · 2046 », à télécharger. Tout se passe dans le
 // navigateur : rien n'est envoyé.
 
-import { tr } from './textes.js';
+import { avecTouche, tr } from './textes.js';
 
 export const TITRE = 'Nuit Lucide · 2046';
 
@@ -103,7 +103,7 @@ export function monterPhoto({
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-photo-bouton';
-  bouton.textContent = T('Photo');
+  avecTouche(doc, bouton, T('Photo'), tactile ? null : 'P');
   if (!tactile) bouton.title = T('Photo souvenir (P)');
   bouton.setAttribute('aria-keyshortcuts', 'P');
   conteneur.append(bouton);
