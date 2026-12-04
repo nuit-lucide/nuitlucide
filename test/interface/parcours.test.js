@@ -91,6 +91,17 @@ describe('le module de bout en bout', () => {
     i.demonter();
   });
 
+  it('pendant la visite express, la reprise attend : aucune question posée', () => {
+    const visite = JSON.stringify({ v: 1, quand: Date.now(), x: -8, z: -15, cap: 0, zone: 'sante', visitees: ['hall', 'sante'], reveillees: ['a'] });
+    document.body.classList.add('visite-express');
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire({ [CLE_VISITE]: visite, 'nl-didacticiel': '1' }) });
+    i.monter(ctx);
+    i.surImage(0.1, ctx);
+    expect(document.querySelector('.nl-reprise')).toBeNull();
+    document.body.classList.remove('visite-express');
+    i.demonter();
+  });
+
   it('le plan en anglais emmène dans une salle visitée par l’API du moteur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire({ lang: 'en', 'nl-didacticiel': '1' }) });
     i.monter(ctx);

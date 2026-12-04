@@ -235,6 +235,8 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
         return false;
       }
       // le rideau n'est relu que tant qu'une question ou le didacticiel attendent
+      // pendant la visite express, ni « Reprendre ta visite ? » ni didacticiel : le trajet guidé passe d'abord
+      if (doc.body?.classList.contains('visite-express')) return false;
       const attendu = visiteGardee || (didacticiel && !didacticiel.fini);
       if (!attendu || (voile && !voile.classList.contains('leve'))) return false;
       if (visiteGardee && !reprise) reprise = this.proposerReprise(ctx);
