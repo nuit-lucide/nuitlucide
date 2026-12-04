@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
-import { boutonDonneur, lignePoker } from '../../www/musee/casino/jeuPoker.js';
+import { boutonDonneur, lecturePoker, lignePoker } from '../../www/musee/casino/jeuPoker.js';
 import { creerPokerSolo, phraseGeste } from '../../www/musee/casino/pokerSolo.js';
 import { caisseMemoire, fauxCtx, hasardAGraine, MUSEE } from './aides.js';
 
@@ -82,6 +82,12 @@ describe('la partie contre les automates', () => {
     expect(lignePoker({ ...vue, tour: 0 })).toMatch(/À vous\.$/);
     expect(lignePoker({ ...vue, tour: -1 })).toMatch(/\(couché\)\.$/);
   });
+  it('vos cartes et le tableau en toutes lettres pour le lecteur d’écran', () => {
+    expect(lecturePoker(null)).toBe('');
+    expect(lecturePoker({ board: [], joueurs: [{ cartes: [] }] })).toBe('');
+    expect(lecturePoker({ board: [], joueurs: [{ cartes: [0, 25] }] })).toBe('Vos cartes : As de pique et Roi de cœur.');
+    expect(lecturePoker({ board: [1, 14, 27], joueurs: [{ cartes: [0, 25] }] })).toBe('Vos cartes : As de pique et Roi de cœur. Tableau : Deux de pique, Deux de cœur et Deux de carreau.');
+  });
 });
 
 describe('la table de poker dans la salle', () => {
@@ -119,6 +125,7 @@ describe('la table de poker dans la salle', () => {
     }
     expect(c.poker.vue.phase).toBe('abattage');
     expect(ctx.ui.querySelector('.casino-resultat').hidden).toBe(false);
+    expect(ctx.ui.querySelector('.casino-lecture').textContent).toMatch(/^Vos cartes\u00a0: /);
     const premier = boutons(ctx)[0];
     expect(['donner', 'recaver']).toContain(premier);
     c.poker.choisir(premier);
