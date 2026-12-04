@@ -20,6 +20,13 @@ export const OUTILS_EN_CLAIR = {
   deposer_souvenir_futur: 'accrocher un souvenir du futur au mur public, après ton oui',
 };
 
+export const INVITES_EN_CLAIR = {
+  visite_guidee: 'une visite sur le thème de ton choix, les salles proposées à la saisie',
+  reussite_reelle: 'derrière un souvenir imaginé, le fait réel et sa source',
+  souvenir_du_futur: 'composer un souvenir du futur, accroché seulement après ton oui',
+  trois_heures_du_matin: 'un souvenir s’efface dans le noir : à toi de le retenir',
+};
+
 export const QUESTIONS = [
   'Qu’a-t-on réussi pour l’océan ? Cite la source réelle.',
   'Compose-moi une visite de trois souvenirs sur la santé.',
@@ -37,6 +44,8 @@ const essai = (site) => [
 // Les blocs larges défilent dans leur cadre, au clavier aussi.
 const bloc = (nom, texte) => `<div class="tableau" tabindex="0" role="region" aria-label="${esc(nom)}"><pre><code>${esc(texte)}</code></pre></div>`;
 const liste = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
+const nommes = (textes) => liste(Object.entries(textes).map(([nom, quoi]) => `<li><code>${esc(nom)}</code> : ${typo(quoi)}</li>`));
+const enLignes = (textes) => Object.entries(textes).map(([nom, quoi]) => `${nom} : ${quoi}`);
 
 export function pageBranchement(site) {
   return page(TITRE, `<h1>${typo(TITRE)}</h1>
@@ -49,7 +58,9 @@ ${bloc('Configuration du client', configuration(site))}
 <h2>Essayer au terminal</h2>
 ${bloc('Commande d’essai', essai(site).join('\n'))}
 <h2>Les huit outils</h2>
-${liste(Object.entries(OUTILS_EN_CLAIR).map(([nom, quoi]) => `<li><code>${nom}</code> : ${typo(quoi)}</li>`))}
+${nommes(OUTILS_EN_CLAIR)}
+<h2>Les invites toutes prêtes</h2>
+${nommes(INVITES_EN_CLAIR)}
 <h2>À lui demander</h2>
 ${liste(QUESTIONS.map((q) => `<li>${typo(q)}</li>`))}
 <p><a class="bouton" href="/musee/">Entrer dans le musée</a></p>`, { url: `${site}/mcp`, description: INTRO });
@@ -63,7 +74,8 @@ export function texteBranchement(site) {
       { titre: 'L’adresse', texte: `${site}/mcp\n${MODE}` },
       { titre: 'Configuration du client', brut: configuration(site).split('\n') },
       { titre: 'Essayer au terminal', brut: essai(site) },
-      { titre: 'Les huit outils', liste: Object.entries(OUTILS_EN_CLAIR).map(([nom, quoi]) => `${nom} : ${quoi}`) },
+      { titre: 'Les huit outils', liste: enLignes(OUTILS_EN_CLAIR) },
+      { titre: 'Les invites toutes prêtes', liste: enLignes(INVITES_EN_CLAIR) },
       { titre: 'À lui demander', liste: QUESTIONS },
       { texte: SANS_CLIENT },
     ],
