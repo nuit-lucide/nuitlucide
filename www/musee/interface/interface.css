@@ -87,6 +87,7 @@
 .nl-case input, .nl-options input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--lampe); }
 .nl-options { margin: 0; padding: 0; border: 0; }
 .nl-options legend { padding: 0; margin-bottom: var(--e-1); color: var(--lune); }
+.nl-precision { margin: var(--e-1) 0 0; max-width: var(--mesure); color: var(--brume); font-size: var(--t-mention); }
 .nl-options span { display: inline-flex; margin-right: var(--e-4); }
 .nl-annonce { min-height: 1.5em; margin: var(--e-3) 0 0; color: var(--brume); font-size: var(--t-mention); }
 .nl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); margin: var(--e-5) 0 0; }
