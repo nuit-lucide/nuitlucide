@@ -20,7 +20,8 @@ export const ACTIONS_BORNE = [
   { id: 'choisir', libelle: 'Choisir', style: 'principal' },
   { id: 'retour', libelle: 'Retour' },
 ];
-const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
+// le bouton A de la manette (et E au clavier) choisit aussi
+const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
@@ -61,17 +62,58 @@ export async function chargerImagesTerre(entree, Chargeur = THREE.ImageBitmapLoa
   return { jour, masques, ciel: null, retourne: false, cicatrices: false };
 }
 
+// la Voie lactée de l'atelier (ESO/S. Brunier, CC BY 4.0, assombrie) : 4096 × 2048 en KTX2, sur ordinateur
+export const CIEL_ATELIER = 'https://medias.nuitlucide.fr/3d/monde/ciel-2046.22a6641e55.ktx2';
+// la Terre de l'atelier, sur ordinateur : Blue Marble 4096 × 2048 (océan nuancé) et ses masques (R = Black Marble 2016,
+// G = vrais nuages, A = eau), en KTX2 aux adresses immuables ; le téléphone garde les WebP de TEXTURES_TERRE
+export const TERRE_ATELIER = {
+  jour: 'https://medias.nuitlucide.fr/3d/monde/terre.jour.457476f101.ktx2',
+  masques: 'https://medias.nuitlucide.fr/3d/monde/terre.masques.482f9fbfd2.ktx2',
+  ciel: CIEL_ATELIER,
+};
+
+// une entrée du manifeste de l'atelier : une adresse, ou un objet { ktx2 | url, … }
+const adresse = (v) => (typeof v === 'string' ? v : (v?.ktx2 ?? v?.url ?? null));
+// la clé `monde` du manifeste ramenée à des adresses (jour, masques, ciel) ; null si elle n'a pas de Terre
+export function entreeMonde(monde) {
+  if (!monde) return null;
+  const e = { jour: adresse(monde.jour), masques: adresse(monde.masques), ciel: adresse(monde.ciel) };
+  if (!e.jour || !e.masques) return null;
+  for (const k of ['cicatrices', 'nuages', 'alpha']) if (k in monde) e[k] = monde[k];
+  return e;
+}
+
+async function chargeurKTX2(renderer, importer) {
+  const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
+  return new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
+}
+
+// le panorama du ciel seul (KTX2, première ligne au nord) ; null s'il manque ou s'il échoue
+export async function chargerCiel(renderer, url, importer = (s) => import(/* @vite-ignore */ s)) {
+  if (!renderer || !url) return null;
+  try {
+    const t = await (await chargeurKTX2(renderer, importer)).loadAsync(url);
+    t.colorSpace = 'srgb';
+    return t;
+  } catch {
+    return null;
+  }
+}
+
 export async function chargerTexturesMonde(renderer, entree, importer = (s) => import(/* @vite-ignore */ s)) {
   if (!renderer || !entree?.jour || !entree?.masques) return null;
-  if (!/\.ktx2$/i.test(entree.jour)) return chargerImagesTerre(entree);
-  const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
-  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
+  if (!/\.ktx2$/i.test(entree.jour)) {
+    // la Terre en images ordinaires, et le ciel de l'atelier à côté s'il est demandé
+    const [images, ciel] = await Promise.all([chargerImagesTerre(entree), chargerCiel(renderer, entree.ciel, importer)]);
+    return { ...images, ciel, retourneCiel: true };
+  }
+  const ktx2 = await chargeurKTX2(renderer, importer);
   const [jour, masques, ciel] = await Promise.all([entree.jour, entree.masques, entree.ciel].map((u) => (u ? ktx2.loadAsync(u) : null)));
   jour.colorSpace = 'srgb';
   if (ciel) ciel.colorSpace = 'srgb';
   // KTX2 : la première ligne est le nord, sans retournement
   // convention de l'atelier : A = eau (sauf alpha: 'terre'), G = nuages, R = lumières déjà nettoyées
-  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.04, 0.6] };
+  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.3, 0.95] };
 }
 
 // envoie au GPU (par la file du moteur) les textures d'un objet, une seule fois chacune
@@ -164,10 +206,11 @@ export function creerModuleMonde({
     tenir(true);
   }
 
+  // une réplique : la file de voix du moteur l'affiche elle-même ; sinon (son coupé, voix refusée) notre sous-titre
   function dire(r) {
     if (!r || !st) return;
-    st.sousTitre.montrer(r);
-    st.voix.jouer(r);
+    const montrer = () => st?.sousTitre.montrer(r);
+    if (st.voix.jouer(r, { surRefus: montrer }) !== 'file') montrer();
   }
 
   function asseoir(ctx, banc) {
@@ -183,8 +226,7 @@ export function creerModuleMonde({
         st.voix.arreter();
       },
     });
-    // la manette du téléphone n'offre plus qu'un geste : se lever
-    ctx.manette?.contexte?.({ mode: 'banc', titre: 'Assis face à la Terre', actions: [{ id: 'se-lever', libelle: 'Se lever' }], surAction: (id) => id === 'se-lever' && ctx.assise.rendre?.() });
+    // assis, la manette du téléphone n'offre que « Se lever » : le moteur l'ajoute de lui-même
     // le conservateur ne parle qu'une fois par banc et par visite
     if (!st.bancsDits.has(banc.id)) {
       st.bancsDits.add(banc.id);
@@ -249,7 +291,10 @@ export function creerModuleMonde({
     const { borne } = st.amenagement;
     const avant = [Math.sin(borne.orientation), Math.cos(borne.orientation)];
     st.assis = { zone: 'borne' };
+    // la manette du téléphone : parcourir les choix et choisir, en gros boutons (« Se lever » ferme la borne)
     ctx.assise?.prendre?.({
+      actions: ACTIONS_BORNE,
+      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? '') ?? false,
       position: { x: borne.x + avant[0] * 0.95, y: HAUTEUR_YEUX, z: borne.z + avant[1] * 0.95 },
       regard: { yaw: capVers(-avant[0], -avant[1]), pitch: -0.42 },
       surQuitter: () => {
@@ -260,13 +305,6 @@ export function creerModuleMonde({
     });
     doc.exitPointerLock?.();
     dire(st.suite.suivante('souvenir-futur'));
-    // la manette du téléphone : parcourir les choix et choisir, en gros boutons
-    ctx.manette?.contexte?.({
-      mode: 'borne',
-      titre: 'Ton souvenir du futur',
-      actions: ACTIONS_BORNE,
-      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? ''),
-    });
     st.panneau = monterBorne(st.calque, {
       ...st.choix,
       envoyer,
@@ -312,7 +350,12 @@ export function creerModuleMonde({
     st.texturesDemandees = true;
     try {
       const mf = await ctx.manifeste;
-      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? TEXTURES_TERRE, importer);
+      // sur téléphone : les WebP NASA, sans panorama de 4096 px. Sur ordinateur : la Terre et le ciel de l'atelier
+      // (manifeste, sinon leurs adresses), et les WebP en repli si le KTX2 échoue
+      const grossier = Boolean(fenetre?.matchMedia?.('(pointer: coarse)').matches) && !fenetre?.matchMedia?.('(pointer: fine)').matches;
+      const repli = { ...TEXTURES_TERRE, ciel: grossier ? null : CIEL_ATELIER };
+      const choix = grossier ? repli : (entreeMonde(mf?.monde) ?? TERRE_ATELIER);
+      const t = (await chargerTexturesMonde(ctx.renderer, choix, importer).catch(() => null)) ?? (choix === repli ? null : await chargerTexturesMonde(ctx.renderer, repli, importer));
       // envoyées au GPU une par image (surImage), puis seulement branchées sur la Terre
       if (t && st) {
         st.aEnvoyer.push(...[t.jour, t.masques, t.ciel].filter(Boolean));

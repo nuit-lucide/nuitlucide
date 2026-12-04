@@ -12,7 +12,10 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
+import { pageBranchement, texteBranchement } from '../render/branchement.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
+import { texteMur } from '../render/exposition.js';
+import { isTerminalClient, sendText } from '../render/negotiate.js';
 import { accorder, composer, creerExposition, REFUS_EXPOSITION, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from './pilote.js';
@@ -299,27 +302,38 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
     },
   );
 
+  // Les salles proposées à la saisie d'un argument, parmi celles qui conviennent à l'invite.
+  const sallesProposees = (convient) => (saisie) => musee.salles
+    .filter((s) => musee.dansSalle(s.id).some(convient))
+    .map((s) => s.nom)
+    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
   server.registerPrompt(
     'visite_guidee',
-    { title: 'Visite guidée', description: 'Une visite du musée sur le thème de ton choix', argsSchema: { theme: z.string().max(80) } },
+    {
+      title: 'Visite guidée',
+      description: 'Une visite du musée sur le thème de ton choix : une salle, ou un mot comme « océan »',
+      argsSchema: { theme: completable(z.string().max(80), sallesProposees(Boolean)) },
+    },
     ({ theme }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Fais-moi visiter le musée Nuit Lucide sur le thème « ${theme} » : lance la visite, compose-la pour que je puisse la suivre dans le musée, raconte l’étape la plus belle avec sa racine réelle et sa source, puis propose-moi de la réveiller.` } }],
     }),
   );
-  // Les salles proposées à la saisie : celles qui mènent à au moins une racine sourcée.
-  const sallesEnracinees = (saisie) => musee.salles
-    .filter((s) => musee.dansSalle(s.id).some((o) => o.racine?.source))
-    .map((s) => s.nom)
-    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
   server.registerPrompt(
     'reussite_reelle',
     {
       title: 'La réussite bien réelle',
       description: 'Derrière un souvenir imaginé, le fait réel et sa source',
-      argsSchema: { salle: completable(z.string().max(60), sallesEnracinees) },
+      argsSchema: { salle: completable(z.string().max(60), sallesProposees((o) => o.racine?.source)) },
     },
     ({ salle }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Dans la salle « ${salle} » du musée Nuit Lucide, cherche les souvenirs qui mènent à une source, choisis-en un et raconte sa racine : la réussite bien réelle, sa date et sa source. Sépare clairement le fait réel du souvenir imaginé.` } }],
+    }),
+  );
+  server.registerPrompt(
+    'souvenir_du_futur',
+    { title: 'Mon souvenir du futur', description: 'Compose avec toi un souvenir du futur, puis demande avant de l’accrocher' },
+    () => ({
+      messages: [{ role: 'user', content: { type: 'text', text: 'Aide-moi à rapporter un souvenir du futur au musée Nuit Lucide : demande les listes à deposer_souvenir_futur, fais-moi choisir le domaine, qui l’a réussi et l’année, redis-moi ma proposition, et n’accroche rien au mur public tant que je n’ai pas dit oui. Après mon oui, lis-moi le cartel.' } }],
     }),
   );
   server.registerPrompt(
@@ -337,6 +351,10 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   server.registerResource('compteur', 'musee://compteur', { title: 'Souvenirs réveillés par les visiteurs', mimeType: 'application/json' }, async (uri) =>
     json(uri, souvenirs.etat((id) => musee.oeuvre(id)?.titre)),
   );
+  // Le mur de l'exposition en texte : le même que « curl -sL /exposition ».
+  server.registerResource('exposition', 'musee://exposition', { title: 'Le mur de la nuit (Ton souvenir du futur)', mimeType: 'text/plain' }, async (uri) => ({
+    contents: [{ uri: uri.href, mimeType: 'text/plain', text: texteMur(exposition.choix(), exposition.liste(), site) }],
+  }));
   // Chaque cartel est aussi une ressource : le même texte que « curl /oeuvre/<id> ».
   server.registerResource(
     'cartel',
@@ -385,6 +403,12 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
     }
   });
   const nonAutorise = (_req, res) => erreur(res, 405, 'Méthode non autorisée : utilise POST /mcp');
-  app.get('/mcp', nonAutorise);
+  // Un humain qui ouvre l'adresse apprend à s'y brancher. Un client MCP, lui, annonce
+  // text/event-stream quand il demande un flux : ce serveur sans état n'en offre pas.
+  app.get('/mcp', (req, res) => {
+    if (!req.headers['user-agent'] || String(req.headers.accept ?? '').includes('text/event-stream')) return nonAutorise(req, res);
+    if (isTerminalClient(req)) return sendText(res, texteBranchement(adresse));
+    return res.set('Vary', 'Accept, User-Agent').type('html').send(pageBranchement(adresse));
+  });
   app.delete('/mcp', nonAutorise);
 }

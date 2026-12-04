@@ -25,6 +25,7 @@ import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFich
 import { creerLucioles3D } from './lucioles3d.js';
 import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
 import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from './guidage.js';
+import { creerReglages } from '../interface/reglages.js';
 import { creerModules } from './modules.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
@@ -38,13 +39,15 @@ export const HAUTEUR_YEUX = 1.62;
 const URL_SUCCES = '/succes.js';
 
 // ce que propose la manette du téléphone selon la situation (mêmes ids de boutons que la manette v2)
-export function contexteManette({ guidage, final, assis = false, actionsAssis = [], borne = null, invite = null }) {
+export function contexteManette({ guidage, final, module = null, assis = false, actionsAssis = [], borne = null, invite = null }) {
   if (guidage?.ouverte) return { mode: 'question', titre: 'Le guide propose', actions: [{ id: 'a', libelle: 'Y aller', style: 'principal' }, { id: 'menu', libelle: 'Non merci' }] };
   if (final?.etape === 'plaque' || final?.etape === 'retour') return { mode: 'final', titre: '16:39', actions: [{ id: 'a', libelle: 'Continuer', style: 'principal' }] };
+  // la manette d'un module (casino, banc, borne) passe avant celle du moteur
+  if (module) return module;
   if (assis) return { mode: 'assis', titre: '', actions: [...actionsAssis.slice(0, 7), { id: 'menu', libelle: 'Se lever' }] };
   const cible = borne?.titre ?? invite?.libelle ?? null;
-  if (cible) return { mode: 'marche', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
-  return { mode: 'marche', titre: '', actions: [] };
+  if (cible) return { mode: 'libre', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
+  return { mode: 'libre', titre: '', actions: [] };
 }
 export const RAYON = 0.32;
 // fond et brouillard : --nuit-800 de la direction artistique
@@ -85,6 +88,9 @@ export function lancerJeu({
 
   const etat = creerEtat({ yaw: monde.depart.yaw });
   const pos = { x: monde.depart.x, z: monde.depart.z };
+  // un regard imposé par le jeu (téléport, lien, guide, assise) passe tout de suite à la caméra : la souris
+  // verrouillée relit la caméra à chaque image et l'écraserait sinon
+  const imposerRegard = () => orienterCamera(camera, etat);
   camera.position.set(pos.x, HAUTEUR_YEUX, pos.z);
   orienterCamera(camera, etat);
 
@@ -142,12 +148,23 @@ export function lancerJeu({
   // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre (hall, ou place prévue par le plan)
   const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const allerA = (ancre) => {
+    // /musee/#salle-<id> : à l'entrée de la salle, tourné vers son centre
+    const salle = /^#salle-([a-z0-9-]{1,40})$/.exec(String(ancre ?? ''));
+    if (salle) {
+      const e = entreeDeSalle(salles?.plan.places.find((s) => s.id === salle[1]));
+      if (!e) return false;
+      Object.assign(pos, { x: e.x, z: e.z });
+      Object.assign(etat, { yaw: e.yaw, pitch: -0.1, vx: 0, vz: 0 });
+      imposerRegard();
+      return true;
+    }
     const places = salles ? salles.plan.exposition.flatMap((e) => e.oeuvres) : [];
     const o = oeuvreDeAncre(ancre, [...exposees, ...places]);
     if (!o) return false;
     const p = devant(o);
     Object.assign(pos, { x: p.x, z: p.z });
     Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
+    imposerRegard();
     return true;
   };
   allerA(fenetre.location?.hash);
@@ -175,6 +192,7 @@ export function lancerJeu({
       if (!p) return false;
       Object.assign(pos, { x: p.x, z: p.z });
       Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      imposerRegard();
       return true;
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
@@ -228,6 +246,9 @@ export function lancerJeu({
     return n;
   });
 
+  // ---- réglages communs (sensibilités, inversion, voix, volume, vue), tenus par l'interface (nl-reglages)
+  const reglages = creerReglages({ stockage: fenetre.localStorage, fenetre });
+
   // ---- modules (jeu.brancher) : un calque DOM pour leur interface ; le ciel et la baie du monde montent dès le hall
   const calqueModules = doc.createElement('div');
   calqueModules.className = 'calque-modules';
@@ -249,6 +270,7 @@ export function lancerJeu({
     boites: monde.boites,
     manifeste,
     signalerMouvement: () => moteur.signalerMouvement?.(),
+    orienter: imposerRegard,
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
     // le ciel d'un module : textures envoyées une par image, programmes compilés hors rendu, puis ajouté
@@ -261,19 +283,38 @@ export function lancerJeu({
     },
     oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
     reveiller: (id) => reveil.maj(id, 1, 1),
+    reglages,
+    dire: (arg, options) => son?.direExterne(arg, options) ?? null,
+    aller: (p) => {
+      modules.assise.rendre();
+      teleporter(p.x, p.z, Number.isFinite(p.yaw) ? p.yaw : etat.yaw, 0);
+      moteur.signalerMouvement?.();
+      return true;
+    },
+    planActuel: () => salles?.plan ?? null,
+    reveil: {
+      etat: (id) => reveil.etat(id),
+      get trouvees() {
+        return reveil.trouvees;
+      },
+      restaurer: (ids) => reveil.restaurer(ids),
+    },
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
   });
   if (params.get('modules') !== '0') {
     modules.brancher({ nom: 'monde', zones: ['hall', 'galerie', 'baie'], charger: () => importerModule('/musee/monde/monde.js') });
     // la salle de jeu se prépare dès qu'on voit la salle de la machine qui y mène : elle est prête à l'entrée
     modules.brancher({ nom: 'casino', zones: ['casino', 'machine'], charger: () => importerModule('/musee/casino/casino.js') });
+    // l'interface du jeu (bouton manette, réglages, plan) : montée dès la première image
+    modules.brancher({ nom: 'interface', charger: () => importerModule('/musee/interface/interface.js') });
     // le musée partagé (?multi=1, ou ?multi=12 pour 11 visiteurs simulés) : monté dès que le musée est jouable
     if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
   fenetre.addEventListener('keydown', (e) => {
     if (e.code === 'Enter') guidage.accepter() || final.suivant();
-    else if (e.code === 'Escape') guidage.refuser() || modules.assise.rendre();
+    // Échap qui a servi (guide refusé, visiteur relevé) n'ouvre pas les réglages de l'interface
+    else if (e.code === 'Escape' && (guidage.refuser() || modules.assise.rendre())) e.preventDefault?.();
   });
 
   // ---- le son : rien avant le choix « Entrer avec le son » ; le bouton reste visible pour couper ou activer
@@ -296,6 +337,8 @@ export function lancerJeu({
       const reprendre = () => void contexte.resume?.()?.catch?.(() => {});
       for (const type of ['pointerdown', 'keydown']) fenetre.addEventListener(type, reprendre, { once: true });
       declencheurs = creerDeclencheurs(son);
+      son.volume(reglages.valeurs.volume);
+      son.niveau(reglages.valeurs.voix);
       son.direCle('evenement:entree-avec-son');
       majBoutonSon();
     });
@@ -330,7 +373,7 @@ export function lancerJeu({
   let souris = null;
   if (!tactile) {
     souris = new PointerLockControls(camera, canvas);
-    souris.pointerSpeed = 0.8;
+    souris.pointerSpeed = 0.8 * reglages.valeurs['regard.souris'];
     // le verrou a pu être demandé au clic « Entrer », avant la création des contrôles
     if (doc.pointerLockElement === canvas) souris.isLocked = true;
     canvas.addEventListener('click', () => {
@@ -345,6 +388,8 @@ export function lancerJeu({
     const joy = doc.querySelector('#joystick');
     const bouton = joy?.querySelector('span');
     brancherTactile(etat, canvas, {
+      sensibilite: () => 0.0045 * reglages.valeurs['regard.tactile'],
+      inverser: () => reglages.valeurs['regard.inverser'],
       largeur: () => fenetre.innerWidth,
       surJoystick: (o, p) => {
         if (!joy) return;
@@ -388,8 +433,15 @@ export function lancerJeu({
   // téléphone-manette (v2) : stick gauche = marche, stick droit = regard, boutons (lampe, A, courir, signes, son, menu)
   const stick = { x: 0, y: 0 };
   const stickLisse = { x: 0, y: 0 };
-  // la sensibilité choisie sur le téléphone multiplie la vitesse du regard
-  let reglesRegard = REGARD_MANETTE;
+  // les réglages du regard : sensibilité de la manette (et du curseur du téléphone), inversion, souris ; volume du son
+  const reglesManette = (v) => ({ ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * v['regard.manette'], tangage: REGARD_MANETTE.tangage * v['regard.manette'] * (v['regard.inverser'] ? -1 : 1) });
+  let reglesRegard = reglesManette(reglages.valeurs);
+  reglages.surChangement((v) => {
+    reglesRegard = reglesManette(v);
+    if (souris) souris.pointerSpeed = 0.8 * v['regard.souris'];
+    son?.volume?.(v.volume);
+    son?.niveau?.(v.voix);
+  });
   const agirManette = (a, appui) => {
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
@@ -406,9 +458,10 @@ export function lancerJeu({
     const d = e.detail;
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
-    else if (d.type === 'bouton') agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
+    // un bouton de la manette d'un module lui revient (appui et relâché) ; sinon, le jeu
+    else if (d.type === 'bouton' && !modules.actionManette(d.id, d.appui)) agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
     else if (d.type === 'aller') guidage.proposer(d.oeuvre);
-    else if (d.type === 'sensibilite' && Number.isFinite(d.sens)) reglesRegard = { ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * d.sens, tangage: REGARD_MANETTE.tangage * d.sens };
+    else if (d.type === 'sensibilite' && Number.isFinite(d.sens)) reglages.definir('regard.manette', d.sens);
   });
 
   // ---- boucle
@@ -516,10 +569,10 @@ export function lancerJeu({
       }
     }
     // la manette du téléphone suit le contexte (question du guide, final, assis, invite à portée, marche)
-    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
+    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.versionManette}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
     if (cleManette !== derniereManette) {
       derniereManette = cleManette;
-      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
+      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, module: modules.manetteModule, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
     }
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {
@@ -543,6 +596,7 @@ export function lancerJeu({
   const teleporter = (x, z, yaw = etat.yaw, pitch = 0) => {
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
+    imposerRegard();
   };
   return {
     moteur,
@@ -564,6 +618,7 @@ export function lancerJeu({
     modules,
     guidage,
     final,
+    reglages,
     erreursModules,
   };
 }

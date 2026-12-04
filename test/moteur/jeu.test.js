@@ -534,7 +534,7 @@ describe('lancerJeu : modules', () => {
     avec.images(8);
     await attendre();
     await attendre();
-    expect(avec.jeu.erreursModules.map((e) => e.nom)).toEqual(['monde']);
+    expect(avec.jeu.erreursModules.map((e) => e.nom).sort()).toEqual(['interface', 'monde']);
   });
 });
 
@@ -630,6 +630,13 @@ describe('lancerJeu : le son', () => {
     clavier(fenetre, 'keydown', 'KeyF');
     await attendre();
     expect(audio.joues.length).toBeGreaterThanOrEqual(2);
+    // une voix de module passe par la file du musée ; le réglage « Voix : aucune » la refuse
+    const croupier = jeu.modules.sons.dire('/croupier.mp3', { priorite: 'croupier' });
+    expect(typeof croupier.pause).toBe('function');
+    croupier.pause();
+    jeu.reglages.definir('voix', 'aucune');
+    await expect(jeu.modules.sons.dire('/croupier.mp3')).resolves.toBeNull();
+    jeu.reglages.definir('volume', 0.5);
     bouton.click();
     expect(bouton.textContent).toBe('Activer le son');
     expect(jeu.modules.sons.actif).toBe(false);
@@ -769,21 +776,37 @@ describe('la manette contextuelle', () => {
     expect(contexteManette({ guidage: { ouverte: true } })).toMatchObject({ mode: 'question', actions: [{ id: 'a' }, { id: 'menu' }] });
     expect(contexteManette({ guidage: { ouverte: false }, final: { etape: 'retour' } })).toMatchObject({ mode: 'final' });
     expect(contexteManette({ guidage: {}, final: { etape: 'fini' }, assis: true })).toMatchObject({ mode: 'assis', actions: [{ id: 'menu' }] });
-    expect(contexteManette({ borne: { titre: 'Parler au guide' } })).toMatchObject({ mode: 'marche', titre: 'Parler au guide', actions: [{ libelle: 'Ouvrir' }] });
+    expect(contexteManette({ borne: { titre: 'Parler au guide' } })).toMatchObject({ mode: 'libre', titre: 'Parler au guide', actions: [{ libelle: 'Ouvrir' }] });
+    expect(contexteManette({ module: { mode: 'casino-machine', titre: 'Machine', actions: [] }, assis: true })).toMatchObject({ mode: 'casino-machine' });
     expect(contexteManette({ invite: { libelle: 's’asseoir' } })).toMatchObject({ titre: 's’asseoir', actions: [{ libelle: 'Y aller' }] });
-    expect(contexteManette({})).toEqual({ mode: 'marche', titre: '', actions: [] });
+    expect(contexteManette({})).toEqual({ mode: 'libre', titre: '', actions: [] });
     expect(contexteManette({ assis: true, actionsAssis: [{ id: 'miser', libelle: 'Miser' }] }).actions.map((x) => x.id)).toEqual(['miser', 'menu']);
   });
 
   it('le jeu l’annonce à chaque changement, pas à chaque image', () => {
     const recus = [];
     document.addEventListener('manette-contexte', (e) => recus.push(e.detail.mode));
-    const { jeu, images } = lancer();
+    const { jeu, fenetre, images } = lancer();
     images(5);
-    expect(recus).toEqual(['marche']);
+    expect(recus).toEqual(['libre']);
     jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
     images(5);
-    expect(recus).toEqual(['marche', 'assis']);
+    expect(recus).toEqual(['libre', 'assis']);
+    // la manette d'un module passe avant, et ses boutons lui reviennent, appui et relâché
+    const actions = [];
+    jeu.modules.manette.contexte({ mode: 'casino-machine', titre: 'Machine', actions: [{ id: 'levier', libelle: 'Tirer', style: 'principal' }], surAction: (id, appui) => actions.push([id, appui]) });
+    images(2);
+    expect(recus.at(-1)).toBe('casino-machine');
+    manette(fenetre, { type: 'bouton', id: 'levier', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'levier', appui: false });
+    expect(actions).toEqual([
+      ['levier', true],
+      ['levier', false],
+    ]);
+    // au lever, retour au mode libre
+    jeu.modules.assise.rendre();
+    images(2);
+    expect(recus.at(-1)).toBe('libre');
   });
 });
 
@@ -806,5 +829,88 @@ describe('lancerJeu : assis, la manette parle au module', () => {
     // debout, un id inconnu ne fait rien
     manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
     expect(recus).toHaveLength(3);
+  });
+});
+
+describe('lancerJeu : l’interface et ses réglages', () => {
+  it('branche l’interface, lui donne réglages, voyage, plan et reprise ; applique les réglages au regard', async () => {
+    let ctxI = null;
+    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
+    const { jeu, fenetre, images } = lancer({ importerModule });
+    images(3);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(importerModule).toHaveBeenCalledWith('/musee/interface/interface.js');
+    expect(ctxI.reglages).toBe(jeu.reglages);
+    await jeu.fiches;
+    expect(ctxI.planActuel()).toBe(jeu.salles.plan);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
+    expect(ctxI.aller({ x: 1, z: -2, yaw: 0.5 })).toBe(true);
+    expect(jeu.modules.assise.assis).toBe(false);
+    images(1);
+    expect(jeu.moteur.camera.position.x).toBeCloseTo(1, 6);
+    expect(jeu.etat.yaw).toBeCloseTo(0.5, 6);
+    ctxI.aller({ x: 0, z: 0 });
+    // reprise de visite : des œuvres comptées, sans événement
+    const evenements = [];
+    document.addEventListener('souvenir-reveille', () => evenements.push(1));
+    expect(ctxI.reveil.restaurer(['a', 'b', 3])).toBe(2);
+    expect(ctxI.reveil.trouvees).toBe(2);
+    expect(ctxI.reveil.etat('a').reveils).toBe(1);
+    expect(evenements).toEqual([]);
+    // le curseur du téléphone règle la sensibilité de la manette ; l'inversion retourne l'axe vertical
+    manette(fenetre, { type: 'sensibilite', sens: 2 });
+    expect(jeu.reglages.valeurs['regard.manette']).toBe(2);
+    jeu.reglages.definir('regard.inverser', true);
+    jeu.etat.pitch = 0;
+    manette(fenetre, { type: 'inclinaison', x: 0, y: -1 });
+    images(20);
+    manette(fenetre, { type: 'inclinaison', x: 0, y: 0 });
+    expect(jeu.etat.pitch).toBeLessThan(0);
+    // Échap qui relève le visiteur est marqué comme utilisé
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
+    const echap = new KeyboardEvent('keydown', { code: 'Escape', cancelable: true });
+    fenetre.dispatchEvent(echap);
+    expect(echap.defaultPrevented).toBe(true);
+    const libre = new KeyboardEvent('keydown', { code: 'Escape', cancelable: true });
+    fenetre.dispatchEvent(libre);
+    expect(libre.defaultPrevented).toBe(false);
+  });
+});
+
+describe('lancerJeu : regard imposé, souris verrouillée', () => {
+  it('un téléport ou une assise garde son regard malgré la souris verrouillée', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    images(3);
+    jeu.teleporter(0, 2, 1.2, 0);
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(1.2, 6);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 3 }, regard: { yaw: -0.7, pitch: -0.3 } });
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(-0.7, 6);
+    expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
+  });
+});
+
+describe('lancerJeu : l’ancre d’une salle', () => {
+  it('/musee/#salle-<id> pose le visiteur à l’entrée de la salle, regard vers l’intérieur', async () => {
+    const fenetre = fausseFenetre();
+    fenetre.location.hash = '#salle-espace';
+    const { jeu, images } = lancer({ fenetre });
+    await jeu.fiches;
+    images(1);
+    const espace = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    const { x, z } = jeu.moteur.camera.position;
+    expect(x).toBeGreaterThanOrEqual(espace.x0);
+    expect(x).toBeLessThanOrEqual(espace.x1);
+    expect(Math.hypot(x - espace.porte.x, z - espace.porte.z)).toBeCloseTo(1.5, 6);
+    expect(jeu.allerA('#salle-inconnue')).toBe(false);
   });
 });

@@ -141,17 +141,47 @@ export function creerModules({
   boites = [],
   manifeste = null,
   signalerMouvement = () => {},
+  orienter = () => {},
   envoyer = null,
   compiler = null,
   ajouterCiel = null,
   oeuvres = () => [],
   reveiller = () => false,
+  reglages = null,
+  dire = null,
+  aller = null,
+  planActuel = () => null,
+  reveil = null,
   sons = creerSons(fenetre),
   surErreur = () => {},
 }) {
+  // une voix d'un module (croupier, bancs) passe par la file du musée : une seule voix à la fois
+  sons.dire = (arg, options = {}) => (dire ? dire(arg, options) : null);
   const interactions = creerInteractions();
   const signes = new Set();
-  const assise = creerAssise({ pos, etat, surChangement: () => signalerMouvement() });
+  // la manette du téléphone d'un module (machine à sous, banc, borne) : elle passe avant celle du moteur, ses
+  // boutons lui reviennent, et elle s'efface quand le visiteur se lève (retour au mode « libre »)
+  let manetteModule = null;
+  let versionManette = 0;
+  const manette = {
+    contexte(c) {
+      manetteModule = c?.mode ? { mode: c.mode, titre: c.titre ?? '', actions: Array.isArray(c.actions) ? c.actions.slice(0, 8) : [], surAction: c.surAction ?? null } : null;
+      versionManette++;
+    },
+    libre() {
+      manette.contexte(null);
+    },
+  };
+  // s'asseoir ou se lever change le regard : la caméra le prend tout de suite
+  const assise = creerAssise({
+    pos,
+    etat,
+    surChangement: (assis) => {
+      if (!assis && manetteModule) manette.libre();
+      orienter();
+      signalerMouvement();
+    },
+  });
   let visibles = new Set();
   const inscrits = [];
   const ctxCommun = {
@@ -173,6 +203,12 @@ export function creerModules({
     // lampes des autres (au plus 4 { x, y, z, dx, dy, dz, force }) posées dans le shader de la lampe
     oeuvres,
     reveiller,
+    // pour l'interface : les réglages communs (sensibilités, voix, volume, vue), le voyage vers un point du plan,
+    // le plan du moment, et le réveil (état, compte, reprise silencieuse d'une visite)
+    reglages,
+    aller,
+    planActuel,
+    reveil,
     torchesAutres: torche?.autres ?? { definir: () => 0 },
     joueur: {
       position: camera.position,
@@ -205,6 +241,7 @@ export function creerModules({
         return () => signes.delete(fn);
       },
     },
+    manette,
     environnement: {
       // le ciel du monde : dessiné au fond, il ne se voit que par les verrières et la vitre de la baie ; le moteur
       // envoie ses textures et compile ses programmes avant de l'ajouter (aucune image lente)
@@ -286,6 +323,25 @@ export function creerModules({
     },
     invite() {
       return assise.assis ? null : interactions.proche(pos.x, pos.z);
+    },
+    // l'API de la manette (la même que ctx.manette)
+    manette,
+    // la manette d'un module, pour le téléphone (sans sa fonction) ; version : change à chaque contexte
+    get manetteModule() {
+      return manetteModule ? { mode: manetteModule.mode, titre: manetteModule.titre, actions: manetteModule.actions.map(({ id, libelle, style }) => (style ? { id, libelle, style } : { id, libelle })) } : null;
+    },
+    get versionManette() {
+      return versionManette;
+    },
+    // un bouton du téléphone : au module s'il fait partie de ses actions ; rend vrai s'il l'a pris
+    actionManette(id, appui) {
+      if (!manetteModule?.actions.some((a) => a.id === id)) return false;
+      try {
+        manetteModule.surAction?.(id, appui);
+      } catch {
+        // un module en panne ne bloque pas la manette
+      }
+      return true;
     },
     // un signe de la manette (1 à 4) : transmis aux modules abonnés
     signe(n) {
