@@ -85,6 +85,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       surLever = quandLever;
       const actif = doc.activeElement;
       if (actif && !racine.contains(actif)) retour = actif;
+      // le lecteur d'écran annonce où l'on s'est assis, pas seulement « Casino »
+      racine.setAttribute('aria-label', nom ? `Casino des souvenirs, ${typo(nom)}` : 'Casino des souvenirs');
       titre.textContent = typo(nom);
       aide.textContent = typo(ligneAide);
       racine.hidden = false;
