@@ -44,6 +44,14 @@ describe('protocole', () => {
     expect(JSON.parse(compteur.body.result.contents[0].text).total).toBe(0);
   });
 
+  it('propose les salles du musée à la saisie du thème d’une visite', async () => {
+    const { app } = appMcp();
+    const completer = async (value) => (await rpc(app, 'completion/complete', { ref: { type: 'ref/prompt', name: 'visite_guidee' }, argument: { name: 'theme', value } })).body.result.completion.values;
+    expect(await completer('esp')).toEqual(['Espace']);
+    expect((await completer('')).length).toBeGreaterThan(1);
+    expect(await completer('zzz')).toEqual([]);
+  });
+
   it('propose pour la réussite réelle les seules salles qui ont une source', async () => {
     const { app } = appMcp();
     const completer = async (value) => (await rpc(app, 'completion/complete', { ref: { type: 'ref/prompt', name: 'reussite_reelle' }, argument: { name: 'salle', value } })).body.result.completion.values;
