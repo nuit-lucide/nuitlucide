@@ -29,7 +29,7 @@ import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, 
 import { creerReglages } from '../interface/reglages.js';
 import { creerModules } from './modules.js';
 import { creerTroisieme } from './troisieme.js';
-import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
+import { chargerVoix, creerDeclencheurs, creerSon, nomDeVoix } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
 import { PARCOURS_EXPRESS, creerExpress, monterBandeauExpress, preparerParcours } from './express.js';
@@ -428,7 +428,7 @@ export function lancerJeu({
   const demarrerSon = (contexte) =>
     chargerVoix(fenetre.fetch?.bind(fenetre)).then((mf) => {
       if (!mf || son) return;
-      son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre) });
+      son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre), nommer: (v) => nomDeVoix(v, (id) => parId.get(id)?.titre ?? exposees.find((o) => o.id === id)?.titre) });
       // un contexte encore suspendu (le navigateur n'a pas compté le clic) repart au premier geste
       const reprendre = () => void contexte.resume?.()?.catch?.(() => {});
       for (const type of ['pointerdown', 'keydown']) fenetre.addEventListener(type, reprendre, { once: true });
