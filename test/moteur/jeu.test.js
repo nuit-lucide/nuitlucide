@@ -389,6 +389,24 @@ describe('lancerJeu : variantes', () => {
     expect(facteurs.every((k, i) => i === 0 || k >= facteurs[i - 1])).toBe(true);
   });
 
+  it('le réglage « mouvement réduit » s’applique à chaud, dans les deux sens', () => {
+    const { jeu, fenetre, images } = lancer();
+    const marcher = () => {
+      const hauteurs = new Set();
+      for (let i = 0; i < 40; i++) {
+        images(1);
+        hauteurs.add(jeu.moteur.camera.position.y);
+      }
+      return hauteurs;
+    };
+    jeu.reglages.definir('mouvementReduit', true);
+    clavier(fenetre, 'keydown', 'KeyW');
+    expect(marcher()).toEqual(new Set([HAUTEUR_YEUX]));
+    jeu.reglages.definir('mouvementReduit', false);
+    expect(marcher().size).toBeGreaterThan(1);
+    clavier(fenetre, 'keyup', 'KeyW');
+  });
+
   it('en marchant sans mouvement réduit, la tête se balance de quelques centimètres', () => {
     const { jeu, fenetre, images } = lancer();
     clavier(fenetre, 'keydown', 'ShiftLeft');
