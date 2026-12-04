@@ -147,6 +147,11 @@
   padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); color: var(--lune); background: var(--nuit-voile);
 }
 .nl-didacticiel[hidden] { display: none; }
+/* la visite express se raconte seule : pas de consigne pendant qu'elle tourne */
+.visite-express .nl-didacticiel { display: none; }
+/* sur téléphone, les sous-titres sont en haut : la consigne descend, et s'efface pendant qu'une voix parle */
+.tactile .nl-didacticiel { top: 56%; }
+.tactile:has(#sous-titre:not([hidden])) .nl-didacticiel { visibility: hidden; }
 .nl-touche {
   min-width: var(--e-6); padding: var(--e-1) var(--e-2); text-align: center;
   font-weight: var(--graisse-forte); color: var(--lampe); border: var(--trait) solid var(--lampe);

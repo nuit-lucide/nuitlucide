@@ -179,7 +179,8 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
         mode,
         lampe: () => ctx.torche?.allumee ?? null,
         carteOuverte: () => Boolean(carte?.ouvert),
-        enPause: () => Boolean(panneau?.ouvert || manette?.ouvert || (reprise && !reprise.repondu)),
+        // en pause : une fenêtre ouverte, la question de la reprise, ou la visite express (le didacticiel y est caché)
+        enPause: () => Boolean(panneau?.ouvert || manette?.ouvert || (reprise && !reprise.repondu) || doc.body?.classList?.contains('visite-express')),
       });
       voile = doc.querySelector('#voile');
       canvasJeu = doc.querySelector('#scene');

@@ -174,6 +174,20 @@ describe('le module interface', () => {
     t.demonter();
   });
 
+  it('le didacticiel attend pendant la visite express', () => {
+    const ctx = { ui: document.querySelector('.calque-modules'), joueur: { position: { x: 0, z: 5 }, cap: 0 } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    i.didacticiel.demarrer();
+    document.body.classList.add('visite-express');
+    i.surImage(60, ctx);
+    expect(i.didacticiel.etape).toBe('lampe');
+    document.body.classList.remove('visite-express');
+    i.surImage(60, ctx);
+    expect(i.didacticiel.etape).toBe('oeuvre');
+    i.demonter();
+  });
+
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();
