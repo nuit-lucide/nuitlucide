@@ -4,7 +4,7 @@
 import { posesBoard, posesCartes, potPoker } from './disposition.js';
 import { creerDonne } from './donne.js';
 import { pluriel } from './interface.js';
-import { gagnerDans, miserDans, valeurPile } from './jeuTable.js';
+import { gagnerDans, mainEnMots, miserDans, valeurPile } from './jeuTable.js';
 import { montantRelance } from './regles/automates.js';
 import { CAVE } from './regles/poker.js';
 import { TRANCHES } from './salle3d.js';
@@ -26,6 +26,14 @@ export function lignePoker(vue) {
   const autres = vue.joueurs.slice(1).filter(Boolean).map((j) => `${j.pseudo.split(',')[0]} ${j.tapis}${j.etat === 'couche' ? ' (couché)' : ''}`);
   const tour = vue.tour === 0 ? 'À vous.' : vue.tour > 0 ? `${vue.joueurs[vue.tour].pseudo.split(',')[0]} réfléchit…` : '';
   return `Pot : ${vue.pot} · Votre tapis : ${moi?.tapis ?? 0}. ${autres.join(' · ')}. ${tour}`.trim();
+}
+
+// Ce que lit le lecteur d'écran : vos deux cartes et le tableau, en toutes lettres.
+export function lecturePoker(vue) {
+  const moi = vue?.joueurs[0];
+  if (!moi?.cartes.length) return '';
+  const tableau = vue.board.length ? ` Tableau : ${mainEnMots(vue.board)}.` : '';
+  return `Vos cartes : ${mainEnMots(moi.cartes)}.${tableau}`;
 }
 
 export function creerJeuPoker({ salle, table, places, croupier = null, caisse, voix, sons, ui, creerPartie, reduit = false }) {
@@ -81,6 +89,7 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
     const moi = vue.joueurs[0];
     ui.jetons(caisse.jetons);
     ui.message(lignePoker(vue));
+    ui.lecture?.(lecturePoker(vue));
     if (g.includes('donner')) {
       ui.menu(partie.tapis > 0 ? [{ id: 'donner', libelle: 'Main suivante' }] : [{ id: 'recaver', libelle: `Reprendre ${pluriel(Math.min(CAVE, caisse.jetons), 'jeton')}`, actif: caisse.jetons >= 2 }], choisir);
       return;
