@@ -6,6 +6,9 @@ import {
   CONE_EXT,
   CONE_INT,
   PORTEE,
+  VISEE_EXT,
+  VISEE_INT,
+  VISEE_PORTEE,
   allumage,
   creerFaisceau,
   creerPoussiere,
@@ -187,15 +190,21 @@ describe('eclairageSphere', () => {
     expect(eclairageSphere(ORIGINE, DEVANT, v3(0, 0, 3))).toBe(0);
   });
 
+  it('la visée qui réveille reste plus étroite que le faisceau qu’on voit', () => {
+    expect(VISEE_EXT).toBeLessThan(CONE_EXT);
+    expect(VISEE_INT).toBeLessThan(CONE_INT);
+    expect(VISEE_PORTEE).toBeLessThan(PORTEE);
+  });
+
   it('vaut 0 au-delà de la portée, et pour une sphère sur la lampe', () => {
-    expect(eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -(PORTEE + 0.1)))).toBe(0);
+    expect(eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -(VISEE_PORTEE + 0.1)))).toBe(0);
     expect(eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -5), 0.4, 4)).toBe(0);
     expect(eclairageSphere(ORIGINE, DEVANT, ORIGINE)).toBe(0);
   });
 
   it('s’atténue dans le dernier tiers de la portée', () => {
-    const proche = eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -0.7 * PORTEE));
-    const loin = eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -0.9 * PORTEE));
+    const proche = eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -0.7 * VISEE_PORTEE));
+    const loin = eclairageSphere(ORIGINE, DEVANT, v3(0, 0, -0.9 * VISEE_PORTEE));
     expect(proche).toBe(1);
     expect(loin).toBeGreaterThan(0);
     expect(loin).toBeLessThan(1);
@@ -204,13 +213,13 @@ describe('eclairageSphere', () => {
   it('décroît du cœur vers le bord du cône, et tient compte du rayon de la sphère', () => {
     const d = 5;
     const a = (angle, rayon = 0.01) => eclairageSphere(ORIGINE, DEVANT, v3(Math.sin(angle) * d, 0, -Math.cos(angle) * d), rayon);
-    const milieu = (CONE_INT + CONE_EXT) / 2;
+    const milieu = (VISEE_INT + VISEE_EXT) / 2;
     expect(a(0)).toBe(1);
     expect(a(milieu)).toBeGreaterThan(0);
     expect(a(milieu)).toBeLessThan(1);
-    expect(a(CONE_EXT + 0.05)).toBe(0);
+    expect(a(VISEE_EXT + 0.05)).toBe(0);
     // une grosse sphère juste hors du cône en reçoit une part
-    expect(a(CONE_EXT + 0.05, 0.8)).toBeGreaterThan(0);
+    expect(a(VISEE_EXT + 0.05, 0.8)).toBeGreaterThan(0);
   });
 
   it('suit la lampe où qu’elle soit et où qu’elle regarde', () => {
