@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLE, creerProgression, DUREE_MAX, lireVisite, monterReprise, PERIODE, vautReprise } from '../../www/musee/interface/progression.js';
+import { CLE, creerProgression, DUREE_MAX, lireVisite, monterReprise, PERIODE, pointDeReprise, vautReprise } from '../../www/musee/interface/progression.js';
 import { creerInterface } from '../../www/musee/interface/interface.js';
 
 const memoire = (depart = {}) => {
@@ -51,6 +51,25 @@ describe('la visite gardée', () => {
     bloque.maj(0, 1, 1, 0);
     expect(bloque.ecrire()).toBe(false);
     bloque.effacer();
+  });
+});
+
+describe('le point de reprise', () => {
+  const sante = { id: 'sante', nom: 'Santé', x0: -17, x1: -3, z0: -21, z1: -10, porte: { x: -3, z: -15.5, axe: 'z' } };
+  const v = { x: -8, z: -15, cap: 1.2, zone: 'sante' };
+
+  it('garde la place si elle est toujours dans sa salle, ou si le plan n’est pas encore là', () => {
+    expect(pointDeReprise(v, { places: [sante] })).toEqual({ x: -8, z: -15, yaw: 1.2 });
+    expect(pointDeReprise(v, null)).toEqual({ x: -8, z: -15, yaw: 1.2 });
+    expect(pointDeReprise({ ...v, zone: null }, { places: [] })).toEqual({ x: -8, z: -15, yaw: 1.2 });
+  });
+
+  it('reprend à l’entrée de la salle si le plan a bougé, au hall si la salle n’existe plus', () => {
+    const deplacee = { ...sante, x0: -40, x1: -26 };
+    const p = pointDeReprise(v, { places: [deplacee] });
+    expect(p.x).toBeCloseTo(-3 - 1.6);
+    expect(p.z).toBe(-15.5);
+    expect(pointDeReprise(v, { places: [] })).toEqual({ x: 0, z: 7.2, yaw: 0 });
   });
 });
 

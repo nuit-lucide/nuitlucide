@@ -9,7 +9,7 @@ import { creerDidacticiel } from './didacticiel.js';
 import { monterBoutonManette } from './manette.js';
 import { monterReglages } from './panneau.js';
 import { monterPhoto } from './photo.js';
-import { creerProgression, lireVisite, monterReprise, vautReprise } from './progression.js';
+import { creerProgression, lireVisite, monterReprise, pointDeReprise, vautReprise } from './progression.js';
 import { creerReglages } from './reglages.js';
 import { creerSuivi } from './suivi.js';
 import { langueVisiteur } from './textes.js';
@@ -228,7 +228,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
           for (const id of v.visitees) suivi.visitees.add(id);
           for (const id of v.reveillees) suivi.reveillees.add(id);
           ctx.reveil?.restaurer?.(v.reveillees);
-          aller?.({ x: v.x, z: v.z, yaw: v.cap });
+          aller?.(pointDeReprise(v, planDe()));
           progression.suspendre(false);
           reprendreSouris();
         },
