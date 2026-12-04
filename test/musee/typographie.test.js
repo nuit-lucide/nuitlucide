@@ -18,6 +18,28 @@ export function fautesTypo(html) {
   return texte.split(/<[^>]+>/).flatMap((m) => [...m.matchAll(/.{0,25}( [:;!?]|« | »).{0,10}/g)].map((f) => f[0].trim()));
 }
 
+// Les chaînes d'une donnée qui gardent une espace ordinaire devant « : ; ! ? » ou dans les guillemets.
+// La visite guidée, les cartels 3D, curl et MCP lisent les données sans passer par le rendu des pages.
+export function fautesDonnees(valeur, chemin = '') {
+  if (typeof valeur === 'string') return / [:;!?]|« | »/.test(valeur) ? [`${chemin} → ${valeur.slice(0, 60)}`] : [];
+  if (valeur && typeof valeur === 'object') {
+    return Object.entries(valeur).flatMap(([cle, v]) => fautesDonnees(v, `${chemin}/${cle}`));
+  }
+  return [];
+}
+
+const donnees = (nom) => JSON.parse(lire('src', 'data', `${nom}.json`));
+
+describe('la typographie française des données', () => {
+  it('repère une chaîne fautive où qu’elle soit', () => {
+    expect(fautesDonnees({ a: [{ b: 'Oui !' }, 'Non !'], c: 3 })).toEqual(['/a/0/b → Oui !']);
+  });
+
+  it('pose une espace insécable dans les transitions de la visite guidée', () => {
+    expect(fautesDonnees(donnees('visites'))).toEqual([]);
+  });
+});
+
 describe('la typographie française des pages', () => {
   it('repère une espace ordinaire avant la ponctuation haute et dans les guillemets', () => {
     expect(fautesTypo('<p>Bonjour ! « Oui »</p><code>a ? b : c</code>')).toEqual(['Bonjour ! « Oui »']);

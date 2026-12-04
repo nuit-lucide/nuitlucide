@@ -44,7 +44,7 @@ describe('les visites guidées dans la page', () => {
     const parcours = lireParcours(document);
     expect([...parcours.keys()]).toEqual(visites.map((v) => v.id));
     const premiere = parcours.get('soigner-le-monde').etapes[0];
-    expect({ ...premiere, transition: simple(premiere.transition) }).toEqual({ cible: `oeuvre-${soigner.etapes[0].oeuvre}`, transition: soigner.etapes[0].transition });
+    expect({ ...premiere, transition: simple(premiere.transition) }).toEqual({ cible: `oeuvre-${soigner.etapes[0].oeuvre}`, transition: simple(soigner.etapes[0].transition) });
     // Une étape de salle vise la salle entière.
     expect(parcours.get('jury').etapes.at(-1).cible).toBe('salle-baie');
   });
@@ -61,7 +61,7 @@ describe('suivre une visite guidée', () => {
     document.querySelector('[data-suivre="soigner-le-monde"]').click();
     expect($('guide-visite').hidden).toBe(false);
     expect($('guide-visite-titre').textContent).toBe('Soigner le monde · 1 sur 8');
-    expect(simple($('guide-visite-transition').textContent)).toBe(soigner.etapes[0].transition);
+    expect(simple($('guide-visite-transition').textContent)).toBe(simple(soigner.etapes[0].transition));
     expect($('guide-precedente').disabled).toBe(true);
     expect(document.activeElement.id).toBe('guide-suivante');
     expect(lampe.viser).toHaveBeenCalledTimes(1);
