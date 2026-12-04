@@ -16,8 +16,10 @@ export const ELEVATION_TERRE = -14 * DEG;
 export const RAYON_TERRE = 30 * DEG;
 // la Terre tourne aussi sur elle-même : un tour pour six orbites, chaque passage montre d'autres régions
 export const ORBITES_PAR_JOUR = 6;
-// en mouvement réduit, le ciel reste figé juste après le lever, quand la lumière est la plus belle
-export const PHASE_CALME = RAYON_TERRE + 6 * DEG;
+// la Terre de jour : midi au-dessus du Sahara, toute la face tournée vers la baie éclairée
+export const PHASE_JOUR = 120 * DEG;
+// en mouvement réduit, le ciel reste figé de jour, la Terre éclairée
+export const PHASE_CALME = PHASE_JOUR;
 
 // angle ramené dans ]−π, π]
 export function angleNormalise(a) {
@@ -70,13 +72,14 @@ export function soleilParLaBaie(theta, rayon = RAYON_TERRE) {
   return visibiliteSoleil(theta, rayon) * (1 - lisse(40 * DEG, 50 * DEG, elevation));
 }
 
-// l'horloge du ciel ; calme (prefers-reduced-motion) : rien ne tourne, phase figée juste après le lever.
+// l'horloge du ciel ; calme (prefers-reduced-motion) : rien ne tourne, phase figée de jour.
 // calmer(oui) : le mouvement réduit demandé en cours de visite arrête le ciel là où il est (sans saut), et le relâcher
-// le fait repartir
-export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart = false } = {}) {
+// le fait repartir. jour : la station reste du côté éclairé (la Terre tourne sur elle-même, le Soleil ne se couche
+// pas) ; la nuit et le lever ne se voient que demandés
+export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart = false, jour = false } = {}) {
   let calme = calmeDepart;
   const etat = {
-    theta: calme ? PHASE_CALME : theta,
+    theta: calme ? PHASE_CALME : jour ? PHASE_JOUR : theta,
     // rotation de la Terre sur elle-même (radians)
     rotation: 0,
     soleil: [0, 0, 0],
@@ -97,7 +100,7 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart =
     periode,
     maj(dt) {
       if (!calme) {
-        etat.theta = angleNormalise(etat.theta + omega * dt);
+        if (!jour) etat.theta = angleNormalise(etat.theta + omega * dt);
         etat.rotation = (etat.rotation + (omega * dt) / ORBITES_PAR_JOUR) % TOUR;
       }
       calculer();
@@ -105,7 +108,7 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart =
     },
     // le premier passage dans la baie : le Soleil se lèvera dans `dans` secondes (le jury n'a que cinq minutes)
     recaler(dans = 8) {
-      if (calme) return etat;
+      if (calme || jour) return etat;
       etat.theta = angleNormalise(RAYON_TERRE - omega * dans);
       calculer();
       return etat;

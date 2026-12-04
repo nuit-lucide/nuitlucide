@@ -11,7 +11,7 @@ import { creerDescription, decrireBaie, momentDe } from './description.js';
 import { langueVisiteur } from '../interface/textes.js';
 import { actionsBorne, textesDe, traduireChoix } from './langue.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
-import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
+import { PHASE_JOUR, aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
 import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
@@ -22,12 +22,14 @@ export const ACTIONS_BORNE = actionsBorne('fr');
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
+// distance (m) à la baie d'où la Terre se voit encore par sa porte : la salle qui la précède, pas la galerie
+export const PORTEE_TERRE = 15;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
 export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 // phases (radians) et rotation de la Terre pour les vues imposées
 export const PHASES = {
   // midi au-dessus du Sahara, le Sahel et sa muraille verte vers le haut de la vitre
-  jour: { theta: (120 * Math.PI) / 180, rotation: 0 },
+  jour: { theta: PHASE_JOUR, rotation: 0 },
   // minuit au-dessus de l'Italie : les lumières de l'Europe
   nuit: { theta: (10 * Math.PI) / 180, rotation: (185 * Math.PI) / 180 },
 };
@@ -414,7 +416,9 @@ export function creerModuleMonde({
       // la langue du site (préférence « lang ») : textes de la borne, du mur et des invites
       const langue = langueVisiteur(doc, fenetre?.localStorage);
       const textes = textesDe(langue);
-      const orbite = creerOrbite({ calme });
+      // la Terre éclairée par défaut ; la nuit et le lever seulement demandés (?monde=nuit, ?monde=lever)
+      const essais = lireEssais(params.get('monde'));
+      const orbite = creerOrbite({ calme, jour: !essais.has('nuit') && !essais.has('lever') });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
       // la Terre derrière la vitre, quel que soit le côté où le moteur l'a percée
@@ -548,7 +552,6 @@ export function creerModuleMonde({
       void textures(ctx);
 
       // essais et captures
-      const essais = lireEssais(params.get('monde'));
       for (const e of ['aurore', 'vaisseau']) if (essais.has(e)) evenements.declencher(e);
       if (essais.has('lever')) orbite.recaler(6);
       if (essais.has('guerie')) st.cible = ciel.etat.guerison = 1;
@@ -577,10 +580,11 @@ export function creerModuleMonde({
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
-      const visibleBaie = ctx.zones?.visible?.('baie');
-      // aussi depuis la galerie : par les portes alignées, la Terre luit au bout de la perspective (elle ne coûte
-      // que les pixels vus par une ouverture)
-      st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
+      // la Terre est dessinée au fond du ciel : seulement dans la baie et dans la salle qui la précède, d'où l'on voit
+      // la vitre par la porte. Plus loin, les salles que le moteur ne dessine pas laissent voir le fond par leurs
+      // portes, et la Terre y apparaîtrait à travers les murs
+      const versLaBaie = ctx.zones?.visible ? Boolean(ctx.zones.visible('baie')) : true;
+      st.ciel.etat.terreVisible = dansLaBaie(pos, st.baie) || (versLaBaie && procheDeLaBaie(pos, st.baie, PORTEE_TERRE));
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       if (!st.calme) st.tempsCiel += dt;
       st.ciel.maj(o, ctx.camera, ev, st.tempsCiel);

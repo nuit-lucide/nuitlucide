@@ -15,6 +15,7 @@ import {
   MANIFESTE,
   masquerProcedural,
   poserObjet,
+  caler,
   texturesDe,
 } from '../../www/musee/moteur/assets.js';
 import { construireMusee, creerOeuvre, HAUTEUR_SOCLE, HAUTEUR_SUSPENDU, OEUVRES } from '../../www/musee/moteur/hall.js';
@@ -178,7 +179,7 @@ describe('les œuvres en volume de l’atelier', () => {
     const maillage = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map }));
     poserObjet(oe, maillage, torche, { pose: 'socle', dimensions_m: [0.4, 0.5, 0.3] });
     const forme = oe.groupe.children[0];
-    expect(forme.children).toEqual([maillage]);
+    expect(forme.children[0].children).toEqual([maillage]);
     expect(forme.position.y).toBe(HAUTEUR_SOCLE);
     expect(maillage.material.map).toBe(map);
     expect(oe.materiau).toBe(maillage.material);
@@ -196,6 +197,40 @@ describe('les œuvres en volume de l’atelier', () => {
     const haut = creerOeuvre({ ...OEUVRES[0], support: 'suspendu' }, torche);
     poserObjet(haut, new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), torche, { pose: 'sol', dimensions_m: [1, 0.8, 1] });
     expect(haut.groupe.children[0].position.y).toBe(HAUTEUR_SUSPENDU);
+  });
+
+  it('se calent sur le socle : échelle du nœud comprise, centrés, posés sur le dessus, jamais plus larges', () => {
+    // un GLB quantifié : le maillage (cube de 2) sous un nœud qui le réduit de moitié et le décale de côté
+    const noeud = new THREE.Group();
+    noeud.scale.setScalar(0.5);
+    noeud.position.set(3, 1, -2);
+    const maillage = new THREE.Mesh(new THREE.BoxGeometry(2, 4, 2).translate(0, 2, 0), new THREE.MeshStandardMaterial());
+    new THREE.Group().add(noeud);
+    noeud.add(maillage);
+    const { objet, hauteur } = caler(maillage, { hauteur: 0.5, largeur: 0.7 });
+    expect(hauteur).toBeCloseTo(0.5, 6);
+    objet.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(objet);
+    expect(b.min.y).toBeCloseTo(0, 6);
+    expect(b.max.y).toBeCloseTo(0.5, 6);
+    expect((b.min.x + b.max.x) / 2).toBeCloseTo(0, 6);
+    expect((b.min.z + b.max.z) / 2).toBeCloseTo(0, 6);
+    // trop large pour le socle : la largeur l'emporte
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 1), new THREE.MeshStandardMaterial());
+    const r = caler(plat, { hauteur: 0.5, largeur: 0.7 });
+    r.objet.updateMatrixWorld(true);
+    const p = new THREE.Box3().setFromObject(r.objet);
+    expect(p.max.x - p.min.x).toBeCloseTo(0.7, 6);
+    expect(r.hauteur).toBeCloseTo(0.175, 6);
+    // posé par poserObjet : sur le dessus du socle, à la hauteur voulue (0,9 m au plus)
+    const torche = creerTorche();
+    const oe = creerOeuvre({ ...OEUVRES[1] }, torche);
+    const geant = new THREE.Mesh(new THREE.BoxGeometry(1, 20, 1), new THREE.MeshStandardMaterial());
+    poserObjet(oe, geant, torche, { pose: 'socle', dimensions_m: [0.4, 3, 0.3] });
+    oe.groupe.updateMatrixWorld(true);
+    const g = new THREE.Box3().setFromObject(oe.groupe.children[0]);
+    expect(g.min.y).toBeCloseTo(oe.groupe.position.y + HAUTEUR_SOCLE, 5);
+    expect(g.max.y - g.min.y).toBeCloseTo(0.9, 5);
   });
 });
 

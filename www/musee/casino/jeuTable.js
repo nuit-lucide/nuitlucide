@@ -15,6 +15,9 @@ export const MISES = [1, 2, 5, 10];
 // la tranche des cartes et des jetons partagés qui revient au blackjack
 const [C0, C1] = TRANCHES.blackjack.cartes;
 const [J0, J1] = TRANCHES.blackjack.jetons;
+// Les touches des boutons de la table : la mise par son chiffre (10 : 0), les gestes par leur initiale.
+export const TOUCHES_TABLE = { tirer: 't', rester: 'r', doubler: 'd', conseil: 'c', rejouer: ' ', changer: 'm' };
+export const toucheMise = (n) => String(n % 10);
 export const LIBELLES = { tirer: 'Tirer une carte', rester: 'Rester', doubler: 'Doubler', conseil: 'Conseil du croupier', rejouer: 'Rejouer', changer: 'Changer de mise' };
 
 // Prend n jetons dans la caisse, d'un coup ou pas du tout ; le motif va dans l'historique de la caisse.
@@ -136,7 +139,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       source.envoyer({ type: 'miser', montant: n });
     } else if (id === 'rejouer') choisir(`miser-${vue.places[place]?.derniereMise || MISES[0]}`);
     else if (id === 'changer') {
-      ui.menu(MISES.map((n) => ({ id: `miser-${n}`, libelle: `Miser ${pluriel(n, 'jeton')}`, actif: caisse.jetons >= n })), choisir);
+      ui.menu(MISES.map((n) => ({ id: `miser-${n}`, libelle: `Miser ${pluriel(n, 'jeton')}`, touche: toucheMise(n), actif: caisse.jetons >= n })), choisir);
     } else if (id === 'conseil') conseiller();
     else if (id === 'doubler' && caisse.jetons < vue.places[place].mise) voix.dire('sans-jetons', t);
     else source.envoyer({ type: id });
@@ -150,13 +153,13 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     ui.message(ligneEtat(vue));
     ui.lecture?.(lectureTable(vue));
     if (actions.includes('miser')) {
-      ui.menu(MISES.map((n) => ({ id: `miser-${n}`, libelle: `Miser ${pluriel(n, 'jeton')}`, actif: caisse.jetons >= n })), choisir);
+      ui.menu(MISES.map((n) => ({ id: `miser-${n}`, libelle: `Miser ${pluriel(n, 'jeton')}`, touche: toucheMise(n), actif: caisse.jetons >= n })), choisir);
     } else if (actions.includes('tirer')) {
-      const boutons = actions.map((a) => ({ id: a, libelle: LIBELLES[a], actif: a !== 'doubler' || caisse.jetons >= p.mise }));
-      ui.menu([...boutons, { id: 'conseil', libelle: LIBELLES.conseil }], choisir);
+      const boutons = actions.map((a) => ({ id: a, libelle: LIBELLES[a], touche: TOUCHES_TABLE[a], actif: a !== 'doubler' || caisse.jetons >= p.mise }));
+      ui.menu([...boutons, { id: 'conseil', libelle: LIBELLES.conseil, touche: TOUCHES_TABLE.conseil }], choisir);
     } else if (actions.includes('nouvelleManche') && source.solo) {
       const m = p?.derniereMise || MISES[0];
-      ui.menu([{ id: 'rejouer', libelle: `Rejouer, ${pluriel(m, 'jeton')}`, actif: caisse.jetons >= m }, { id: 'changer', libelle: LIBELLES.changer }], choisir);
+      ui.menu([{ id: 'rejouer', libelle: `Rejouer, ${pluriel(m, 'jeton')}`, touche: TOUCHES_TABLE.rejouer, actif: caisse.jetons >= m }, { id: 'changer', libelle: LIBELLES.changer, touche: TOUCHES_TABLE.changer }], choisir);
     } else ui.menu([], choisir);
   }
 

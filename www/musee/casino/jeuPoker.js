@@ -36,6 +36,9 @@ export function lecturePoker(vue) {
   return `Vos cartes : ${mainEnMots(moi.cartes)}.${tableau}`;
 }
 
+// Les touches du poker : Espace pour la main suivante, l'initiale pour les gestes (X : se coucher).
+export const TOUCHES_POKER = { donner: ' ', recaver: ' ', coucher: 'x', parole: 's', suivre: 's', relancer: 'r', tapis: 't', conseil: 'c' };
+
 export function creerJeuPoker({ salle, table, places, croupier = null, caisse, voix, sons, ui, creerPartie, reduit = false }) {
   let partie = null;
   let vue = null;
@@ -91,7 +94,7 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
     ui.message(lignePoker(vue));
     ui.lecture?.(lecturePoker(vue));
     if (g.includes('donner')) {
-      ui.menu(partie.tapis > 0 ? [{ id: 'donner', libelle: 'Main suivante' }] : [{ id: 'recaver', libelle: `Reprendre ${pluriel(Math.min(CAVE, caisse.jetons), 'jeton')}`, actif: caisse.jetons >= 2 }], choisir);
+      ui.menu(partie.tapis > 0 ? [{ id: 'donner', libelle: 'Main suivante', touche: TOUCHES_POKER.donner }] : [{ id: 'recaver', libelle: `Reprendre ${pluriel(Math.min(CAVE, caisse.jetons), 'jeton')}`, touche: TOUCHES_POKER.recaver, actif: caisse.jetons >= 2 }], choisir);
       return;
     }
     const aSuivre = Math.min(vue.miseCourante - (moi?.mise ?? 0), moi?.tapis ?? 0);
@@ -102,7 +105,7 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
       relancer: `Relancer à ${montantRelance(vue, 0)}`,
       tapis: `Tapis, ${pluriel((moi?.tapis ?? 0) + (moi?.mise ?? 0), 'jeton')}`,
     };
-    ui.menu(g.length ? [...g.map((a) => ({ id: a, libelle: libelles[a] })), { id: 'conseil', libelle: 'Mes chances' }] : [], choisir);
+    ui.menu(g.length ? [...g.map((a) => ({ id: a, libelle: libelles[a], touche: TOUCHES_POKER[a] })), { id: 'conseil', libelle: 'Mes chances', touche: TOUCHES_POKER.conseil }] : [], choisir);
   }
 
   function traiter(ev) {
