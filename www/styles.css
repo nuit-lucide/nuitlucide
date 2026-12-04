@@ -596,7 +596,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   .page-visite header.visite-entete, .page-machine header.visite-entete { position: static; gap: var(--e-2) var(--e-4); }
   .visite-entete .compteur { gap: var(--e-1); font-size: var(--t-mention); }
   .visite-entete .compteur .compteur-nombre, .visite-entete .caisse .compteur-nombre { font-size: var(--t-chapeau); }
-  .visite-entete .bouton-second { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); white-space: nowrap; }
+  .visite-entete .bouton-second, .visite-entete .bouton { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); white-space: nowrap; }
   .visite-compteur { margin-left: 0; }
 }
 .visite-compteur .compteur-nombre { font-size: var(--t-titre-3); }
