@@ -348,6 +348,15 @@ describe('les voix par le lecteur', () => {
     muet.dire('gagne', 0);
     expect(titres.at(-1)).toBe('Muet.');
   });
+  it('la file de voix du musée reçoit un sous-titre en typographie française (insécable avant « ? »)', async () => {
+    const dits = [];
+    const lecteur = { actif: true, dire: (o) => (dits.push(o.texte), Promise.resolve({})) };
+    const v = creerVoix({ manifeste: { mise: { url: '/m.mp3', texte: 'Combien misez-vous ?' } }, lecteur });
+    v.dire('mise', 0);
+    await Promise.resolve();
+    expect(dits).toEqual(['Combien misez-vous\u00a0?']);
+  });
+
   it('la file de voix du musée : seulement les répliques utiles, et le conseil en sous-titre', async () => {
     const dits = [];
     const lecteur = { actif: true, dire: (o) => { dits.push([o.url, o.priorite]); return Promise.resolve({}); } };

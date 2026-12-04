@@ -1,6 +1,7 @@
 // La donne : les cartes d'une table glissent une à une d'un point de départ (le sabot, le centre
 // de la table) jusqu'à leur place, avec un petit saut. Une carte déjà posée ne rebouge pas ; une
 // carte qui change (la carte cachée retournée) change sur place. Aucune allocation par image.
+// Mouvement réduit (reduit) : chaque carte apparaît directement à sa place, à son tour, sans glisser.
 import { HAUTEUR_TABLE } from './disposition.js';
 
 export const DUREE_CARTE = 0.3;
@@ -15,7 +16,7 @@ export function enRoute(l, depart, c, p) {
   return l;
 }
 
-export function creerDonne({ salle, debut, fin, depart, duree = DUREE_CARTE, ecart = ECART_CARTES, quandPosee = () => {} }) {
+export function creerDonne({ salle, debut, fin, depart, duree = DUREE_CARTE, ecart = ECART_CARTES, reduit = false, quandPosee = () => {} }) {
   let cibles = [];
   let liste = [];
   return {
@@ -37,7 +38,7 @@ export function creerDonne({ salle, debut, fin, depart, duree = DUREE_CARTE, eca
       let bouge = false;
       for (let k = 0; k < cibles.length; k += 1) {
         const c = cibles[k];
-        const p = Math.min(1, Math.max(0, (t - c.t0) / duree));
+        const p = reduit ? Number(t >= c.t0) : Math.min(1, Math.max(0, (t - c.t0) / duree));
         if (p > 0 && !c.posee) {
           c.posee = true;
           quandPosee(c);

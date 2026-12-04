@@ -192,6 +192,36 @@ export function creerSite({
     return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'lucioles') });
   }
 
+  // ---------- Preuve du service par l'edge ----------
+  // /edge.json : le centre de données qui répond, la version servie, et ce que l'edge mesure à l'instant :
+  // le temps de réponse de l'origine (/sante), l'âge de la copie de secours de l'accueil, les lucioles en ligne.
+  // Gardé 5 s par centre de données : un afflux sur cette page ne retombe pas sur l'origine.
+  async function etat(requete, url, env, ctx) {
+    const cle = `${url.origin}/__edge/etat`;
+    const garde = await cacheSecours().match(cle).catch(() => undefined);
+    if (garde) return avecEntetes(garde, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
+    const base = env.ORIGINE ? new URL(env.ORIGINE) : url;
+    const debut = horloge();
+    const mesure = (statut) => ({ statut, ms: Math.round(horloge() - debut) });
+    const [sante, copie, enLigne] = await Promise.all([
+      versOrigine(new Request(new URL('/sante', base), { headers: { 'user-agent': 'nuitlucide-edge-etat-bot' } })).then((r) => mesure(r.status), () => mesure(0)),
+      env.SECOURS?.getWithMetadata(cleDurable(new URL('/', base), false), 'arrayBuffer').then((c) => c?.metadata?.quand ?? null, () => null) ?? null,
+      lucioles(url, env, ctx).then((r) => r.json()).then((c) => c.lucioles, () => null),
+    ]);
+    const corps = {
+      servi_par: 'Cloudflare Workers',
+      centre: requete.cf?.colo ?? null,
+      version: env.VERSION_SITE ?? 'locale',
+      origine: sante,
+      copie_de_secours_accueil: copie,
+      lucioles_en_ligne: enLigne,
+      heure: new Date(horloge()).toISOString(),
+    };
+    const reponse = Response.json(corps, { headers: { 'Cache-Control': 'public, max-age=5' } });
+    ctx.waitUntil(cacheSecours().put(cle, reponse.clone()).catch(() => undefined));
+    return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'etat') });
+  }
+
   async function multiSocket(requete, url, env) {
     if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
     if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
@@ -289,6 +319,8 @@ export function creerSite({
         return casinoSocket(requete, url, env);
       case 'lucioles':
         return lucioles(url, env, ctx);
+      case 'etat':
+        return etat(requete, url, env, ctx);
       case 'multi-socket':
         return multiSocket(requete, url, env);
       case 'manette-qr':

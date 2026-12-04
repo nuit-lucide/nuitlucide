@@ -2,6 +2,8 @@
 // À la visite suivante, « Reprendre ta visite ? » ramène à la même place avec ses souvenirs ; les lucioles, elles,
 // sont déjà gardées par le moteur (nl-lucioles). Écrit au plus toutes les 5 s, et quand on quitte la page.
 
+import { pointEntree, zonesDuPlan } from './carte.js';
+import { zoneIci } from './suivi.js';
 import { tr } from './textes.js';
 
 export const CLE = 'nl-visite';
@@ -35,6 +37,15 @@ export function lireVisite(stockage, maintenant = Date.now()) {
 
 // une visite vaut d'être reprise si l'on a réveillé un souvenir ou passé la porte du hall
 export const vautReprise = (v) => Boolean(v && (v.reveillees.length > 0 || v.visitees.some((z) => z !== 'hall')));
+
+// où reprendre : la place gardée si elle est toujours dans sa salle ; sinon l'entrée de la salle, car le plan du
+// musée a pu changer depuis (une place gardée tomberait dans un mur) ; sans plan encore chargé, la place gardée
+export function pointDeReprise(v, plan) {
+  const garde = { x: v.x, z: v.z, yaw: v.cap };
+  if (!plan || !v.zone || zoneIci(v.x, v.z, plan.places ?? []) === v.zone) return garde;
+  const salle = zonesDuPlan(plan).find((z) => z.id === v.zone);
+  return pointEntree(salle ?? { id: 'hall' });
+}
 
 export function creerProgression({ stockage = globalThis.localStorage, suivi, maintenant = () => Date.now() } = {}) {
   let attente = 0;

@@ -34,6 +34,7 @@ export const EN = {
   Toutes: 'All',
   Essentielles: 'Essential only',
   Aucune: 'None',
+  'Essentielles : les œuvres qui se réveillent, l’accueil et le final.': 'Essential only: the works waking up, the welcome and the finale.',
   Lecture: 'Reading',
   Affichage: 'Display',
   'Mini-carte': 'Mini-map',
