@@ -41,7 +41,7 @@ export function ligneEtat(vue) {
   return `Vous : ${p.total} · ${c}${r ? ` · ${r}${p.retour ? `, +${pluriel(p.retour, 'jeton')}` : ''}` : ''}`;
 }
 
-export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}), debloquer = () => false }) {
+export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}), debloquer = () => false, reduit = false }) {
   let source = null;
   let place = -1;
   let vue = null;
@@ -57,6 +57,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     debut: C0,
     fin: C1,
     depart: poseCroupier.sabot,
+    reduit,
     quandPosee: () => {
       croupier.distribuer();
       sons?.carte();

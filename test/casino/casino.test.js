@@ -232,6 +232,51 @@ describe('le carnet de succès', () => {
   });
 });
 
+describe('le focus du panneau', () => {
+  it('la barre d’actions : un seul bouton dans l’ordre de tabulation, celui qui est choisi', () => {
+    const calque = document.createElement('div');
+    document.body.append(calque);
+    const ui = creerInterface(calque);
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }, { id: 'b', libelle: 'B', actif: false }, { id: 'c', libelle: 'C' }], () => {});
+    const tab = () => [...calque.querySelectorAll('.casino-action')].map((b) => b.tabIndex);
+    expect(tab()).toEqual([0, -1, -1]);
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.deplacer(1);
+    expect(tab()).toEqual([-1, -1, 0]);
+    expect(document.activeElement.dataset.action).toBe('c');
+    calque.remove();
+  });
+  it('se lever rend le focus à ce qui l’avait avant (la scène), ou le libère', () => {
+    const scene = document.createElement('canvas');
+    scene.tabIndex = 0;
+    const calque = document.createElement('div');
+    document.body.append(scene, calque);
+    const ui = creerInterface(calque);
+    scene.focus();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    expect(document.activeElement.dataset.action).toBe('a');
+    ui.fermer();
+    expect(document.activeElement).toBe(scene);
+    // sans élément d'origine (la page elle-même), le bouton perd le focus au lieu de le garder caché
+    document.body.focus();
+    scene.remove();
+    ui.ouvrir('Table', 'aide');
+    ui.menu([{ id: 'a', libelle: 'A' }], () => {});
+    ui.fermer();
+    expect(calque.contains(document.activeElement)).toBe(false);
+    // fermer sans focus dans le panneau ne déplace rien
+    const autre = document.createElement('button');
+    document.body.append(autre);
+    autre.focus();
+    ui.fermer();
+    expect(document.activeElement).toBe(autre);
+    calque.remove();
+    autre.remove();
+  });
+});
+
 describe('la typographie française des textes affichés', () => {
   it('insécable avant « : ; ! ? », à l’intérieur des guillemets, sans toucher aux adresses ni aux heures', () => {
     const n = '\u00a0';
