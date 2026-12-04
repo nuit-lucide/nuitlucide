@@ -144,6 +144,8 @@ export function monterReprise({ doc = globalThis.document, visite, nomDe = (id) 
   if (doc.pointerLockElement) doc.exitPointerLock?.();
   if (typeof d.showModal === 'function') d.showModal();
   else d.setAttribute('open', '');
+  // le focus dans la question : Entrée répond « Reprendre » (même si le navigateur n'a pas suivi autofocus)
+  if (!d.contains(doc.activeElement)) d.querySelector('[data-reprendre]').focus?.();
   return {
     dialogue: d,
     get repondu() {
