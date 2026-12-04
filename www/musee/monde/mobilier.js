@@ -62,11 +62,12 @@ export function creerBorneSouvenir(place, torche, { doc = globalThis.document } 
 }
 
 // le mur des souvenirs de la nuit : une plaque, une toile redessinée à chaque nouveau souvenir
-export function creerMurSouvenirs(place, torche, { doc = globalThis.document } = {}) {
+// textes : la langue du site (langue.js), le français par défaut
+export function creerMurSouvenirs(place, torche, { doc = globalThis.document, textes } = {}) {
   const [l, h] = TOILE_MUR;
   let souvenirs = [];
   let depots = null;
-  const tex = toile(l, h, (c) => dessinerMur(c, l, h, souvenirs, depots), doc);
+  const tex = toile(l, h, (c) => dessinerMur(c, l, h, souvenirs, depots, textes), doc);
   const matiere = installerTorche(
     new THREE.MeshLambertMaterial(
       tex ? { color: 0xffffff, map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32 } : { color: 0x121826, emissive: 0xffd49a, emissiveIntensity: 0.04 },
@@ -92,7 +93,7 @@ export function creerMurSouvenirs(place, torche, { doc = globalThis.document } =
       souvenirs = Array.isArray(liste) ? liste : [];
       depots = n;
       if (!tex) return false;
-      dessinerMur(tex.image.getContext('2d'), l, h, souvenirs, depots);
+      dessinerMur(tex.image.getContext('2d'), l, h, souvenirs, depots, textes);
       tex.needsUpdate = true;
       return true;
     },

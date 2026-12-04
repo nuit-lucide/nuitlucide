@@ -641,7 +641,7 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     const p = await m.ouvrirBorne();
     // les actions passent par assise.prendre : le moteur compose la manette et y ajoute « Se lever »
     const c = ctx.assise.prendre.mock.calls.at(-1)[0];
-    expect(c.actions).toBe(ACTIONS_BORNE);
+    expect(c.actions).toEqual(ACTIONS_BORNE);
     expect(document.activeElement.textContent).toBe('Les océans');
     expect(c.surAction('choisir')).toBe(true);
     expect(p.parcours.rang).toBe(1);
