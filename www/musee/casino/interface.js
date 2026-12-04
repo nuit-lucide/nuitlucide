@@ -61,7 +61,7 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   const jetons = el(doc, 'p', 'casino-jetons');
   // se lever sans clavier (téléphone, tablette) : Échap ou B font la même chose
   const lever = el(doc, 'button', 'bouton-second casino-lever', 'Se lever');
-  lever.append(el(doc, 'span', 'casino-touche', ' · Échap ou Q'));
+  lever.append(el(doc, 'span', 'casino-touche', '\u00a0·\u00a0Échap ou Q'));
   lever.setAttribute('aria-keyshortcuts', 'Escape Q');
   lever.type = 'button';
   let surLever = () => {};
@@ -158,7 +158,7 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
         if (a.touche) {
           b.dataset.touche = a.touche;
           b.setAttribute('aria-keyshortcuts', ariaTouche(a.touche));
-          b.append(el(doc, 'span', 'casino-touche', ` · ${nomTouche(a.touche)}`));
+          b.append(el(doc, 'span', 'casino-touche', `\u00a0·\u00a0${nomTouche(a.touche)}`));
         }
         b.disabled = a.actif === false;
         b.addEventListener('click', () => surChoix(a.id));

@@ -107,15 +107,15 @@ describe('la caméra à l’épaule', () => {
     expect(t.objet.visible).toBe(false);
   });
 
-  it('allumée : derrière la tête, au-dessus, sur l’épaule droite ; la lampe part de la lanterne', () => {
+  it('allumée : derrière la tête, centrée, au-dessus ; la lampe part de la lanterne', () => {
     const { t, camera, etat } = preparer();
     expect(t.basculer(true)).toBe(true);
     const lanterne = t.maj(0.016, { pos: { x: 0, z: 0 }, etat, camera });
     expect(t.objet.visible).toBe(true);
     expect(t.objet.rotation.y).toBeCloseTo(Math.PI, 9);
-    // regard vers -z : la caméra est en +z, à droite (+x), au-dessus des yeux
+    // regard vers -z : la caméra est en +z, dans l'axe du Veilleur, au-dessus des yeux
     expect(camera.position.z).toBeCloseTo(VUE.distance, 6);
-    expect(camera.position.x).toBeCloseTo(VUE.epaule, 6);
+    expect(camera.position.x).toBeCloseTo(0, 6);
     expect(camera.position.y).toBeCloseTo(1.62 + VUE.hauteur, 6);
     expect(lanterne).toBeInstanceOf(THREE.Vector3);
     expect(lanterne.y).toBeGreaterThan(0.3);
@@ -149,10 +149,15 @@ describe('la caméra à l’épaule', () => {
     t.maj(0.016, { pos: { x: 0, z: 0 }, etat, camera, boites: [mur] });
     expect(camera.position.z).toBeLessThan(mur.minZ);
     expect(camera.position.z).toBeGreaterThan(0.3);
+    // C : centre, épaule droite, épaule gauche, centre
+    expect(t.changerEpaule()).toBe(1);
     expect(t.changerEpaule()).toBe(-1);
     t.basculer(true);
     t.maj(0.016, { pos: { x: 0, z: 0 }, etat, camera });
     expect(camera.position.x).toBeCloseTo(-VUE.epaule, 6);
+    expect(t.changerEpaule()).toBe(0);
+    t.changerEpaule();
+    t.changerEpaule();
     expect(t.maj(0.016, { pos: { x: 0, z: 0 }, etat, camera, assis: true })).toBeNull();
     expect(t.objet.visible).toBe(false);
     // de nouveau debout : la caméra se replace d'un coup, sans glisser depuis le siège

@@ -1015,7 +1015,7 @@ describe('lancerJeu : la vue à la troisième personne', () => {
     clavier(fenetre, 'keydown', 'KeyC');
     images(30);
     expect(camera.position.distanceTo(x0)).toBeGreaterThan(0.05);
-    expect(ctxI.vue.changerEpaule()).toBe(1);
+    expect(ctxI.vue.changerEpaule()).toBe(-1);
     // le bouton « vue » de la manette revient à la première personne
     manette(fenetre, { type: 'bouton', id: 'vue', appui: true });
     expect(jeu.reglages.valeurs.vue).toBe('1re');

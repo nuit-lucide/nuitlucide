@@ -173,9 +173,9 @@ describe('la table de blackjack', () => {
     const { ctx, c } = await monter();
     c.asseoirTable(0);
     const bouton = (id) => ctx.ui.querySelector(`.casino-action[data-action="${id}"]`);
-    expect(bouton('miser-2').textContent).toBe(`Miser 2\u00a0jetons · 2`);
+    expect(bouton('miser-2').textContent).toBe(`Miser 2\u00a0jetons\u00a0·\u00a02`);
     expect(bouton('miser-10').getAttribute('aria-keyshortcuts')).toBe('0');
-    expect(ctx.ui.querySelector('.casino-lever').textContent).toBe('Se lever · Échap ou Q');
+    expect(ctx.ui.querySelector('.casino-lever').textContent).toBe('Se lever\u00a0·\u00a0Échap ou Q');
     const touche = (key, code = '') => {
       const e = new KeyboardEvent('keydown', { key, code, cancelable: true });
       window.dispatchEvent(e);
@@ -185,7 +185,7 @@ describe('la table de blackjack', () => {
     expect(touche('é', 'Digit2')).toBe(true);
     c.maj(0.1);
     expect(c.table.vue.places[0].mise).toBe(2);
-    expect(bouton('tirer').textContent).toBe('Tirer une carte · T');
+    expect(bouton('tirer').textContent).toBe('Tirer une carte\u00a0·\u00a0T');
     const avant = c.table.vue.places[0].cartes.length;
     if (c.table.vue.places[0].etat === 'joue') {
       expect(touche('t')).toBe(true);
@@ -204,8 +204,8 @@ describe('la table de blackjack', () => {
     const { ctx, c, caisse } = await monter();
     c.asseoirMachine(0);
     const tirer = ctx.ui.querySelector('.casino-action[data-action="tirer"]');
-    expect(tirer.textContent).toBe(`Tirer le levier, 1\u00a0jeton · Espace`);
-    expect(ctx.ui.querySelector('.casino-action[data-action="plus"]').textContent).toBe('Miser + · +');
+    expect(tirer.textContent).toBe(`Tirer le levier, 1\u00a0jeton\u00a0·\u00a0Espace`);
+    expect(ctx.ui.querySelector('.casino-action[data-action="plus"]').textContent).toBe('Miser +\u00a0·\u00a0+');
     // + puis − : la mise monte puis redescend
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
     expect(c.machines.mise).toBe(2);
