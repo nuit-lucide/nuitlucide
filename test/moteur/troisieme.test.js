@@ -169,6 +169,18 @@ describe('la caméra à l’épaule', () => {
     expect(camera.position.y).toBeLessThan(1.62 + VUE.hauteur);
   });
 
+  it('mouvement réduit relu à chaque image : le Veilleur cesse de balancer les bras', () => {
+    let calme = false;
+    const { t, camera, etat } = preparer({ calme: () => calme });
+    t.basculer(true);
+    t.maj(0.3, { pos: { x: 0, z: 0 }, etat, camera, vitesse: 5 });
+    const bras = partiesDe(t.objet).bras_gauche;
+    expect(Math.abs(bras.rotation.x)).toBeGreaterThan(0.01);
+    calme = true;
+    t.maj(0.3, { pos: { x: 0, z: 0 }, etat, camera, vitesse: 5 });
+    expect(bras.rotation.x).toBeCloseTo(0, 9);
+  });
+
   it('le Veilleur de l’atelier remplace la silhouette, avec ses nœuds', () => {
     const { t, camera, etat, scene } = preparer({ calme: true, epaule: -1 });
     const ancien = t.objet;

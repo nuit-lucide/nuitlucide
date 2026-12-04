@@ -140,9 +140,32 @@ export function creerGarde(renderer, scene, camera, { lancerApres = (f, ms) => s
     }
     return s;
   };
+  const toutDUnCoup = (o) => attendre(progsDe(renderer.compile(o, camera, scene)));
+  // un groupe se compile un objet par tâche : renderer.compile prépare les sources de chaque programme (10 à 20 ms
+  // sous ANGLE) ; d'un seul coup, un module de neuf programmes bloquait le fil 150 ms. Les matières déjà prêtes
+  // sont sautées. Un groupe qui porte une lumière se compile d'un coup (les lumières font partie du programme).
   const compiler = (o) => {
-    const mats = renderer.compile(o, camera, scene);
-    return attendre(progsDe(mats));
+    const aFaire = [];
+    const vues = new Set();
+    let lumiere = false;
+    o.traverse?.((x) => {
+      if (x.isLight) lumiere = true;
+      if (!x.material || !(x.isMesh || x.isPoints || x.isLine || x.isSprite)) return;
+      const mats = (Array.isArray(x.material) ? x.material : [x.material]).filter((m) => !vues.has(m));
+      for (const m of mats) vues.add(m);
+      if (mats.some((m) => !pret(m))) aFaire.push(x);
+    });
+    if (lumiere || aFaire.length <= 1) return toutDUnCoup(o);
+    return new Promise((ok) => {
+      const mats = new Set();
+      let i = 0;
+      const pas = () => {
+        for (const m of renderer.compile(aFaire[i++], camera, scene)) mats.add(m);
+        if (i < aFaire.length) lancerApres(pas, 0);
+        else ok(attendre(progsDe(mats)));
+      };
+      pas();
+    });
   };
   const file = [];
   let actives = 0;

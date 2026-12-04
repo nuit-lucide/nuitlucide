@@ -370,6 +370,44 @@ describe('creerGarde', () => {
     expect(garde.info()).toEqual({ parallele: true, enCours: 0, compilations: 1, objetsMasques: 2, erreurs: 0 });
   });
 
+  it('compile un groupe un objet par tâche, saute les matières prêtes, et d’un coup s’il porte une lumière', async () => {
+    const r = fauxRenderer({ programmesPrets: true });
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const t = fauxTemps();
+    const garde = creerGarde(r, scene, camera, { lancerApres: t.lancerApres });
+    const partagee = new THREE.MeshBasicMaterial();
+    const deja = cube();
+    r.compile(deja);
+    r.compile.mockClear();
+    const groupe = new THREE.Group().add(cube(), cube(partagee), cube(partagee), deja, new THREE.Object3D(), cube());
+    let fini = false;
+    garde.compiler(groupe).then(() => {
+      fini = true;
+    });
+    // un objet tout de suite, le suivant à la tâche d'après
+    expect(r.compile).toHaveBeenCalledTimes(1);
+    expect(t.delais()).toEqual([0]);
+    await t.tic();
+    expect(r.compile).toHaveBeenCalledTimes(2);
+    await t.tic();
+    // trois matières à compiler (la partagée une seule fois, la prête sautée), puis la barrière
+    expect(r.compile).toHaveBeenCalledTimes(3);
+    for (const [o, c, sc] of r.compile.mock.calls) {
+      expect(o.isMesh).toBe(true);
+      expect([c, sc]).toEqual([camera, scene]);
+    }
+    expect(t.delais()).toEqual([40]);
+    await t.tic();
+    expect(fini).toBe(true);
+    // une lumière dans le groupe : tout d'un coup
+    r.compile.mockClear();
+    const eclaire = new THREE.Group().add(cube(), cube(), new THREE.PointLight());
+    garde.compiler(eclaire);
+    expect(r.compile).toHaveBeenCalledTimes(1);
+    expect(r.compile).toHaveBeenCalledWith(eclaire, camera, scene);
+  });
+
   it('ne masque rien sans KHR_parallel_shader_compile, mais compile un groupe sur demande', async () => {
     const r = fauxRenderer({ parallele: false });
     const scene = new THREE.Scene();

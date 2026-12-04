@@ -19,7 +19,7 @@ export const SUCCES = [
   { id: 'blackjack', titre: 'Trois contre deux', description: 'Tu as gagné une main au blackjack des souvenirs.', titreEn: 'Three to two', descriptionEn: 'You won a hand at the memories’ blackjack.', jetons: 1 },
   { id: 'reveil-commun', titre: 'À deux lampes', description: 'Tu as réveillé une œuvre avec un autre visiteur.', titreEn: 'Two torches', descriptionEn: 'You woke a work together with another visitor.', jetons: 2 },
   { id: 'souvenir-depose', titre: 'Ton souvenir au mur', description: 'Tu as déposé un souvenir du futur au mur de la baie.', titreEn: 'Your memory on the wall', descriptionEn: 'You left a memory of the future on the bay’s wall.', jetons: 2 },
-  { id: 'vingt-nuits', titre: 'Les vingt Nuits', description: 'Tu as retrouvé les vingt lucioles : il est 16 h 39.', titreEn: 'The twenty Nights', descriptionEn: 'You found the twenty fireflies: it is 4:39 pm.', jetons: 5 },
+  { id: 'vingt-nuits', titre: 'Les vingt Nuits', description: 'Tu as retrouvé les vingt lucioles\u00a0: il est 16 h 39.', titreEn: 'The twenty Nights', descriptionEn: 'You found the twenty fireflies: it is 4:39 pm.', jetons: 5 },
   { id: 'cinq-visites', titre: 'Habitué des visites', description: 'Tu as fini les cinq visites guidées.', titreEn: 'Tour regular', descriptionEn: 'You finished the five guided tours.', jetons: 5 },
   { id: 'tout-le-musee', titre: 'Le musée réveillé', description: 'Tu as réveillé les quarante souvenirs.', titreEn: 'The museum awake', descriptionEn: 'You woke all forty memories.', jetons: 10 },
   { id: 'album-complet', titre: 'L’album complet', description: 'Les quarante cartes sont dans ton album.', titreEn: 'The full album', descriptionEn: 'All forty cards are in your album.', jetons: 10 },
@@ -65,7 +65,7 @@ export function creerCarnet(stockage = globalThis.localStorage ?? memoire(), { c
     if (!succes || etat.debloques.includes(id)) return false;
     etat.debloques.push(id);
     ecrire();
-    caisse.gagner(succes.jetons, `succès : ${succes.titre}`);
+    caisse.gagner(succes.jetons, `succès\u00a0: ${succes.titre}`);
     cible?.dispatchEvent?.(new CustomEvent('succes-debloque', { detail: { id, titre: succes.titre, jetons: succes.jetons } }));
     return true;
   }

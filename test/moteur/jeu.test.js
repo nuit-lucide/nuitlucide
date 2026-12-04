@@ -389,6 +389,24 @@ describe('lancerJeu : variantes', () => {
     expect(facteurs.every((k, i) => i === 0 || k >= facteurs[i - 1])).toBe(true);
   });
 
+  it('le réglage « mouvement réduit » s’applique à chaud, dans les deux sens', () => {
+    const { jeu, fenetre, images } = lancer();
+    const marcher = () => {
+      const hauteurs = new Set();
+      for (let i = 0; i < 40; i++) {
+        images(1);
+        hauteurs.add(jeu.moteur.camera.position.y);
+      }
+      return hauteurs;
+    };
+    jeu.reglages.definir('mouvementReduit', true);
+    clavier(fenetre, 'keydown', 'KeyW');
+    expect(marcher()).toEqual(new Set([HAUTEUR_YEUX]));
+    jeu.reglages.definir('mouvementReduit', false);
+    expect(marcher().size).toBeGreaterThan(1);
+    clavier(fenetre, 'keyup', 'KeyW');
+  });
+
   it('en marchant sans mouvement réduit, la tête se balance de quelques centimètres', () => {
     const { jeu, fenetre, images } = lancer();
     clavier(fenetre, 'keydown', 'ShiftLeft');
@@ -1001,6 +1019,7 @@ describe('lancerJeu : la visite express', () => {
     const bandeau = document.querySelector('.express');
     expect(bandeau.hidden).toBe(false);
     expect(bandeau.textContent).toContain('90 secondes');
+    expect(document.body.classList.contains('visite-express')).toBe(true);
     images(60 * 4);
     // vers la tuile du hall : on avance vers -z, le regard suit le trajet
     expect(jeu.moteur.camera.position.z).toBeLessThan(7);
@@ -1010,6 +1029,7 @@ describe('lancerJeu : la visite express', () => {
     clavier(fenetre, 'keydown', 'KeyW');
     expect(jeu.express.actif).toBe(false);
     expect(bandeau.hidden).toBe(true);
+    expect(document.body.classList.contains('visite-express')).toBe(false);
     const z = jeu.moteur.camera.position.z;
     images(30);
     clavier(fenetre, 'keyup', 'KeyW');

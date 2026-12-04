@@ -61,7 +61,7 @@ export function creerLucioles(doc = document, { stockage = globalThis.localStora
     ecrire(stockage, trouvees);
     marquer(cle);
     afficher();
-    if (annonce) annonce.textContent = `Nuit ${cle} retrouvée : ${trouvees.size} sur ${TOTAL}.`;
+    if (annonce) annonce.textContent = `Nuit ${cle} retrouvée\u00a0: ${trouvees.size} sur ${TOTAL}.`;
     surTrouvee(cle);
     if (trouvees.size >= TOTAL) terminer();
     return true;

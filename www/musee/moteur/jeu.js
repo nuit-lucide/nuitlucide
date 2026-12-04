@@ -220,6 +220,7 @@ export function lancerJeu({
     // la main reprise (ou la fin) : on reste où l'on est, la caméra garde son regard
     surFin: () => {
       bandeauExpress.cacher();
+      doc.body.classList.remove('visite-express');
       Object.assign(etat, { vx: 0, vz: 0 });
       imposerRegard();
     },
@@ -231,6 +232,8 @@ export function lancerJeu({
     if (!express.lancer(points)) return false;
     if (!torche.allumee) basculerLampe();
     bandeauExpress.montrer(points[0].texte);
+    // pendant la visite : les boutons de marche s'effacent, le bandeau prend leur place (téléphone)
+    doc.body.classList.add('visite-express');
     return true;
   };
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
@@ -284,8 +287,11 @@ export function lancerJeu({
 
   // ---- réglages communs (sensibilités, inversion, voix, volume, vue), tenus par l'interface (nl-reglages)
   const reglages = creerReglages({ stockage: fenetre.localStorage, fenetre });
+  // mouvement réduit : le réglage de l'interface (la préférence du système par défaut), appliqué à chaud (balancement de la
+  // tête, champ de vision à la course, lampe qui traîne, œuvres et Veilleur qui bougent)
+  let reduit = Boolean(reglages.valeurs.mouvementReduit);
   // ---- la vue à la troisième personne (V, bouton « vue », réglage « vue ») : le Veilleur et la caméra à l'épaule
-  const troisieme = creerTroisieme({ scene, torche, calme });
+  const troisieme = creerTroisieme({ scene, torche, calme: () => reduit });
   let veilleurDemande = false;
   const appliquerVue = (mode) => {
     troisieme.basculer(mode === '3e');
@@ -515,6 +521,7 @@ export function lancerJeu({
   appliquerVue(reglages.valeurs.vue);
   reglages.surChangement((v) => {
     if ((v.vue === '3e') !== troisieme.actif) appliquerVue(v.vue);
+    reduit = Boolean(v.mouvementReduit);
     reglesRegard = reglesManette(v);
     if (souris) souris.pointerSpeed = 0.8 * v['regard.souris'];
     son?.volume?.(v.volume);
@@ -561,7 +568,7 @@ export function lancerJeu({
   const voit = (b) => cadre.intersectsBox(b);
   const distanceA = (b) => b.distanceToPoint(camera.position);
   moteur.demarrer((dt, t) => {
-    if (tAllume !== null) torche.facteur = allumage(t - tAllume, calme);
+    if (tAllume !== null) torche.facteur = allumage(t - tAllume, reduit);
     if (Math.floor(t) !== seconde) {
       // l'horloge du hall donne l'heure du visiteur
       seconde = Math.floor(t);
@@ -586,7 +593,7 @@ export function lancerJeu({
     // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
     const { dx, dz } = modules.assise.assis || guide ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)
-    const fov = champDeVision(FOV_BASE, etat, calme);
+    const fov = champDeVision(FOV_BASE, etat, reduit);
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -599,7 +606,7 @@ export function lancerJeu({
       dernierePose.yaw = etat.yaw;
       dernierePose.pitch = etat.pitch;
     }
-    camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
+    camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (reduit ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
     // troisième personne : la caméra recule à l'épaule, la lampe part de la lanterne du Veilleur
     const lanterne = troisieme.maj(dt, { pos, etat, camera, vitesse: guide ? vitesseGuide : Math.hypot(etat.vx, etat.vz), boites: monde.boites, assis: modules.assise.assis });
@@ -608,7 +615,7 @@ export function lancerJeu({
     camera.getWorldDirection(regard);
     if (lanterne) main.copy(lanterne);
     else main.copy(MAIN).applyMatrix4(camera.matrixWorld);
-    torche.suivre(main, regard, dt, calme ? 0 : undefined);
+    torche.suivre(main, regard, dt, reduit ? 0 : undefined);
     torche.uniforms.uTemps.value = t;
     // l'oreille suit la caméra ; la file des voix avance (une à la fois, avec son sous-titre)
     son?.maj(camera);
@@ -643,7 +650,7 @@ export function lancerJeu({
         // un réveil ou un endormissement en cours se joue à pleine cadence
         if ((r.eveil > 0 && r.eveil < 1) || (r.progres > 0 && !r.eveillee)) moteur.signalerMouvement?.();
         // au final, toutes les œuvres s'allument avec le musée
-        oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, calme ? 0 : t);
+        oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, reduit ? 0 : t);
       }
     }
     lucioles?.maj(dt, t);
