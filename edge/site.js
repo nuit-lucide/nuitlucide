@@ -199,7 +199,8 @@ export function creerSite({
 
   // ---------- Preuve du service par l'edge ----------
   // /edge.json : le centre de données qui répond, la version servie, et ce que l'edge mesure à l'instant :
-  // le temps de réponse de l'origine (/sante), l'âge de la copie de secours de l'accueil, les lucioles en ligne.
+  // le temps de réponse de l'origine (/sante), l'âge de la copie de secours de l'accueil (sa version texte : la
+  // page, elle, est déjà servie par l'edge), les lucioles en ligne.
   // Gardé 5 s par centre de données : un afflux sur cette page ne retombe pas sur l'origine.
   async function etat(requete, url, env, ctx) {
     const cle = `${url.origin}/__edge/etat`;
@@ -210,7 +211,7 @@ export function creerSite({
     const mesure = (statut) => ({ statut, ms: Math.round(horloge() - debut) });
     const [sante, copie, enLigne] = await Promise.all([
       versOrigine(new Request(new URL('/sante', base), { headers: { 'user-agent': 'nuitlucide-edge-etat-bot' } })).then((r) => mesure(r.status), () => mesure(0)),
-      env.SECOURS?.getWithMetadata(cleDurable(new URL('/', base), false), 'arrayBuffer').then((c) => c?.metadata?.quand ?? null, () => null) ?? null,
+      env.SECOURS?.getWithMetadata(cleDurable(new URL('/', base), true), 'arrayBuffer').then((c) => c?.metadata?.quand ?? null, () => null) ?? null,
       lucioles(url, env, ctx).then((r) => r.json()).then((c) => c.lucioles, () => null),
     ]);
     const corps = {
