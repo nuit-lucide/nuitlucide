@@ -145,15 +145,19 @@ export function lancerJeu({
   const cartel = doc.querySelector('#cartel');
   // l'audiodescription de l'œuvre du cartel (src/data/voix.json), sur demande : touche L, avec le son
   const pisteDescription = (id) => son?.index?.get(`audiodescription:${id}`)?.[0] ?? null;
+  // sur ordinateur, la touche L ; au doigt, la ligne du cartel est un bouton ; à la manette, le bouton « ecouter »
   const aideEcoute = (o) => {
-    const piste = tactile ? null : pisteDescription(o.id);
-    return piste ? `L : écouter la description${piste.duree ? ` (${Math.round(piste.duree)} s)` : ''}` : null;
+    const piste = pisteDescription(o.id);
+    if (!piste) return null;
+    const duree = piste.duree ? ` (${Math.round(piste.duree)} s)` : '';
+    return tactile ? `Écouter la description${duree}` : `L : écouter la description${duree}`;
   };
   const carte = cartel ? monterCartel(cartel, { cible: doc, ecoute: aideEcoute }) : null;
   const ecouterDescription = () => {
     const id = carte?.oeuvre;
     return Boolean(id && pisteDescription(id) && son.direCle(`audiodescription:${id}`, { priorite: 'evenement' }));
   };
+  cartel?.querySelector('[data-cartel="ecoute"]')?.addEventListener('click', () => ecouterDescription());
   const nombre = doc.querySelector('#compteur-nombre');
   const libelle = doc.querySelector('#compteur');
   if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: doc });
@@ -547,6 +551,7 @@ export function lancerJeu({
     else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
     else if (a === 'vue') basculerVue();
+    else if (a === 'ecouter') ecouterDescription();
     // menu : non au guide, ou l'on se relève, ou l'on revient au hall
     else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
     else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));

@@ -126,7 +126,12 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
   const tete = el(doc, 'h2', { id: 'monde-borne-titre', class: 'monde-borne-titre' }, titre);
   const corps = el(doc, 'div', { class: 'monde-borne-corps' });
   racine.append(tete, corps);
-  if (intro) racine.insertBefore(el(doc, 'p', { class: 'monde-borne-intro' }, intro), corps);
+  if (intro) {
+    racine.insertBefore(el(doc, 'p', { id: 'monde-borne-intro', class: 'monde-borne-intro' }, intro), corps);
+    racine.setAttribute('aria-describedby', 'monde-borne-intro');
+  }
+  // à la fermeture, le focus revient où il était (le jeu, ou le bouton qui a ouvert la borne)
+  const avant = doc.activeElement;
   let ferme = false;
   let envoi = null;
 
@@ -141,6 +146,7 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     if (ferme) return;
     ferme = true;
     racine.remove();
+    if (avant && avant !== doc.body && avant.isConnected) avant.focus?.({ preventScroll: true });
     surFermer();
   };
 
@@ -153,8 +159,13 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
       focaliser();
       return;
     }
-    corps.append(el(doc, 'p', { class: 'monde-borne-etape' }, 'Ton souvenir est au mur de la baie.'), elementCartel(doc, r.souvenir), el(doc, 'div', { class: 'monde-borne-actions' }));
-    corps.lastChild.append(action('Retourner à la baie', fermer, 'monde-borne-principal bouton'));
+    const cartel = elementCartel(doc, r.souvenir);
+    cartel.id = 'monde-borne-cartel';
+    corps.append(el(doc, 'p', { id: 'monde-borne-depot', class: 'monde-borne-etape' }, 'Ton souvenir est au mur de la baie.'), cartel, el(doc, 'div', { class: 'monde-borne-actions' }));
+    // le focus va au bouton : le lecteur d'écran lit avec lui la confirmation et le cartel écrit
+    const retourBaie = action('Retourner à la baie', fermer, 'monde-borne-principal bouton');
+    retourBaie.setAttribute('aria-describedby', 'monde-borne-depot monde-borne-cartel');
+    corps.lastChild.append(retourBaie);
     surDepot(r.souvenir);
     focaliser();
   };
@@ -172,20 +183,26 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     if (parcours.complet) {
       corps.append(
         el(doc, 'p', { class: 'monde-borne-etape' }, 'Ton souvenir'),
-        el(doc, 'p', { class: 'monde-borne-phrase' }, parcours.phrase()),
+        el(doc, 'p', { id: 'monde-borne-phrase', class: 'monde-borne-phrase' }, parcours.phrase()),
         el(doc, 'div', { class: 'monde-borne-actions' }),
       );
-      corps.lastChild.append(action('Écrire mon souvenir', envoyer_, 'monde-borne-principal bouton'), action('Retour', retour));
+      const ecrire = action('Écrire mon souvenir', envoyer_, 'monde-borne-principal bouton');
+      ecrire.setAttribute('aria-describedby', 'monde-borne-phrase');
+      corps.lastChild.append(ecrire, action('Retour', retour));
       focaliser();
       return;
     }
     const e = parcours.etape;
+    const rang = `Étape ${parcours.rang + 1} sur ${etapes.length}`;
     const groupe = el(doc, 'fieldset', { class: 'monde-borne-question' });
-    groupe.append(el(doc, 'legend', {}, e.question ?? ''));
+    // le lecteur d'écran entend l'étape avec la question, en entrant dans le groupe de choix
+    const legende = el(doc, 'legend');
+    legende.append(el(doc, 'span', { class: 'visuellement-cache' }, `${rang} : `), e.question ?? '');
+    groupe.append(legende);
     const liste = el(doc, 'div', { class: 'monde-borne-choix' });
     for (const c of choixDeLEtape(e, parcours.choix)) liste.append(action(c.libelle, () => choisir(c.id), 'monde-borne-option bouton-second'));
     groupe.append(liste);
-    corps.append(el(doc, 'p', { class: 'monde-borne-etape' }, `Étape ${parcours.rang + 1} sur ${etapes.length}`), groupe, el(doc, 'div', { class: 'monde-borne-actions' }));
+    corps.append(el(doc, 'p', { class: 'monde-borne-etape', 'aria-hidden': 'true' }, rang), groupe, el(doc, 'div', { class: 'monde-borne-actions' }));
     if (parcours.rang > 0) corps.lastChild.append(action('Retour', retour));
     corps.lastChild.append(action('Fermer', fermer));
     focaliser();

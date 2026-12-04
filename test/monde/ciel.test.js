@@ -158,6 +158,26 @@ describe('creerCiel', () => {
     expect(ciel.procedural()).toBe(false);
   });
 
+  it('donne le point de la Terre tourné vers la station : (30° N, 165° O) au départ, puis le pôle Nord', () => {
+    const ciel = creerCiel({ etoiles: 10 });
+    const o = creerOrbite().etat;
+    ciel.maj(o, camera());
+    const p = ciel.pointFaceBaie();
+    expect(p.lat).toBeCloseTo(30, 3);
+    expect(p.lon).toBeCloseTo(-165, 3);
+    // la station file vers le nord : 60° d'orbite plus loin, elle survole le pôle
+    o.theta = 60 * DEG;
+    ciel.maj(o, camera());
+    expect(ciel.pointFaceBaie(p).lat).toBeCloseTo(90, 1);
+    // la Terre tourne sur elle-même : la longitude change, pas la latitude
+    o.theta = 0;
+    o.rotation = 30 * DEG;
+    ciel.maj(o, camera());
+    expect(ciel.pointFaceBaie(p).lat).toBeCloseTo(30, 3);
+    const ecart = ((p.lon + 165 + 540) % 360) - 180;
+    expect(Math.abs(ecart)).toBeCloseTo(30, 3);
+  });
+
   it('cache la Terre quand la baie n’est pas en vue', () => {
     const ciel = creerCiel({ etoiles: 10 });
     ciel.etat.terreVisible = false;

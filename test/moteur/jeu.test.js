@@ -700,6 +700,9 @@ describe('lancerJeu : le son', () => {
     expect(ligne.textContent).toBe('L : écouter la description (32 s)');
     expect(jeu.ecouterDescription()).toBe(true);
     clavier(fenetre, 'keydown', 'KeyL');
+    // la manette (bouton « ecouter ») et le doigt (la ligne du cartel) aussi
+    manette(fenetre, { type: 'bouton', id: 'ecouter', appui: true });
+    ligne.click();
     // une œuvre sans piste : pas de ligne, rien à écouter
     document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: OEUVRES.find((o) => o.id === 'atelier-vaccins-2031') }));
     expect(ligne.hidden).toBe(true);
