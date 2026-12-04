@@ -93,6 +93,10 @@ export function agirBorne(borne, { fenetre = globalThis.window, doc = globalThis
   if (!a) return false;
   doc.exitPointerLock?.();
   if (a.type === 'lien') {
+    // l'interface peut ouvrir la page dans le jeu (événement annulé) ; sinon, on y va comme avant
+    const Ev = fenetre.CustomEvent ?? globalThis.CustomEvent;
+    const ev = new Ev('ouvrir-page', { detail: { href: a.href, titre: borne.titre ?? '' }, cancelable: true });
+    if (typeof fenetre.dispatchEvent === 'function' && !fenetre.dispatchEvent(ev)) return true;
     fenetre.location.assign(a.href);
     return true;
   }

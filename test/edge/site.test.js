@@ -405,6 +405,15 @@ describe('preuve du service par l’edge (/edge.json)', () => {
     expect(corps).toMatchObject({ origine: { statut: 0, ms: 42 }, copie_de_secours_accueil: null, lucioles_en_ligne: 0 });
   });
 
+  it('répond aussi en HEAD (curl -I), avec les mêmes en-têtes', async () => {
+    const servir = creerSite({ versOrigine: async () => new Response('ok'), cacheSecours: () => fauxCache() });
+    const r = await servir(new Request('https://nuitlucide.fr/edge.json', { method: 'HEAD', headers: { 'user-agent': 'curl/8.5.0' } }), { ORIGINE: 'https://nuitlucide.fr', VERSION_SITE: 'abc1234' }, { waitUntil: () => {} });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toContain('application/json');
+    expect(r.headers.get('x-nuitlucide-edge')).toBe('etat');
+    expect(r.headers.get('x-nuitlucide-version')).toBe('abc1234');
+  });
+
   it('se lit aussi en texte dans un terminal (/edge.txt), en 80 colonnes', async () => {
     const kv = fauxKv();
     await kv.put(ACCUEIL, 'copie', { metadata: { type: 'text/html', quand: '2026-12-04T04:15:00.000Z' } });
