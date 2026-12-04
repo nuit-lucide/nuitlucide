@@ -30,9 +30,9 @@
     .pupitre-reglage { display: flex; flex-wrap: wrap; gap: 0 var(--e-2); justify-content: center; align-items: center; width: min(100%, 22rem); margin: 0; font-size: var(--t-mention); }
     .pupitre-reglage input { flex: 1 1 8rem; min-width: 0; padding: 0; border: 0; accent-color: var(--lampe); }
     .pupitre-reglage output { min-width: 4ch; font-variant-numeric: tabular-nums; }
-    /* À la table ou à la machine, les signes laissent leur place quand l'écran est bas. */
+    /* À la table ou à la machine, les signes et le réglage laissent leur place quand l'écran est bas. */
     @media (max-height: 44rem) {
-      .pupitre[data-contexte] .pupitre-signes { display: none; }
+      .pupitre[data-contexte] .pupitre-signes, .pupitre[data-contexte] .pupitre-reglage { display: none; }
     }
     /* En jeu : le titre s'efface, la manette tient dans l'écran, debout comme couchée. */
     .page-manette.en-jeu main { max-width: none; min-height: 100dvh; display: grid; align-content: end; padding: var(--e-3) max(var(--e-4), env(safe-area-inset-right)) max(var(--e-4), env(safe-area-inset-bottom)) max(var(--e-4), env(safe-area-inset-left)); }
@@ -50,6 +50,8 @@
       .pupitre button:not(.stick) { min-width: var(--cible); min-height: var(--cible); padding-inline: var(--e-2); }
       .pupitre .touche-a { width: var(--bouton-hauteur); height: var(--bouton-hauteur); }
       .stick { width: calc(var(--bouton-hauteur) * 2); }
+      .pupitre-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pupitre-actions button:last-child:nth-child(odd) { grid-column: auto; }
     }
   </style>
 </head>
