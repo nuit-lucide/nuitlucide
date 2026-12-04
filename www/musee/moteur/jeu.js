@@ -375,7 +375,12 @@ export function lancerJeu({
       get trouvees() {
         return reveil.trouvees;
       },
-      restaurer: (ids) => reveil.restaurer(ids),
+      // la reprise compte les œuvres sans événement : le compteur du HUD prend tout de suite le bon nombre
+      restaurer: (ids) => {
+        const n = reveil.restaurer(ids);
+        if (nombre) nombre.textContent = String(reveil.trouvees);
+        return n;
+      },
     },
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
   });
@@ -686,7 +691,7 @@ export function lancerJeu({
       }
     }
     // la manette du téléphone suit le contexte (question du guide, final, assis, invite à portée, marche)
-    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.versionManette}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
+    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.versionManette}|${modules.assise.assis}|${modules.assise.version}|${modules.assise.actions.map((a) => `${a.id}:${a.libelle}`).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
     if (cleManette !== derniereManette) {
       derniereManette = cleManette;
       doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, module: modules.manetteModule, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
