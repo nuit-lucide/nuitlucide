@@ -16,6 +16,7 @@ import { pageBranchement, texteBranchement } from '../render/branchement.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
 import { texteMur } from '../render/exposition.js';
 import { isTerminalClient, sendText } from '../render/negotiate.js';
+import { routesPagesTexte } from '../render/pages-texte.js';
 import { accorder, composer, creerExposition, REFUS_EXPOSITION, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from './pilote.js';
@@ -382,6 +383,7 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
   routesExposition(app, { exposition, visiteurDe, logger });
   routesVisites(app, { musee, visites, site: adresse });
   routesCartels(app, { musee, site: adresse });
+  routesPagesTexte(app, { site: adresse });
 
   const erreur = (res, statut, message) => res.status(statut).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
   app.post('/mcp', async (req, res, next) => {
