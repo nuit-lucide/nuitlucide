@@ -54,4 +54,9 @@ describe('une page du site relue au terminal', () => {
     expect(decoder('A &amp;lt; B')).toBe('A &lt; B');
     expect(lirePage('<p>sans main</p>', 'https://musee.test')).toEqual({ titre: '', lignes: ['sans main'], liens: [] });
   });
+
+  it('garde masqué un bloc qui en contient un pareil, et supporte une fermeture orpheline', () => {
+    const page = '<main><div hidden><div>dedans</div> toujours dedans</div></ul><p>dehors</p></main>';
+    expect(lirePage(page, 'https://musee.test').lignes.join(' ').trim()).toBe('dehors');
+  });
 });
