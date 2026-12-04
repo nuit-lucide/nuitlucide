@@ -53,6 +53,11 @@ describe('page du labo', () => {
     expect([...doc.querySelectorAll('[data-labo="barres"] li')].filter((li) => / :/.test(li.title))).toEqual([]);
   });
 
+  it('n’a plus un seul signe orphelin dans toute la page', async () => {
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(coupables(doc.querySelector('#contenu'))).toEqual([]);
+  });
+
   it('montre le résultat, sa règle, ses sources et les vingt éditions', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()));
     expect(doc.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
