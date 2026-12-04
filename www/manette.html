@@ -20,6 +20,17 @@
     .pupitre .touche-a { width: 5rem; height: 5rem; border-radius: var(--rayon-rond); font-size: var(--t-chapeau); }
     .pupitre button[data-appui] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
     .pupitre button[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
+    /* La manette de l'endroit : un titre et les actions du jeu, deux par rangée, jamais coupées. */
+    .pupitre-titre { margin: 0; max-width: 22rem; text-align: center; color: var(--lampe); overflow-wrap: break-word; }
+    .pupitre-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); width: min(100%, 22rem); }
+    .pupitre-actions button { padding-inline: var(--e-2); line-height: var(--interligne-titre); overflow-wrap: break-word; }
+    .pupitre-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .pupitre .pupitre-actions button[data-style='principal'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
+    .pupitre .pupitre-actions button[data-style='principal'][data-appui] { color: var(--lampe); background: transparent; }
+    /* À la table ou à la machine, les signes laissent leur place quand l'écran est bas. */
+    @media (max-height: 44rem) {
+      .pupitre[data-contexte] .pupitre-signes { display: none; }
+    }
     /* En jeu : le titre s'efface, la manette tient dans l'écran, debout comme couchée. */
     .page-manette.en-jeu main { max-width: none; min-height: 100dvh; display: grid; align-content: end; padding: var(--e-3) max(var(--e-4), env(safe-area-inset-right)) max(var(--e-4), env(safe-area-inset-bottom)) max(var(--e-4), env(safe-area-inset-left)); }
     .page-manette.en-jeu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -51,7 +62,9 @@
     <div id="commandes" class="pupitre" hidden>
       <button type="button" id="stick-marche" class="stick" data-stick="j" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir. Au clavier, les flèches."><span></span></button>
       <div class="pupitre-centre">
-        <div class="pupitre-rang" role="group" aria-label="Actions">
+        <p id="contexte-titre" class="pupitre-titre" aria-live="polite" hidden></p>
+        <div id="actions-contexte" class="pupitre-actions" role="group" aria-label="Actions proposées par le musée" hidden></div>
+        <div id="actions-marche" class="pupitre-rang" role="group" aria-label="Actions">
           <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
           <button type="button" class="touche-a" data-bouton="a" aria-label="A : agir sur ce que tu éclaires">A</button>
           <button type="button" data-bouton="courir" aria-label="Courir : garde le doigt appuyé">Courir</button>
