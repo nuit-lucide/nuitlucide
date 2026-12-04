@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
-import { PHASE_CALME, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS, PORTEE_TERRE } from '../../www/musee/monde/monde.js';
+import { PHASE_CALME, PHASE_JOUR, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
 const reponse = (corps, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => corps });
@@ -151,20 +151,46 @@ describe('creerModuleMonde', () => {
     m.demonter();
   });
 
-  it('chaque image : l’orbite avance, le ciel suit la caméra, sans allouer', () => {
+  it('la Terre ne se voit que de la baie et de la salle qui la précède, jamais depuis la galerie', () => {
     const ctx = fauxCtx();
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
-    const theta = m.etat.orbite.etat.theta;
+    const voit = (z, baieVue = true) => {
+      ctx.zones.visible.mockReturnValue(baieVue);
+      ctx.camera.position.set(0, 1.62, z);
+      m.surImage(0.016, ctx);
+      return m.etat.ciel.etat.terreVisible;
+    };
+    // galerie : la baie peut être « visible » par les portails, mais les salles non dessinées laisseraient voir la Terre
+    expect(voit(-50)).toBe(false);
+    expect(voit(-56)).toBe(false);
+    // salle des 20 ans, devant la porte de la baie
+    expect(voit(-62)).toBe(true);
+    expect(voit(-62, false)).toBe(false);
+    // dans la baie, toujours
+    expect(voit(-80, false)).toBe(true);
+    expect(PORTEE_TERRE).toBeLessThan(16);
+    m.demonter();
+  });
+
+  it('chaque image : la Terre tourne sur elle-même, toujours de jour, le ciel suit la caméra', () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_JOUR);
+    const rotation = m.etat.orbite.etat.rotation;
     ctx.camera.position.set(1, 1.62, -20);
     m.surImage(0.5, ctx);
-    expect(m.etat.orbite.etat.theta).not.toBe(theta);
+    expect(m.etat.orbite.etat.rotation).not.toBe(rotation);
+    m.surImage(400, ctx);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_JOUR);
+    expect(m.etat.orbite.etat.visible).toBe(1);
     expect(m.etat.ciel.groupe.position.x).toBe(1);
     expect(ctx.zones.visible).toHaveBeenCalledWith('baie');
     m.demonter();
   });
 
-  it('la première entrée dans la baie annonce un lever de soleil ; les cartes de la Terre sont demandées dès le montage', () => {
+  it('la première entrée dans la baie : la Terre éclairée, la révélation dite ; les cartes demandées dès le montage', () => {
     const ctx = fauxCtx();
     ctx.manifeste = Promise.resolve(null);
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
@@ -176,13 +202,13 @@ describe('creerModuleMonde', () => {
     ctx.camera.position.set(0, 1.62, -80);
     m.surImage(0.016, ctx);
     expect(m.etat.dejaVenu).toBe(true);
-    expect(m.etat.orbite.avantLever()).toBeCloseTo(8, 0);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_JOUR);
     expect(m.etat.sousTitre.element.textContent).toContain('c’est bien elle');
     // assis ensuite, le conservateur passe à la phrase suivante
     ctx.interactions.liste.get('monde:banc:baie-1').action();
     expect(m.etat.sousTitre.element.textContent).toContain('taches brunes');
     m.surImage(9, ctx);
-    expect(m.etat.orbite.etat.theta).toBeGreaterThan(RAYON_TERRE);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_JOUR);
     m.demonter();
   });
 
@@ -199,16 +225,13 @@ describe('creerModuleMonde', () => {
     ctx.camera.position.set(0, 1.62, -80);
     m.surImage(0.016, ctx);
     expect(el.textContent).toMatch(/^Par la baie d’observation : la Terre de 2046/);
-    expect(el.textContent).toContain('de nuit');
-    // le Soleil se lève : une nouvelle phrase, sans la présentation
-    m.surImage(9, ctx);
-    expect(el.textContent).toMatch(/^Le Soleil se lève sur le bord de la Terre, côté /);
+    expect(el.textContent).toContain('en plein jour');
     // un cargo passe : il est dit
     m.etat.evenements.declencher('vaisseau');
     m.surImage(0.016, ctx);
     expect(el.textContent).toContain('Un cargo passe devant la Terre.');
     // le même moment, le même événement : la phrase ne change pas
-    expect(m.etat.momentDecrit).toBe('lever');
+    expect(m.etat.momentDecrit).toBe('jour');
     // en anglais, si le site l'est ; ressortir puis revenir la redit en entier
     localStorage.setItem('lang', 'en');
     ctx.camera.position.set(0, 1.62, -20);
@@ -239,7 +262,7 @@ describe('creerModuleMonde', () => {
     m.monter(ctx);
     expect(m.etat.calme).toBe(false);
     m.surImage(1, ctx);
-    const theta = m.etat.orbite.etat.theta;
+    const theta = m.etat.orbite.etat.rotation;
     const temps = m.etat.tempsCiel;
     expect(temps).toBe(1);
     m.etat.evenements.declencher('vaisseau');
@@ -248,14 +271,14 @@ describe('creerModuleMonde', () => {
     expect(m.etat.calme).toBe(true);
     expect(m.etat.evenements.courant).toBeNull();
     m.surImage(5, ctx);
-    expect(m.etat.orbite.etat.theta).toBe(theta);
+    expect(m.etat.orbite.etat.rotation).toBe(theta);
     expect(m.etat.tempsCiel).toBe(temps);
     expect(m.etat.ciel.terre.material.uniforms.uTemps.value).toBe(temps);
     delete document.documentElement.dataset.mouvement;
     await attendre();
     expect(m.etat.calme).toBe(false);
     m.surImage(1, ctx);
-    expect(m.etat.orbite.etat.theta).not.toBe(theta);
+    expect(m.etat.orbite.etat.rotation).not.toBe(theta);
     m.demonter();
     // démonté : le réglage n'a plus d'effet
     document.documentElement.dataset.mouvement = 'reduit';
@@ -503,7 +526,7 @@ describe('chargerTexturesMonde', () => {
 });
 
 describe('lien direct vers la baie', () => {
-  it('?monde=baie : une fois prêt, le visiteur est assis au milieu de la baie et le Soleil se lève 8 s plus tard', async () => {
+  it('?monde=baie : une fois prêt, le visiteur est assis au milieu de la baie, devant la Terre éclairée', async () => {
     const fenetre = { location: { search: '?monde=baie' }, matchMedia: () => ({ matches: false }) };
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5 });
     const ctx = fauxCtx();
@@ -515,7 +538,8 @@ describe('lien direct vers la baie', () => {
     const o = ctx.assise.prendre.mock.calls[0][0];
     expect(o.position.x).toBeCloseTo(0);
     expect(o.position.z).toBeLessThan(-80);
-    expect(m.etat.orbite.avantLever()).toBeCloseTo(8, 0);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_JOUR);
+    expect(m.etat.orbite.etat.visible).toBe(1);
     expect(m.etat.sousTitre.element.textContent).toContain('c’est bien elle');
     for (let i = 0; i < 3; i++) m.surImage(0.016, ctx);
     expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
@@ -733,8 +757,18 @@ describe('essais combinés pour les tournages', () => {
     expect(m.etat.orbite.etat.theta).toBeCloseTo(PHASES.jour.theta);
     for (let i = 0; i < 7; i++) m.surImage(0.016, ctx);
     expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
-    expect(m.etat.orbite.etat.theta).toBeGreaterThan(PHASES.jour.theta);
-    expect(m.etat.orbite.etat.theta).toBeLessThan(PHASES.jour.theta + 0.01);
+    expect(m.etat.orbite.etat.theta).toBe(PHASES.jour.theta);
+    m.demonter();
+  });
+  it('?monde=baie,lever : la nuit, puis le Soleil se lève 8 s après l’arrivée (seulement demandé)', () => {
+    const fenetre = { location: { search: '?monde=baie,lever' }, matchMedia: () => ({ matches: false }) };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5 });
+    const ctx = fauxCtx();
+    m.monter(ctx);
+    for (let i = 0; i < 8; i++) m.surImage(0.016, ctx);
+    expect(m.etat.orbite.avantLever()).toBeCloseTo(8, 0);
+    m.surImage(9, ctx);
+    expect(m.etat.orbite.etat.theta).toBeGreaterThan(RAYON_TERRE);
     m.demonter();
   });
   it('?monde=nuit : l’Europe la nuit', () => {
