@@ -65,6 +65,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   let boutons = [];
   let choix = -1;
   let surChoix = () => {};
+  // ce qui avait le focus avant de s'asseoir : il le retrouve quand le visiteur se lève
+  let retour = null;
 
   function focaliser(i) {
     if (!boutons.length) return;
@@ -81,11 +83,19 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     racine,
     ouvrir(nom, ligneAide, quandLever = () => {}) {
       surLever = quandLever;
+      const actif = doc.activeElement;
+      if (actif && !racine.contains(actif)) retour = actif;
       titre.textContent = typo(nom);
       aide.textContent = typo(ligneAide);
       racine.hidden = false;
     },
     fermer() {
+      // le focus ne reste pas perdu dans un panneau caché
+      if (racine.contains(doc.activeElement)) {
+        if (retour?.isConnected && retour !== doc.body) retour.focus?.({ preventScroll: true });
+        else doc.activeElement.blur?.();
+      }
+      retour = null;
       racine.hidden = true;
       resultat.hidden = true;
       message.textContent = '';
