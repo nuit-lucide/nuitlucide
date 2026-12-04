@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { HAUTEUR_SOCLE, HAUTEUR_SUSPENDU } from './hall.js';
 import { installerTorche } from './torche.js';
+import { EVEIL_VEILLEUR, LUEUR_VEILLEUR } from './troisieme.js';
 
 export const MANIFESTE = 'https://medias.nuitlucide.fr/3d/manifeste.abe98df1e8.json';
 // reflet de la lampe selon la matière d'une salle cuite
@@ -233,7 +234,34 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
   demandees.add('hall');
   await poserSalle('hall', monde.racine, { socles: true });
   for (const oe of monde.oeuvres) await poserOeuvre(oe);
-  return { approcher, etat, manifeste };
+  // le Veilleur (vue à la troisième personne) : GLB de l'atelier, pixels nets, matières de la lampe ; la lanterne luit
+  const chargerVeilleur = async () => {
+    if (!manifeste.veilleur?.glb) return null;
+    try {
+      const g = await chargeurs.gltf.loadAsync(manifeste.veilleur.glb);
+      const racine = g.scene;
+      racine.traverse((o) => {
+        if (!o.isMesh) return;
+        const a = o.material;
+        if (a?.map) a.map.magFilter = THREE.NearestFilter;
+        o.material =
+          a?.name === 'lumiere'
+            ? new THREE.MeshBasicMaterial({ map: a.map ?? null, color: 0xffd49a })
+            : installerTorche(new THREE.MeshLambertMaterial({ map: a?.map ?? null, color: 0xffffff, emissive: 0xffffff, emissiveMap: a?.map ?? null, emissiveIntensity: LUEUR_VEILLEUR }), torche, {
+                brillance: [10, 0.05],
+                eveil: EVEIL_VEILLEUR,
+              });
+        a?.dispose?.();
+      });
+      await envoyerTextures(moteur, texturesDe(racine));
+      await moteur.garde.compiler(racine).catch(() => {});
+      return racine;
+    } catch {
+      etat.echecs++;
+      return null;
+    }
+  };
+  return { approcher, etat, manifeste, chargerVeilleur };
 }
 
 // les socles d'une salle en un seul appel de dessin : le socle mouluré de l'atelier, posé là où sont les boîtes
