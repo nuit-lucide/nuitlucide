@@ -411,3 +411,31 @@ describe('preuve du service par l’edge (/edge.json)', () => {
     expect(route('POST')).toBe('origine');
   });
 });
+
+describe('Server-Timing : ce que coûte chaque réponse', () => {
+  it('un fichier servi par l’edge dit son temps « edge », une route du serveur son temps « origine »', async () => {
+    let t = 1000;
+    const servir = creerSite({
+      versOrigine: async () => {
+        t += 37; // l'origine met 37 ms
+        return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } });
+      },
+      cacheSecours: () => fauxCache(),
+      horloge: () => t,
+    });
+    const env = { ASSETS: fauxAssets({ '/index.html': '<h1>Nuit Lucide</h1>' }), ORIGINE: 'https://nuitlucide.fr' };
+    const ctx = { waitUntil: () => {} };
+    const page = await servir(new Request('https://nuitlucide.fr/', { headers: NAVIGATEUR }), env, ctx);
+    expect(page.headers.get('server-timing')).toBe('edge;dur=0');
+    const api = await servir(new Request('https://nuitlucide.fr/api/musee', { headers: NAVIGATEUR }), env, ctx);
+    expect(api.headers.get('server-timing')).toBe('origine;dur=37');
+    expect(await api.json()).toEqual({ ok: true });
+  });
+
+  it('laisse passer telle quelle une poignée de main WebSocket de l’origine', async () => {
+    const poigneeDeMain = { status: 101, headers: new Headers({ upgrade: 'websocket' }) };
+    const servir = creerSite({ versOrigine: async () => poigneeDeMain, cacheSecours: () => fauxCache() });
+    const r = await servir(new Request('https://nuitlucide.fr/manette/ws?role=ecran', { headers: { upgrade: 'websocket' } }), { ASSETS: fauxAssets({}), ORIGINE: 'https://nuitlucide.fr', MANETTE: 'origine' }, { waitUntil: () => {} });
+    expect(r).toBe(poigneeDeMain);
+  });
+});

@@ -23,6 +23,8 @@ import { codeValide, origineAcceptee, tirerCode } from './manette/protocole.js';
 const MARQUE = 'X-Nuitlucide-Edge';
 // Qui a servi, et quel commit de main est en ligne à l'edge (passé par edge/deployer.sh).
 const marque = (env, qui) => ({ [MARQUE]: qui, 'X-Nuitlucide-Version': env.VERSION_SITE ?? 'locale' });
+// Server-Timing : ce que coûte la réponse, visible dans les outils du navigateur (edge ou origine, en ms)
+const temps = (nom, debut, fin) => ({ 'Server-Timing': `${nom};dur=${Math.max(0, Math.round(fin - debut))}` });
 const ESSAIS_CODE = 5;
 
 function avecEntetes(reponse, entetes) {
@@ -102,6 +104,7 @@ export function creerSite({
     let reponse = null;
     // Jamais pour curl : le cache du datacenter ne distingue pas le rendu texte du rendu page.
     const duree = terminal ? 0 : dureeCacheEdge(requete.method, url);
+    const debut = horloge();
     try {
       reponse = await versOrigine(requeteOrigine(requete, url, env), duree ? { cf: { cacheEverything: true, cacheTtl: duree } } : undefined);
     } catch {
@@ -120,7 +123,8 @@ export function creerSite({
       });
       ctx.waitUntil(cacheSecours().put(cle, copie).catch(() => undefined));
     }
-    return reponse;
+    // une poignée de main WebSocket (101) passe telle quelle
+    return reponse.status === 101 ? reponse : avecEntetes(reponse, temps('origine', debut, horloge()));
   }
 
   // ---------- Fichiers statiques ----------
@@ -140,6 +144,7 @@ export function creerSite({
     const tous = candidats(url.pathname);
     const connus = tous.length > 1 ? await fichiersConnus(env, url) : null;
     const essais = tous.filter(({ fichier }) => !connus || connus.has(fichier));
+    const debut = horloge();
     for (const { fichier, rediriger } of essais) {
       const reponse = await env.ASSETS.fetch(new Request(new URL(fichier, url), { method: requete.method, headers: requete.headers }));
       if (reponse.status === 404) continue;
@@ -148,7 +153,7 @@ export function creerSite({
       if (requete.method === 'GET' && reponse.status === 200 && page) compterVue(requete, url, env, ctx);
       // Une page a aussi une version texte pour curl, à la même adresse.
       const negociation = page ? { Vary: 'Accept, User-Agent' } : {};
-      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique') });
+      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique'), ...temps('edge', debut, horloge()) });
     }
     return origine(requete, url, env, ctx); // pas de fichier : peut-être une route du serveur
   }
