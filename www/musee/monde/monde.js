@@ -426,8 +426,9 @@ export function creerModuleMonde({
       const evenements = creerEvenements({
         alea: alea ?? aleaCrypto(),
         calme,
-        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit
+        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit : de jour, seul le cargo passe
         propice: (nom) => nom !== 'aurore' || ciel.poleVisibleDeNuit(),
+        permis: orbite.jour ? ['vaisseau'] : ['vaisseau', 'aurore'],
       });
       const ajouterCiel = (g) => (ctx.environnement?.ciel ? ctx.environnement.ciel(g) : ctx.scene.add(g));
       ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);

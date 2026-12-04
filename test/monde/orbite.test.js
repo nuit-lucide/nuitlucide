@@ -190,6 +190,15 @@ describe('creerEvenements', () => {
     attente.calmer(false);
     expect(creerEvenements({ alea: suite([0]), attente: [1, 1] }).calmer(false)).toBe(false);
   });
+  it('de jour, seul le cargo est tiré ; rien de possible en mouvement réduit, on attend la fois suivante', () => {
+    const ev = creerEvenements({ alea: suite([0, 0.1]), attente: [1, 1], permis: ['vaisseau'] });
+    expect(ev.maj(2).nom).toBe('vaisseau');
+    const calme = creerEvenements({ alea: suite([0]), attente: [1, 1], permis: ['vaisseau'], calme: true });
+    expect(calme.maj(2)).toBeNull();
+    expect(calme.avant).toBe(1);
+    expect(creerOrbite({ jour: true }).jour).toBe(true);
+    expect(creerOrbite().jour).toBe(false);
+  });
   it('un événement attend son moment, puis on rechoisit au bout d’une minute', () => {
     let ok = false;
     const ev = creerEvenements({ alea: suite([0]), attente: [10, 10], propice: () => ok });
