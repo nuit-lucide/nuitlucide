@@ -111,6 +111,8 @@ export const EN = {
   'Réveiller une œuvre': 'Wake up a work',
   'Éclaire-la une seconde': 'Light it for a second',
   'Vise-la une seconde': 'Aim at it for a second',
+  'Écouter la description d’une œuvre': 'Listen to a work’s description',
+  'L, quand son cartel est affiché': 'L, while its label is shown',
   'Agir, s’asseoir': 'Act, sit down',
   'Le bouton qui apparaît': 'The button that appears',
   'Se lever, dire non': 'Stand up, say no',

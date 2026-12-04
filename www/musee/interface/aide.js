@@ -9,6 +9,7 @@ export const LIGNES = [
   ['Courir', 'Tiens Maj', 'Tiens Courir, ou pousse le stick au bord', 'Tiens Courir, ou pousse le pouce au bord'],
   ['Allume ou éteins ta lampe', 'F', 'Lampe', 'Toujours allumée'],
   ['Réveiller une œuvre', 'Éclaire-la une seconde', 'Éclaire-la une seconde', 'Vise-la une seconde'],
+  ['Écouter la description d’une œuvre', 'L, quand son cartel est affiché', '—', '—'],
   ['Agir, s’asseoir', 'E', 'A', 'Le bouton qui apparaît'],
   ['Se lever, dire non', 'Échap', 'Menu', 'Le bouton Se lever'],
   ['Le plan du musée', 'M', '—', 'Bouton Plan'],
