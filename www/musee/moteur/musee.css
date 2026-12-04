@@ -6,16 +6,21 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 
 /* ---- écran d'entrée : le hall endormi derrière, une seule colonne calée à gauche
    (classe propre : .accueil appartient à la page d'accueil du site) */
-.entree-musee { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; background: var(--nuit-800); }
-.entree-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--filtre-oubli); }
+/* l'en-tête en haut, le texte en bas ; si le texte grandit (QR de la manette, petit écran), la page défile au lieu
+   de passer sous l'en-tête */
+.entree-musee {
+  position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; overflow: hidden auto; background: var(--nuit-800);
+  display: grid; grid-template-rows: auto 1fr;
+}
+.entree-fond { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--filtre-oubli); }
 .entree-musee::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  content: ''; position: fixed; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, var(--nuit-voile) 0%, var(--nuit-voile) 30%, var(--nuit-transparent) 75%);
 }
-.entree-tete { position: absolute; z-index: 2; top: var(--e-5); left: var(--marge); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e-1) var(--e-3); }
+.entree-tete { position: relative; z-index: 2; justify-self: start; margin: var(--e-5) var(--marge) 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e-1) var(--e-3); }
 .entree-horaires { color: var(--brume); font-size: var(--t-mention); }
 .entree-texte {
-  position: absolute; z-index: 2; left: var(--marge); right: var(--marge); bottom: var(--e-7);
+  position: relative; z-index: 2; align-self: end; margin: var(--e-5) var(--marge) var(--e-7);
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-4); max-width: 40rem;
 }
 .entree-texte h1 { margin: 0; max-width: 12ch; font-size: var(--t-titre-2); line-height: var(--interligne-titre); --flair: var(--flair-reveille); }
@@ -78,23 +83,42 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 .joystick.actif { opacity: 0.8; }
 .joystick span { position: absolute; left: 2.375rem; top: 2.375rem; width: 2.75rem; height: 2.75rem; border-radius: var(--rayon-rond); background: var(--lampe); opacity: 0.6; }
 .hud [hidden] { display: none; }
-.gyro { position: fixed; top: max(var(--e-3), env(safe-area-inset-top)); right: var(--e-3); min-height: 44px; }
+/* au-dessus de « Courir », sous le pouce droit : le haut de l'écran est au son et à l'interface */
+.gyro {
+  position: fixed; right: var(--e-4); bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--bouton-hauteur) + var(--e-2));
+  min-width: 5.5rem; min-height: var(--cible); padding: 0 var(--e-3);
+}
 .gyro[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
 .courir {
-  position: fixed; right: var(--e-4); bottom: max(var(--e-6), env(safe-area-inset-bottom)); min-width: 5.5rem; min-height: 56px;
+  position: fixed; right: var(--e-4); bottom: max(var(--e-6), env(safe-area-inset-bottom)); min-width: 5.5rem; min-height: var(--bouton-hauteur);
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .courir[aria-pressed='true'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
 /* borne visée : l'invitation à l'ouvrir, sous le viseur */
 /* le son : le choix à l'entrée, un bouton pour couper toujours visible, les sous-titres en bas de l'écran */
 .entree-choix { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
-.son { position: fixed; right: var(--e-3); top: var(--e-3); z-index: 3; }
+.son { position: fixed; right: var(--e-3); top: max(var(--e-3), env(safe-area-inset-top)); z-index: 3; }
 .sous-titre {
   position: fixed; left: 50%; bottom: var(--e-6); translate: -50% 0; z-index: 3; margin: 0;
   max-width: min(46rem, calc(100vw - 2 * var(--e-3))); padding: var(--e-2) var(--e-3);
   background: var(--nuit-voile); color: var(--lune); border-radius: var(--rayon); text-align: center;
 }
 .sous-titre[hidden] { display: none; }
+/* un cartel ouvert en bas à gauche : les sous-titres passent à droite */
+body:has(.cartel[data-etat='reveille']) .sous-titre {
+  left: auto; right: var(--e-5); translate: none; max-width: min(46rem, calc(100vw - 34rem - 3 * var(--e-5)));
+}
+/* téléphone : le son plus bas (l'interface se cale dessous), les sous-titres en haut, loin des pouces ; le cartel
+   au-dessus du bouton « Courir » */
+@media (max-width: 40rem) {
+  .son { min-height: var(--cible); }
+  .sous-titre,
+  body:has(.cartel[data-etat='reveille']) .sous-titre {
+    left: 50%; right: auto; translate: -50% 0; bottom: auto; max-width: calc(100vw - 2 * var(--e-3));
+    top: calc(max(var(--e-3), env(safe-area-inset-top)) + 2 * var(--cible) + var(--e-2) + var(--e-3));
+  }
+}
+.tactile .hud .cartel { bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--bouton-hauteur) + var(--e-2) + var(--cible) + var(--e-3)); }
 /* le final de 16 h 39 : la plaque des fondateurs, puis le retour en 2026 */
 .fin-1639 {
   position: fixed; left: 50%; top: 50%; translate: -50% -50%; z-index: 6;
