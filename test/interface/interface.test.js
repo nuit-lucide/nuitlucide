@@ -157,6 +157,10 @@ describe('le module interface', () => {
     expect(i.mini.visible).toBe(false);
     reglages.definir('miniCarte', true);
     expect(i.mini.visible).toBe(true);
+    // un clic sur la mini-carte ouvre le plan
+    i.mini.toile.click();
+    expect(i.carte.ouvert).toBe(true);
+    i.carte.fermer();
     reglages.definir('contraste', true);
     i.surImage(1, ctx);
     reglages.retablir();

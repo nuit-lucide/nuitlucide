@@ -136,7 +136,7 @@
 /* ---- la mini-carte : en bas à droite, une plaque discrète */
 .nl-mini {
   position: fixed; right: max(var(--e-3), env(safe-area-inset-right)); bottom: max(var(--e-3), env(safe-area-inset-bottom));
-  width: 13.75rem; height: 6.25rem; background: var(--nuit-voile); border: var(--filet); pointer-events: none;
+  width: 13.75rem; height: 6.25rem; background: var(--nuit-voile); border: var(--filet); pointer-events: auto; cursor: pointer;
 }
 .nl-mini[hidden] { display: none; }
 

@@ -148,7 +148,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       aide = monterAide({ doc, lang, vue: Boolean(ctx.vue) });
       // la mini-carte, sur ordinateur, si le visiteur l'a choisie dans les Réglages
       if (!doc.body?.classList?.contains('tactile')) {
-        mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local });
+        mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local, surClic: () => carte?.ouvrir() });
         mini?.afficher(reglages.valeurs.miniCarte);
         const quitterMini = reglages.surChangement((v, cle) => {
           if (cle === 'miniCarte' || cle === null) mini.afficher(v.miniCarte);
