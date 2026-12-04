@@ -133,6 +133,33 @@ describe('site à l’edge : fichiers statiques', () => {
     expect(assets.vus).toEqual(['/_fichiers.json', '/credits.html']);
   });
 
+  it('si la liste des fichiers est illisible, essaie chaque fichier possible plutôt que d’échouer', async () => {
+    const { demander, assets } = monter();
+    const lire = assets.fetch.bind(assets);
+    assets.fetch = async (requete) => {
+      if (new URL(requete.url).pathname === '/_fichiers.json') throw new Error('lecture impossible');
+      return lire(requete);
+    };
+    const r = await demander('/credits');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('<h1>Crédits</h1>');
+    expect(assets.vus).toContain('/credits.html');
+  });
+
+  it('sert la page même si le signal de page vue n’atteint pas le serveur', async () => {
+    const { demander, finir, versOrigine } = monter({
+      origine: async () => {
+        throw new Error('tunnel coupé');
+      },
+    });
+    const r = await demander('/musee/');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('<h1>Musée</h1>');
+    // la tâche de fond échoue sans bruit : rien ne remonte au visiteur
+    await expect(finir()).resolves.toBeDefined();
+    expect(versOrigine).toHaveBeenCalledTimes(1);
+  });
+
   it('renvoie un navigateur venu en http vers https', async () => {
     const { demander } = monter();
     const r = await demander('http://nuitlucide.fr/musee/');
