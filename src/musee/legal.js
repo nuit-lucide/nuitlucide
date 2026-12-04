@@ -95,7 +95,7 @@ ${lignes}
 <ul>
 <li><strong>OVH SAS</strong> héberge le serveur, au Canada, pays reconnu adéquat par la Commission européenne.</li>
 <li><strong>Cloudflare, Inc.</strong> diffuse le site depuis ses serveurs les plus proches (en Europe pour un visiteur européen), sert les médias (${esc(site.medias)}, notre propre domaine) et relaie la manette. Il vérifie aussi, avec Turnstile, qu’une question posée au guide vient d’un humain. Comme tout réseau de diffusion, il voit passer l’adresse IP de chaque requête.</li>
-<li><strong>Anthropic, PBC</strong> reçoit les questions posées au guide et les choix de « Ton souvenir du futur » pour écrire les réponses et les cartels (modèle Claude). N’y écrivez pas de données personnelles.</li>
+<li><strong>Anthropic, PBC</strong> reçoit les questions posées au guide et les choix de «&nbsp;Ton souvenir du futur&nbsp;» pour écrire les réponses et les cartels (modèle Claude). N’y écrivez pas de données personnelles.</li>
 </ul>
 <p>Les transferts vers les États-Unis sont encadrés par les clauses contractuelles types de la Commission européenne que ces fournisseurs appliquent. Les polices et les scripts sont servis par le site lui-même&nbsp;: aucune requête vers Google Fonts, un CDN de scripts ou un réseau social. Une seule exception, quand vous utilisez le guide et jamais avant&nbsp;: le script de vérification de Cloudflare, chargé depuis challenges.cloudflare.com. Aucune donnée n’est vendue, aucune publicité.</p>
 <h2>Vos droits</h2>
