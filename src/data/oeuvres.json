@@ -27,7 +27,7 @@
       "qui": "Emmanuelle Charpentier et Jennifer A. Doudna",
       "lieu": "Un tube à essai, entre l’Europe et la Californie",
       "resume": "Une bactérie avait des ciseaux pour découper les virus. Deux chercheuses ont appris à les tenir.",
-      "texte": "En étudiant Streptococcus pyogenes, l’une des bactéries qui font le plus de mal à l’humanité, Emmanuelle Charpentier découvre une molécule jusque-là inconnue, le tracrRNA. Elle publie en 2011, puis s’associe à Jennifer Doudna, biochimiste spécialiste de l’ARN. Ensemble, elles recréent dans un tube à essai les ciseaux avec lesquels la bactérie découpe l’ADN des virus. Puis elles les reprogramment : ils coupent désormais n’importe quel ADN, à l’endroit choisi. Modifier un gène était long, parfois impossible ; c’est devenu l’affaire de quelques semaines. Le prix Nobel de chimie 2020 les a récompensées. La bactérie, elle, n’a rien demandé.",
+      "texte": "En étudiant Streptococcus pyogenes, l’une des bactéries qui font le plus de mal à l’humanité, Emmanuelle Charpentier découvre une molécule jusque-là inconnue, le tracrRNA. Elle publie en 2011, puis s’associe à Jennifer Doudna, biochimiste spécialiste de l’ARN. Ensemble, elles recréent dans un tube à essai les ciseaux avec lesquels la bactérie découpe l’ADN des virus. Puis elles les reprogramment : ils coupent désormais n’importe quel ADN, à l’endroit choisi. Modifier un gène était long, parfois impossible ; c’est devenu l’affaire de quelques semaines. Le prix Nobel de chimie 2020 les a récompensées. La bactérie, elle, n’a rien demandé.",
       "source": "https://www.nobelprize.org/prizes/chemistry/2020/press-release/",
       "sourceNom": "Comité Nobel, communiqué du prix de chimie 2020",
       "sourceDate": "2026-12-03",
@@ -63,10 +63,10 @@
       "date": "2019-11",
       "qui": "Le Laboratoire national de microbiologie du Canada, puis les équipes de vaccination de Guinée et de République démocratique du Congo",
       "lieu": "Winnipeg (Canada), Guinée, République démocratique du Congo",
-      "resume": "Pour arrêter Ebola, on vaccine en anneau : les proches de chaque malade, puis les proches de ces proches.",
+      "resume": "Pour arrêter Ebola, on vaccine en anneau : les proches de chaque malade, puis les proches de ces proches.",
       "texte": "Le vaccin rVSV-ZEBOV naît au Laboratoire national de microbiologie de Winnipeg, au Canada, qui dépose un brevet en 2003. Pendant des années, il ne dépasse pas les essais sur l’animal. En décembre 2013, la plus grande épidémie d’Ebola jamais connue commence en Guinée. En mars 2015, un essai y vaccine en anneau les contacts de chaque malade, puis les contacts de leurs contacts. Pendant l’épidémie du Kivu, en République démocratique du Congo, plus de 90 000 personnes le reçoivent. En novembre 2019, l’OMS préqualifie pour la première fois un vaccin contre Ebola, et la Commission européenne l’autorise sous conditions. Les États-Unis suivent en décembre.",
       "source": "https://en.wikipedia.org/wiki/RVSV-ZEBOV_vaccine",
-      "sourceNom": "Wikipédia (anglais), « rVSV-ZEBOV vaccine »",
+      "sourceNom": "Wikipédia (anglais), « rVSV-ZEBOV vaccine »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/vaccin-ebola-2019",
       "credit": "Image générée, direction artistique de Nuit Lucide",
@@ -101,7 +101,7 @@
       "qui": "Katalin Karikó et Drew Weissman, puis les équipes qui ont conçu les vaccins",
       "lieu": "Université de Pennsylvanie, Philadelphie",
       "resume": "Pendant quinze ans, presque personne n’y a cru. Ensuite, il a fallu moins d’un an.",
-      "texte": "L’ARN messager est une recette : il dit à nos cellules de fabriquer une protéine, puis il disparaît. En 2005, Katalin Karikó et Drew Weissman publient comment le modifier pour que le corps ne le prenne plus pour un intrus. Peu de gens s’y intéressent. Quinze ans plus tard, la Covid-19 frappe : deux vaccins à ARN messager sont conçus en quelques mois et autorisés dès décembre 2020. Avec les autres vaccins, plus de 13 milliards de doses ont été données dans le monde. Le prix Nobel de médecine 2023 a récompensé les deux chercheurs.",
+      "texte": "L’ARN messager est une recette : il dit à nos cellules de fabriquer une protéine, puis il disparaît. En 2005, Katalin Karikó et Drew Weissman publient comment le modifier pour que le corps ne le prenne plus pour un intrus. Peu de gens s’y intéressent. Quinze ans plus tard, la Covid-19 frappe : deux vaccins à ARN messager sont conçus en quelques mois et autorisés dès décembre 2020. Avec les autres vaccins, plus de 13 milliards de doses ont été données dans le monde. Le prix Nobel de médecine 2023 a récompensé les deux chercheurs.",
       "source": "https://www.nobelprize.org/prizes/medicine/2023/press-release/",
       "sourceNom": "Comité Nobel, communiqué du prix de médecine 2023",
       "sourceDate": "2026-12-03",
@@ -137,7 +137,7 @@
       "date": "2020-11",
       "qui": "Demis Hassabis et John Jumper, Google DeepMind",
       "lieu": "Londres, Royaume-Uni",
-      "resume": "Deviner comment une chaîne de molécules se replie : un problème vieux de cinquante ans, résolu en 2020.",
+      "resume": "Deviner comment une chaîne de molécules se replie : un problème vieux de cinquante ans, résolu en 2020.",
       "texte": "Une protéine est une longue chaîne d’acides aminés, de 20 sortes différentes. Elle se replie sur elle-même, et c’est sa forme en trois dimensions qui décide de ce qu’elle fait. Depuis les années 1970, les chercheurs tentaient de prédire cette forme à partir de la chaîne seule. C’était notoirement difficile. En 2020, Demis Hassabis et John Jumper présentent AlphaFold2, un modèle d’intelligence artificielle qui y parvient. Il a prédit la structure de presque toutes les 200 millions de protéines connues des chercheurs. Plus de deux millions de personnes, dans 190 pays, s’en sont servies. Prix Nobel de chimie 2024. Parmi les protéines ainsi éclairées, des enzymes capables de décomposer le plastique.",
       "source": "https://www.nobelprize.org/prizes/chemistry/2024/press-release/",
       "sourceNom": "Comité Nobel, communiqué du prix de chimie 2024",
@@ -175,7 +175,7 @@
       "qui": "L’OMS et les ministères de la Santé du Ghana, du Kenya et du Malawi",
       "lieu": "Ghana, Kenya et Malawi",
       "resume": "Des siècles de paludisme en Afrique subsaharienne, et pour la première fois, un vaccin recommandé pour les enfants.",
-      "texte": "Chaque année, plus de 260 000 enfants africains de moins de cinq ans meurent du paludisme. Le 6 octobre 2021, l’OMS recommande pour la première fois un vaccin contre cette maladie, le RTS,S, pour les enfants des régions où la transmission est modérée à forte. Il est le fruit de 30 ans de recherche. La décision s’appuie sur un programme pilote mené depuis 2019 par le Ghana, le Kenya et le Malawi, qui a bénéficié à plus de 900 000 enfants : plus de 2,3 millions de doses. Quatre doses, dès l’âge de cinq mois. Le vaccin s’ajoute à la moustiquaire, il ne la remplace pas. Avec les deux, plus de 90 % des enfants ont au moins une protection.",
+      "texte": "Chaque année, plus de 260 000 enfants africains de moins de cinq ans meurent du paludisme. Le 6 octobre 2021, l’OMS recommande pour la première fois un vaccin contre cette maladie, le RTS,S, pour les enfants des régions où la transmission est modérée à forte. Il est le fruit de 30 ans de recherche. La décision s’appuie sur un programme pilote mené depuis 2019 par le Ghana, le Kenya et le Malawi, qui a bénéficié à plus de 900 000 enfants : plus de 2,3 millions de doses. Quatre doses, dès l’âge de cinq mois. Le vaccin s’ajoute à la moustiquaire, il ne la remplace pas. Avec les deux, plus de 90 % des enfants ont au moins une protection.",
       "source": "https://www.who.int/news/item/06-10-2021-who-recommends-groundbreaking-malaria-vaccine-for-children-at-risk",
       "sourceNom": "OMS, communiqué du 6 octobre 2021",
       "sourceDate": "2026-12-03",
@@ -278,14 +278,14 @@
       "qui": "Les Parties à la Convention-cadre des Nations unies sur les changements climatiques, presque tous les pays du monde",
       "lieu": "Le Bourget, conférence COP21",
       "resume": "Pour la première fois, presque tous les pays du monde ont signé le même engagement pour le climat.",
-      "texte": "Le 12 décembre 2015, au Bourget, presque tous les pays du monde adoptent un traité commun : contenir le réchauffement bien en dessous de 2 °C, et poursuivre les efforts pour le limiter à 1,5 °C. Chaque pays écrit lui-même sa contribution et s’engage à la relever tous les cinq ans. L’accord entre en vigueur le 4 novembre 2016, moins d’un an plus tard. Le texte ne règle pas tout, et il ne prétend pas le faire. Mais il fixe un cap que tout le monde a signé, et qui sert de mesure depuis.",
+      "texte": "Le 12 décembre 2015, au Bourget, presque tous les pays du monde adoptent un traité commun : contenir le réchauffement bien en dessous de 2 °C, et poursuivre les efforts pour le limiter à 1,5 °C. Chaque pays écrit lui-même sa contribution et s’engage à la relever tous les cinq ans. L’accord entre en vigueur le 4 novembre 2016, moins d’un an plus tard. Le texte ne règle pas tout, et il ne prétend pas le faire. Mais il fixe un cap que tout le monde a signé, et qui sert de mesure depuis.",
       "source": "https://unfccc.int/process-and-meetings/the-paris-agreement",
       "sourceNom": "CCNUCC, page de l’Accord de Paris",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/accord-paris-2015",
       "credit": "Département d’État des États-Unis, domaine public",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Delegates_to_the_COP21_Climate_Change_Conference_Assemble_in_the_Plenary_Hall_Before_Speeches_By_French_President_Hollande,_Foreign_Minister_Fabius,_and_UN_Secretary-General_Ki-moon_(23069791503).jpg",
-      "alt": "La salle plénière de la COP21 au Bourget : charpente rouge illuminée au-dessus de milliers de délégués."
+      "alt": "La salle plénière de la COP21 au Bourget : charpente rouge illuminée au-dessus de milliers de délégués."
     }
   },
   {
@@ -352,15 +352,15 @@
       "date": "2020-10-13",
       "qui": "Les filières solaires du monde entier, selon le constat de l’Agence internationale de l’énergie",
       "lieu": "Partout où le soleil se lève",
-      "resume": "En 2020, l’Agence internationale de l’énergie l’écrit noir sur blanc : le solaire devient le nouveau roi de l’électricité.",
-      "texte": "Le 13 octobre 2020, l’Agence internationale de l’énergie publie son rapport phare, le World Energy Outlook. Le constat tient en une phrase : après une forte baisse des coûts en dix ans, le photovoltaïque coûte désormais moins cher qu’une nouvelle centrale à charbon ou à gaz, dans la plupart des pays. Les projets solaires offrent parmi les électricités les moins chères jamais vues. Dans son scénario central, l’agence prévoit que les renouvelables couvriront 80 % de la hausse de la demande mondiale d’électricité d’ici 2030, avec le solaire en tête. Pour un organisme réputé prudent, l’intertitre surprend : « le solaire devient le nouveau roi de l’électricité ».",
+      "resume": "En 2020, l’Agence internationale de l’énergie l’écrit noir sur blanc : le solaire devient le nouveau roi de l’électricité.",
+      "texte": "Le 13 octobre 2020, l’Agence internationale de l’énergie publie son rapport phare, le World Energy Outlook. Le constat tient en une phrase : après une forte baisse des coûts en dix ans, le photovoltaïque coûte désormais moins cher qu’une nouvelle centrale à charbon ou à gaz, dans la plupart des pays. Les projets solaires offrent parmi les électricités les moins chères jamais vues. Dans son scénario central, l’agence prévoit que les renouvelables couvriront 80 % de la hausse de la demande mondiale d’électricité d’ici 2030, avec le solaire en tête. Pour un organisme réputé prudent, l’intertitre surprend : « le solaire devient le nouveau roi de l’électricité ».",
       "source": "https://www.iea.org/reports/world-energy-outlook-2020",
       "sourceNom": "Agence internationale de l’énergie, World Energy Outlook 2020",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/solaire-2020",
       "credit": "AllTheUsernamesAreInUse, CC0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Mead,_Nebraska_solar_farm_aerial_2026_(cropped).jpg",
-      "alt": "Vue aérienne d’une grande centrale photovoltaïque près de Mead (Nebraska) : rangées de panneaux au milieu des champs."
+      "alt": "Vue aérienne d’une grande centrale photovoltaïque près de Mead (Nebraska) : rangées de panneaux au milieu des champs."
     }
   },
   {
@@ -391,14 +391,14 @@
       "qui": "Les équipes du National Ignition Facility, au Lawrence Livermore National Laboratory",
       "lieu": "Livermore, Californie",
       "resume": "Pour la première fois, une réaction de fusion a rendu plus d’énergie que les lasers ne lui en avaient donné.",
-      "texte": "La fusion unit deux noyaux légers en un noyau plus lourd et libère beaucoup d’énergie. Dans les années 1960, des chercheurs de Livermore, en Californie, imaginent de la déclencher avec des lasers. Commencent alors plus de 60 ans de travail. Le National Ignition Facility, le plus grand système laser du monde, a la taille d’un stade ; il crée des températures et des pressions comparables à celles du cœur des étoiles. Le 5 décembre 2022, il envoie 2,05 mégajoules sur sa cible, et la fusion en rend 3,15. C’est une première. Il reste beaucoup à inventer avant d’alimenter une maison, mais le seuil est franchi.",
+      "texte": "La fusion unit deux noyaux légers en un noyau plus lourd et libère beaucoup d’énergie. Dans les années 1960, des chercheurs de Livermore, en Californie, imaginent de la déclencher avec des lasers. Commencent alors plus de 60 ans de travail. Le National Ignition Facility, le plus grand système laser du monde, a la taille d’un stade ; il crée des températures et des pressions comparables à celles du cœur des étoiles. Le 5 décembre 2022, il envoie 2,05 mégajoules sur sa cible, et la fusion en rend 3,15. C’est une première. Il reste beaucoup à inventer avant d’alimenter une maison, mais le seuil est franchi.",
       "source": "https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition",
       "sourceNom": "Département de l’Énergie des États-Unis, communiqué sur l’ignition de la fusion",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/fusion-nif-2022",
       "credit": "Lawrence Livermore National Security (LLNL), CC BY-SA 3.0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:National_Ignition_Facility%27s_target_chamber.jpg",
-      "alt": "L’intérieur de la chambre de cibles du NIF : une sphère bleue criblée de hublots, un instrument pointé vers le centre."
+      "alt": "L’intérieur de la chambre de cibles du NIF : une sphère bleue criblée de hublots, un instrument pointé vers le centre."
     }
   },
   {
@@ -429,14 +429,14 @@
       "qui": "Les pays du protocole de Montréal et le groupe d’évaluation scientifique soutenu par l’ONU",
       "lieu": "La stratosphère, de l’Arctique à l’Antarctique",
       "resume": "Le monde a renoncé aux gaz qui trouaient la couche d’ozone. Le trou a commencé à se refermer.",
-      "texte": "La couche d’ozone filtre une partie des rayons ultraviolets du soleil. Avant 1980, elle n’avait pas de trou. Le protocole de Montréal, entré en vigueur en 1989, élimine peu à peu les produits chimiques qui l’abîment. Le 9 janvier 2023, le groupe d’experts qui évalue le traité tous les quatre ans publie son bilan : près de 99 % des substances interdites ont été abandonnées. Si rien ne change, l’ozone retrouvera son niveau de 1980 vers 2040 sur la plus grande partie du globe, vers 2045 au-dessus de l’Arctique et vers 2066 au-dessus de l’Antarctique. L’amendement de Kigali, ajouté en 2016, devrait en plus éviter 0,3 à 0,5 °C de réchauffement d’ici 2100. Un traité qui marche : ça arrive.",
+      "texte": "La couche d’ozone filtre une partie des rayons ultraviolets du soleil. Avant 1980, elle n’avait pas de trou. Le protocole de Montréal, entré en vigueur en 1989, élimine peu à peu les produits chimiques qui l’abîment. Le 9 janvier 2023, le groupe d’experts qui évalue le traité tous les quatre ans publie son bilan : près de 99 % des substances interdites ont été abandonnées. Si rien ne change, l’ozone retrouvera son niveau de 1980 vers 2040 sur la plus grande partie du globe, vers 2045 au-dessus de l’Arctique et vers 2066 au-dessus de l’Antarctique. L’amendement de Kigali, ajouté en 2016, devrait en plus éviter 0,3 à 0,5 °C de réchauffement d’ici 2100. Un traité qui marche : ça arrive.",
       "source": "https://wmo.int/news/media-centre/ozone-layer-recovery-track-helping-avoid-global-warming-05degc",
       "sourceNom": "Organisation météorologique mondiale, communiqué du 9 janvier 2023",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/ozone-2023",
       "credit": "NASA Earth Observatory (Lauren Dauphin), domaine public",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Ozone_geos5_2023264_1080p_black.png",
-      "alt": "Carte NASA du 21 septembre 2023 : le trou d’ozone, tache rouge, couvre l’Antarctique et dépasse ses côtes."
+      "alt": "Carte NASA du 21 septembre 2023 : le trou d’ozone, tache rouge, couvre l’Antarctique et dépasse ses côtes."
     }
   },
   {
@@ -540,7 +540,7 @@
       "visuel": "/assets/oeuvres/ondes-gravitationnelles-2015",
       "credit": "LIGO Laboratory, domaine public",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:LIGO_Hanford_aerial_05.jpg",
-      "alt": "Vue aérienne de LIGO Hanford : deux bras de 4 km à angle droit filent dans le désert depuis le bâtiment central."
+      "alt": "Vue aérienne de LIGO Hanford : deux bras de 4 km à angle droit filent dans le désert depuis le bâtiment central."
     }
   },
   {
@@ -571,14 +571,14 @@
       "qui": "Collaboration Event Horizon Telescope, plus de 200 chercheurs",
       "lieu": "Huit radiotélescopes, d’Hawaï au pôle Sud",
       "resume": "Huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre.",
-      "texte": "Au cœur de la galaxie M87, à 55 millions d’années-lumière, un trou noir de 6,5 milliards de masses solaires. On ne voit pas le trou lui-même, mais son ombre : un anneau de matière brûlante qui tourne autour du vide. Pour obtenir cette image floue et orange, il a fallu relier huit télescopes perchés en altitude, puis transporter par avion des disques durs remplis de 350 téraoctets par jour et par télescope, jusqu’aux supercalculateurs qui les ont assemblés.",
+      "texte": "Au cœur de la galaxie M87, à 55 millions d’années-lumière, un trou noir de 6,5 milliards de masses solaires. On ne voit pas le trou lui-même, mais son ombre : un anneau de matière brûlante qui tourne autour du vide. Pour obtenir cette image floue et orange, il a fallu relier huit télescopes perchés en altitude, puis transporter par avion des disques durs remplis de 350 téraoctets par jour et par télescope, jusqu’aux supercalculateurs qui les ont assemblés.",
       "source": "https://www.eso.org/public/news/eso1907/",
       "sourceNom": "ESO, communiqué eso1907",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/trou-noir-2019",
       "credit": "Event Horizon Telescope Collaboration, CC BY 4.0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87.jpg",
-      "alt": "Un anneau orange et flou de matière brûlante autour d’une ombre noire : le trou noir de la galaxie M87."
+      "alt": "Un anneau orange et flou de matière brûlante autour d’une ombre noire : le trou noir de la galaxie M87."
     }
   },
   {
@@ -609,7 +609,7 @@
       "qui": "L’équipe de l’hélicoptère Ingenuity, à la NASA",
       "lieu": "Cratère Jezero, Mars",
       "resume": "On lui demandait cinq vols d’essai en trente jours. Il en a fait 72, en près de trois ans.",
-      "texte": "Ingenuity est un hélicoptère de 1,8 kilogramme. Il voyage jusqu’à Mars attaché sous le rover Perseverance et se pose avec lui dans le cratère Jezero. Le 19 avril 2021, il décolle : c’est le premier vol motorisé et contrôlé sur une autre planète. L’atmosphère de Mars a pourtant moins de 1 % de la densité de celle de la Terre. Prévu pour cinq vols d’essai en trente jours, il en fait 72, en près de trois ans. Il devient l’éclaireur du rover, parcourt 17 kilomètres et monte jusqu’à 24 mètres. Il vole pour la dernière fois le 18 janvier 2024. On a parlé de son « moment des frères Wright ».",
+      "texte": "Ingenuity est un hélicoptère de 1,8 kilogramme. Il voyage jusqu’à Mars attaché sous le rover Perseverance et se pose avec lui dans le cratère Jezero. Le 19 avril 2021, il décolle : c’est le premier vol motorisé et contrôlé sur une autre planète. L’atmosphère de Mars a pourtant moins de 1 % de la densité de celle de la Terre. Prévu pour cinq vols d’essai en trente jours, il en fait 72, en près de trois ans. Il devient l’éclaireur du rover, parcourt 17 kilomètres et monte jusqu’à 24 mètres. Il vole pour la dernière fois le 18 janvier 2024. On a parlé de son « moment des frères Wright ».",
       "source": "https://science.nasa.gov/mission/mars-2020-perseverance/ingenuity-mars-helicopter/",
       "sourceNom": "NASA, page de l’hélicoptère Ingenuity",
       "sourceDate": "2026-12-03",
@@ -647,14 +647,14 @@
       "qui": "La NASA, l’Agence spatiale européenne et l’Agence spatiale canadienne",
       "lieu": "Point de Lagrange L2, à 1,5 million de kilomètres de la Terre",
       "resume": "Lancé un jour de Noël, déplié comme un origami à 1,5 million de kilomètres, il regarde la lumière des premières galaxies.",
-      "texte": "Le télescope James-Webb décolle le 25 décembre 2021 de Guyane française. Il est si grand qu’il a fallu le plier comme un origami pour le faire tenir dans la fusée ; il s’est déplié dans l’espace. Le 24 janvier 2022, il atteint le point de Lagrange L2, à 1,5 million de kilomètres de la Terre. En juillet 2022, la NASA publie ses premières images scientifiques. Le télescope remonte le temps de plus de 13,5 milliards d’années, jusqu’aux premières galaxies nées après le Big Bang. Pour voir si loin dans l’infrarouge, il se protège du rayonnement du Soleil, de la Terre et de la Lune : son pare-soleil de cinq couches équivaut à un indice de protection d’un million.",
+      "texte": "Le télescope James-Webb décolle le 25 décembre 2021 de Guyane française. Il est si grand qu’il a fallu le plier comme un origami pour le faire tenir dans la fusée ; il s’est déplié dans l’espace. Le 24 janvier 2022, il atteint le point de Lagrange L2, à 1,5 million de kilomètres de la Terre. En juillet 2022, la NASA publie ses premières images scientifiques. Le télescope remonte le temps de plus de 13,5 milliards d’années, jusqu’aux premières galaxies nées après le Big Bang. Pour voir si loin dans l’infrarouge, il se protège du rayonnement du Soleil, de la Terre et de la Lune : son pare-soleil de cinq couches équivaut à un indice de protection d’un million.",
       "source": "https://science.nasa.gov/mission/webb/",
       "sourceNom": "NASA, page de la mission Webb",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/webb-2022",
       "credit": "NASA, ESA, CSA et STScI, domaine public",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg",
-      "alt": "Premier champ profond de James-Webb : des milliers de galaxies dorées sur fond noir, arcs tordus par l’amas SMACS 0723."
+      "alt": "Premier champ profond de James-Webb : des milliers de galaxies dorées sur fond noir, arcs tordus par l’amas SMACS 0723."
     }
   },
   {
@@ -685,14 +685,14 @@
       "qui": "La NASA et le Johns Hopkins Applied Physics Laboratory, avec l’Agence spatiale italienne",
       "lieu": "L’astéroïde Dimorphos, en orbite autour de Didymos",
       "resume": "Une sonde a percuté exprès un petit astéroïde. Son orbite a raccourci de 32 minutes.",
-      "texte": "Dimorphos est un petit astéroïde qui tourne autour d’un plus gros, Didymos. Aucun des deux ne menace la Terre. Le 26 septembre 2022, la sonde DART de la NASA le percute à environ 22 530 km/h. Avant le choc, Dimorphos bouclait son orbite en 11 heures et 55 minutes ; après, en 11 heures et 23 minutes. Soit 32 minutes de moins, à 2 minutes près. La NASA fixait le succès à 73 secondes au moins : c’est plus de 25 fois mieux. Les débris projetés ont poussé l’astéroïde, comme l’air qui s’échappe d’un ballon. C’est la première fois que l’humanité modifie volontairement le mouvement d’un corps céleste.",
+      "texte": "Dimorphos est un petit astéroïde qui tourne autour d’un plus gros, Didymos. Aucun des deux ne menace la Terre. Le 26 septembre 2022, la sonde DART de la NASA le percute à environ 22 530 km/h. Avant le choc, Dimorphos bouclait son orbite en 11 heures et 55 minutes ; après, en 11 heures et 23 minutes. Soit 32 minutes de moins, à 2 minutes près. La NASA fixait le succès à 73 secondes au moins : c’est plus de 25 fois mieux. Les débris projetés ont poussé l’astéroïde, comme l’air qui s’échappe d’un ballon. C’est la première fois que l’humanité modifie volontairement le mouvement d’un corps céleste.",
       "source": "https://www.nasa.gov/news-release/nasa-confirms-dart-mission-impact-changed-asteroids-motion-in-space/",
       "sourceNom": "NASA, communiqué du 11 octobre 2022",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/dart-2022",
       "credit": "NASA/Johns Hopkins APL, domaine public",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Dimorphos_North-Up_Image_Composition_reduced_bloom.png",
-      "alt": "L’astéroïde Dimorphos vu par DART juste avant l’impact : un tas ovale de rochers gris dans le noir."
+      "alt": "L’astéroïde Dimorphos vu par DART juste avant l’impact : un tas ovale de rochers gris dans le noir."
     }
   },
   {
@@ -789,7 +789,7 @@
       "qui": "Le groupe de travail WCAG du W3C",
       "lieu": "Initiative pour l’accessibilité du web (WAI) du W3C",
       "resume": "Une image doit pouvoir se dire avec des mots. Depuis 2008, c’est une règle écrite pour tout le web.",
-      "texte": "Un site qui ne se parcourt qu’à la souris, ou dont les images n’ont pas de texte, ferme la porte à quelqu’un. Le 11 décembre 2008, le W3C publie la version 2.0 des règles pour l’accessibilité des contenus web, les WCAG. Elles reposent sur quatre principes : un contenu doit être perceptible, utilisable, compréhensible et robuste. En dessous, 12 lignes directrices et des critères écrits comme des tests, valables pour n’importe quelle technologie, sur trois niveaux : A, AA et AAA. Tout contenu non textuel doit avoir une alternative en texte, et tout doit pouvoir se faire au clavier. Ce musée s’efforce de les suivre. Le gardien vérifie les contrastes avec sa lampe.",
+      "texte": "Un site qui ne se parcourt qu’à la souris, ou dont les images n’ont pas de texte, ferme la porte à quelqu’un. Le 11 décembre 2008, le W3C publie la version 2.0 des règles pour l’accessibilité des contenus web, les WCAG. Elles reposent sur quatre principes : un contenu doit être perceptible, utilisable, compréhensible et robuste. En dessous, 12 lignes directrices et des critères écrits comme des tests, valables pour n’importe quelle technologie, sur trois niveaux : A, AA et AAA. Tout contenu non textuel doit avoir une alternative en texte, et tout doit pouvoir se faire au clavier. Ce musée s’efforce de les suivre. Le gardien vérifie les contrastes avec sa lampe.",
       "source": "https://www.w3.org/TR/WCAG20/",
       "sourceNom": "W3C, recommandation WCAG 2.0",
       "sourceDate": "2026-12-03",
@@ -826,9 +826,9 @@
       "qui": "Wikimedia Deutschland et les bénévoles de Wikidata",
       "lieu": "Allemagne, puis toutes les langues",
       "resume": "Un fait écrit une seule fois, et toutes les éditions de Wikipédia peuvent s’en servir.",
-      "texte": "Avant Wikidata, chaque édition linguistique de Wikipédia tenait sa propre liste de liens vers les articles des autres langues. Wikidata ouvre le 29 octobre 2012. C’est le premier nouveau projet de la Wikimedia Foundation depuis 2006, développé surtout par Wikimedia Deutschland. Chaque sujet y devient un élément, avec un numéro qui commence par Q : l’amour, par exemple, est Q316. Les données sont versées dans le domaine public, sous licence CC0, et tout le monde peut les réutiliser. En octobre 2026, Wikidata compte plus de 123 millions d’entités. Il existe deux Elvis Presley : le chanteur, Q303, et son album, Q610926.",
+      "texte": "Avant Wikidata, chaque édition linguistique de Wikipédia tenait sa propre liste de liens vers les articles des autres langues. Wikidata ouvre le 29 octobre 2012. C’est le premier nouveau projet de la Wikimedia Foundation depuis 2006, développé surtout par Wikimedia Deutschland. Chaque sujet y devient un élément, avec un numéro qui commence par Q : l’amour, par exemple, est Q316. Les données sont versées dans le domaine public, sous licence CC0, et tout le monde peut les réutiliser. En octobre 2026, Wikidata compte plus de 123 millions d’entités. Il existe deux Elvis Presley : le chanteur, Q303, et son album, Q610926.",
       "source": "https://en.wikipedia.org/wiki/Wikidata",
-      "sourceNom": "Wikipédia (anglais), « Wikidata »",
+      "sourceNom": "Wikipédia (anglais), « Wikidata »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/wikidata-2012",
       "credit": "Image générée, direction artistique de Nuit Lucide",
@@ -863,14 +863,14 @@
       "qui": "La fondation Raspberry Pi, autour d’Eben Upton",
       "lieu": "Cambridge, Royaume-Uni",
       "resume": "Un ordinateur à 35 dollars, pensé pour redonner aux enfants l’envie de programmer. Plus de 75 millions d’exemplaires vendus.",
-      "texte": "Au laboratoire d’informatique de l’université de Cambridge, on s’inquiète : les candidats sont moins nombreux et moins bien préparés. En 2008, un groupe autour d’Eben Upton crée une fondation pour fabriquer un ordinateur bon marché qui redonne aux écoliers le goût de programmer. Le Raspberry Pi modèle B sort le 29 février 2012, à 35 dollars. Le premier jour, un distributeur reçoit plus de 100 000 précommandes et les sites des revendeurs tombent en panne. Il devient l’ordinateur britannique le plus vendu de l’histoire : plus de 75 millions d’exemplaires en mars 2026. Né un 29 février, il ne fête son anniversaire qu’une année sur quatre.",
+      "texte": "Au laboratoire d’informatique de l’université de Cambridge, on s’inquiète : les candidats sont moins nombreux et moins bien préparés. En 2008, un groupe autour d’Eben Upton crée une fondation pour fabriquer un ordinateur bon marché qui redonne aux écoliers le goût de programmer. Le Raspberry Pi modèle B sort le 29 février 2012, à 35 dollars. Le premier jour, un distributeur reçoit plus de 100 000 précommandes et les sites des revendeurs tombent en panne. Il devient l’ordinateur britannique le plus vendu de l’histoire : plus de 75 millions d’exemplaires en mars 2026. Né un 29 février, il ne fête son anniversaire qu’une année sur quatre.",
       "source": "https://en.wikipedia.org/wiki/Raspberry_Pi",
-      "sourceNom": "Wikipédia (anglais), « Raspberry Pi »",
+      "sourceNom": "Wikipédia (anglais), « Raspberry Pi »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/raspberry-pi-2012",
       "credit": "Philipp Bohk, CC BY-SA 3.0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:RaspberryPiModelBRev2.by.Philipp.Bohk.jpg",
-      "alt": "Une carte Raspberry Pi modèle B de 2012 : circuit vert, ports USB, Ethernet, HDMI et sortie vidéo jaune."
+      "alt": "Une carte Raspberry Pi modèle B de 2012 : circuit vert, ports USB, Ethernet, HDMI et sortie vidéo jaune."
     }
   },
   {
@@ -901,9 +901,9 @@
       "qui": "Internet Security Research Group, association à but non lucratif",
       "lieu": "San Francisco",
       "resume": "Un 3 décembre, comme ce soir, le petit cadenas du navigateur est devenu gratuit pour tout le monde.",
-      "texte": "Le cadenas affiché à côté d’une adresse signifie que la connexion est chiffrée : personne ne peut lire ce qui passe entre toi et le site. Pour l’afficher, il faut un certificat, et ces certificats coûtaient cher et demandaient des démarches pénibles. Let’s Encrypt, une autorité de certification gratuite, automatique et ouverte, portée par l’association Internet Security Research Group, ouvre sa bêta publique le 3 décembre 2015. Plus besoin d’invitation : un petit programme demande et renouvelle le certificat tout seul. Le chiffrement, longtemps l’affaire des banques, devient l’affaire de tous.",
+      "texte": "Le cadenas affiché à côté d’une adresse signifie que la connexion est chiffrée : personne ne peut lire ce qui passe entre toi et le site. Pour l’afficher, il faut un certificat, et ces certificats coûtaient cher et demandaient des démarches pénibles. Let’s Encrypt, une autorité de certification gratuite, automatique et ouverte, portée par l’association Internet Security Research Group, ouvre sa bêta publique le 3 décembre 2015. Plus besoin d’invitation : un petit programme demande et renouvelle le certificat tout seul. Le chiffrement, longtemps l’affaire des banques, devient l’affaire de tous.",
       "source": "https://letsencrypt.org/2015/12/03/entering-public-beta.html",
-      "sourceNom": "Let’s Encrypt, « Entering Public Beta »",
+      "sourceNom": "Let’s Encrypt, « Entering Public Beta »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/lets-encrypt-2015",
       "credit": "Image générée, direction artistique de Nuit Lucide",
@@ -938,7 +938,7 @@
       "qui": "Inria, en collaboration avec l’Unesco",
       "lieu": "France, pour le monde entier",
       "resume": "Une bibliothèque qui veut garder tout le code source public du monde, même celui que son auteur a effacé.",
-      "texte": "Un logiciel s’écrit d’abord en code source, un texte que les humains peuvent lire ; le programme livré a perdu une bonne partie de ces informations. En 2016, l’institut de recherche Inria dévoile Software Heritage, une infrastructure ouverte et à but non lucratif, en collaboration avec l’Unesco. Son but : réunir tout le logiciel public sous forme de code source, avec son historique, le copier en masse et le partager. C’est aujourd’hui la plus grande collection publique de code source. Rien n’y est trié, car personne ne sait d’avance quel programme comptera : qui aurait parié sur PHP en 1995 ? Si tu supprimes ton dépôt, ton code y reste.",
+      "texte": "Un logiciel s’écrit d’abord en code source, un texte que les humains peuvent lire ; le programme livré a perdu une bonne partie de ces informations. En 2016, l’institut de recherche Inria dévoile Software Heritage, une infrastructure ouverte et à but non lucratif, en collaboration avec l’Unesco. Son but : réunir tout le logiciel public sous forme de code source, avec son historique, le copier en masse et le partager. C’est aujourd’hui la plus grande collection publique de code source. Rien n’y est trié, car personne ne sait d’avance quel programme comptera : qui aurait parié sur PHP en 1995 ? Si tu supprimes ton dépôt, ton code y reste.",
       "source": "https://www.softwareheritage.org/faq/",
       "sourceNom": "Software Heritage, foire aux questions",
       "sourceDate": "2026-12-03",
@@ -1040,10 +1040,10 @@
       "date": "2010-10-13",
       "qui": "Les 33 mineurs, trois équipes de forage, les secouristes chiliens et une équipe de la NASA",
       "lieu": "Mine San José, désert d’Atacama, Chili",
-      "resume": "Dix-sept jours sans nouvelles, puis un mot scotché sur une foreuse : « Nous allons bien dans le refuge, les 33 ».",
-      "texte": "Le 5 août 2010, la mine San José s’effondre, dans le désert d’Atacama, au Chili. Trente-trois hommes sont coincés à 700 mètres sous terre. Dix-sept jours plus tard, une foreuse remonte avec un mot scotché à son extrémité : « Nous allons bien dans le refuge, les 33 ». En bas, les mineurs votent chaque décision ; « nous étions 33, donc 16 plus un faisaient la majorité », racontera leur chef d’équipe, Luis Urzúa. En haut, trois équipes de forage creusent en même temps. Le 13 octobre, une capsule d’acier, Fénix 2, les remonte un par un, devant 5,3 millions de personnes en direct. Urzúa sort le dernier, 69 jours après l’effondrement.",
+      "resume": "Dix-sept jours sans nouvelles, puis un mot scotché sur une foreuse : « Nous allons bien dans le refuge, les 33 ».",
+      "texte": "Le 5 août 2010, la mine San José s’effondre, dans le désert d’Atacama, au Chili. Trente-trois hommes sont coincés à 700 mètres sous terre. Dix-sept jours plus tard, une foreuse remonte avec un mot scotché à son extrémité : « Nous allons bien dans le refuge, les 33 ». En bas, les mineurs votent chaque décision ; « nous étions 33, donc 16 plus un faisaient la majorité », racontera leur chef d’équipe, Luis Urzúa. En haut, trois équipes de forage creusent en même temps. Le 13 octobre, une capsule d’acier, Fénix 2, les remonte un par un, devant 5,3 millions de personnes en direct. Urzúa sort le dernier, 69 jours après l’effondrement.",
       "source": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident",
-      "sourceNom": "Wikipédia (anglais), « 2010 Copiapó mining accident »",
+      "sourceNom": "Wikipédia (anglais), « 2010 Copiapó mining accident »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/san-jose-2010",
       "credit": "Secretaría de Comunicaciones (gouvernement du Chili), CC BY 2.0",
@@ -1081,12 +1081,12 @@
       "resume": "40 000 kilomètres autour de la Terre sans une goutte de carburant, à 75 km/h de moyenne. Il fallait être patient.",
       "texte": "Solar Impulse 2 a l’envergure d’un gros-porteur, 72 mètres, et le poids d’une voiture familiale, 2,3 tonnes. Il porte 17 248 cellules solaires, et il n’y a de place que pour un pilote. Parti d’Abu Dhabi le 9 mars 2015, l’avion fait le tour du monde en 17 étapes, sans une goutte de carburant. Au-dessus du Pacifique, André Borschberg vole seul de Nagoya à Hawaï pendant 117 heures et 52 minutes, cinq jours et cinq nuits. Le 26 juillet 2016, l’avion se pose à Abu Dhabi, au bout de 40 000 kilomètres. Il n’avait pas été construit pour transporter des passagers, mais des messages.",
       "source": "https://aroundtheworld.solarimpulse.com/adventure",
-      "sourceNom": "Solar Impulse, page « The Adventure » du tour du monde",
+      "sourceNom": "Solar Impulse, page « The Adventure » du tour du monde",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/solar-impulse-2016",
       "credit": "Anthony Quintano, CC BY 2.0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Solar_Impulse_2_Oahu_Hawaii_April_2016_(25614148663).jpg",
-      "alt": "Solar Impulse 2 dans un hangar à Hawaï en 2016 : son aile immense, vue de dessous, s’étire au-dessus du sol."
+      "alt": "Solar Impulse 2 dans un hangar à Hawaï en 2016 : son aile immense, vue de dessous, s’étire au-dessus du sol."
     }
   },
   {
@@ -1119,12 +1119,12 @@
       "resume": "Douze enfants et leur entraîneur, coincés par l’eau sous une montagne. Dix mille personnes pour les ramener.",
       "texte": "Le 23 juin 2018, douze garçons d’une équipe de football, âgés de 11 à 16 ans, et leur entraîneur de 25 ans entrent dans la grotte de Tham Luang. La pluie inonde les galeries derrière eux. Neuf jours plus tard, deux plongeurs britanniques les retrouvent vivants, loin sous la montagne. Il faut ensuite les faire sortir sous l’eau, un par un, chacun guidé par un plongeur. Environ 10 000 personnes ont aidé, des militaires aux habitants venus cuisiner pour les familles. Les treize sont tous dehors le 10 juillet. Saman Kunan, ancien plongeur de la marine thaïlandaise, est mort pendant l’opération.",
       "source": "https://en.wikipedia.org/wiki/Tham_Luang_cave_rescue",
-      "sourceNom": "Wikipédia (anglais), « Tham Luang cave rescue »",
+      "sourceNom": "Wikipédia (anglais), « Tham Luang cave rescue »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/tham-luang-2018",
       "credit": "Mot Dang, CC BY 4.0",
       "creditUrl": "https://commons.wikimedia.org/wiki/File:Tham_Luang_Nang_Non,_cave_mouth.jpg",
-      "alt": "L’entrée de la grotte de Tham Luang vue de l’intérieur : roche sombre et stalactites ouvertes sur la forêt."
+      "alt": "L’entrée de la grotte de Tham Luang vue de l’intérieur : roche sombre et stalactites ouvertes sur la forêt."
     }
   },
   {
@@ -1155,9 +1155,9 @@
       "qui": "Les pompiers de 2019, les artisans du chantier et les donateurs",
       "lieu": "Île de la Cité, Paris",
       "resume": "Cinq ans, sept mois et vingt-deux jours après l’incendie, la cathédrale répond de nouveau quand on frappe à sa porte.",
-      "texte": "Le 15 avril 2019, juste avant 18 h 20, le feu prend dans le toit de Notre-Dame de Paris. La flèche en bois brûle et s’effondre à l’intérieur ; la charpente, aussi vieille que la cathédrale, disparaît. Deux jours plus tard, le président de la République propose un délai de cinq ans pour la restaurer. Les dons affluent : plus de 840 millions d’euros en septembre 2021. Le 7 décembre 2024, l’archevêque de Paris frappe la porte fermée avec sa crosse. La cathédrale lui répond par un psaume chanté trois fois, puis la porte s’ouvre. Les pompiers de 2019 et les artisans du chantier entrent ensuite, sous les applaudissements.",
+      "texte": "Le 15 avril 2019, juste avant 18 h 20, le feu prend dans le toit de Notre-Dame de Paris. La flèche en bois brûle et s’effondre à l’intérieur ; la charpente, aussi vieille que la cathédrale, disparaît. Deux jours plus tard, le président de la République propose un délai de cinq ans pour la restaurer. Les dons affluent : plus de 840 millions d’euros en septembre 2021. Le 7 décembre 2024, l’archevêque de Paris frappe la porte fermée avec sa crosse. La cathédrale lui répond par un psaume chanté trois fois, puis la porte s’ouvre. Les pompiers de 2019 et les artisans du chantier entrent ensuite, sous les applaudissements.",
       "source": "https://fr.wikipedia.org/wiki/R%C3%A9ouverture_de_Notre-Dame_de_Paris",
-      "sourceNom": "Wikipédia, « Réouverture de Notre-Dame de Paris »",
+      "sourceNom": "Wikipédia, « Réouverture de Notre-Dame de Paris »",
       "sourceDate": "2026-12-03",
       "visuel": "/assets/oeuvres/notre-dame-2024",
       "credit": "Mariordo, CC BY-SA 4.0",
