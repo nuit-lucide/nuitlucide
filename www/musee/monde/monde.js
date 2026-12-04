@@ -11,7 +11,7 @@ import { creerDescription, decrireBaie, momentDe } from './description.js';
 import { langueVisiteur } from '../interface/textes.js';
 import { actionsBorne, textesDe, traduireChoix } from './langue.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
-import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
+import { PHASE_JOUR, aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
 import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
@@ -27,7 +27,7 @@ export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map(
 // phases (radians) et rotation de la Terre pour les vues imposées
 export const PHASES = {
   // midi au-dessus du Sahara, le Sahel et sa muraille verte vers le haut de la vitre
-  jour: { theta: (120 * Math.PI) / 180, rotation: 0 },
+  jour: { theta: PHASE_JOUR, rotation: 0 },
   // minuit au-dessus de l'Italie : les lumières de l'Europe
   nuit: { theta: (10 * Math.PI) / 180, rotation: (185 * Math.PI) / 180 },
 };
@@ -414,7 +414,9 @@ export function creerModuleMonde({
       // la langue du site (préférence « lang ») : textes de la borne, du mur et des invites
       const langue = langueVisiteur(doc, fenetre?.localStorage);
       const textes = textesDe(langue);
-      const orbite = creerOrbite({ calme });
+      // la Terre éclairée par défaut ; la nuit et le lever seulement demandés (?monde=nuit, ?monde=lever)
+      const essais = lireEssais(params.get('monde'));
+      const orbite = creerOrbite({ calme, jour: !essais.has('nuit') && !essais.has('lever') });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
       // la Terre derrière la vitre, quel que soit le côté où le moteur l'a percée
@@ -548,7 +550,6 @@ export function creerModuleMonde({
       void textures(ctx);
 
       // essais et captures
-      const essais = lireEssais(params.get('monde'));
       for (const e of ['aurore', 'vaisseau']) if (essais.has(e)) evenements.declencher(e);
       if (essais.has('lever')) orbite.recaler(6);
       if (essais.has('guerie')) st.cible = ciel.etat.guerison = 1;
