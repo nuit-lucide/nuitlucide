@@ -35,7 +35,7 @@ describe('la page du jury au terminal', () => {
   });
 
   it('relit aussi les crédits, la confidentialité et les mentions', async () => {
-    for (const [chemin, titre, passage] of [['/credits', 'CRÉDITS', 'Auteur et licence'], ['/confidentialite', 'CONFIDENTIALITÉ', 'aucun cookie'], ['/mentions-legales', 'MENTIONS', 'ESIEA']]) {
+    for (const [chemin, titre, passage] of [['/sobriete', 'SOBRIÉTÉ', 'Ce que pèse une visite'], ['/credits', 'CRÉDITS', 'Auteur et licence'], ['/confidentialite', 'CONFIDENTIALITÉ', 'aucun cookie'], ['/mentions-legales', 'MENTIONS', 'ESIEA']]) {
       const r = await request(app).get(chemin).set(CURL);
       expect(r.headers['content-type'], chemin).toContain('text/plain');
       expect(r.text).toContain(titre);
