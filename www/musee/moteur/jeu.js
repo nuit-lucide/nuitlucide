@@ -375,7 +375,12 @@ export function lancerJeu({
       get trouvees() {
         return reveil.trouvees;
       },
-      restaurer: (ids) => reveil.restaurer(ids),
+      // la reprise compte les œuvres sans événement : le compteur du HUD prend tout de suite le bon nombre
+      restaurer: (ids) => {
+        const n = reveil.restaurer(ids);
+        if (nombre) nombre.textContent = String(reveil.trouvees);
+        return n;
+      },
     },
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
   });

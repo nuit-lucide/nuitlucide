@@ -921,6 +921,7 @@ describe('lancerJeu : l’interface et ses réglages', () => {
     document.addEventListener('souvenir-reveille', () => evenements.push(1));
     expect(ctxI.reveil.restaurer(['a', 'b', 3])).toBe(2);
     expect(ctxI.reveil.trouvees).toBe(2);
+    expect(document.querySelector('#compteur-nombre').textContent).toBe('2');
     expect(ctxI.reveil.etat('a').reveils).toBe(1);
     expect(evenements).toEqual([]);
     // le curseur du téléphone règle la sensibilité de la manette ; l'inversion retourne l'axe vertical
