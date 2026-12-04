@@ -69,13 +69,17 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 body:has(.cartel[data-etat='reveille']) .aide.visible { opacity: 0; }
 
 /* ---- cartel : la plaque du musée, qui apparaît au réveil */
+/* compact : il laisse voir l'œuvre (il prenait la moitié de l'écran) */
 .hud .cartel {
   position: fixed; left: max(var(--e-5), env(safe-area-inset-left)); bottom: max(var(--e-5), env(safe-area-inset-bottom));
-  width: min(34rem, calc(100vw - 2 * var(--e-5)));
+  width: min(24rem, calc(100vw - 2 * var(--e-5))); padding: var(--e-3) var(--e-4);
+  font-size: var(--t-mention);
   opacity: 0; transition: opacity var(--duree-oubli) var(--courbe-oubli); pointer-events: none;
 }
 .hud .cartel[data-etat='reveille'] { opacity: 1; transition: opacity var(--duree-reveil) var(--courbe-reveil); }
-.hud .cartel-reveil { margin-bottom: 0; }
+.hud .cartel-reveil { margin-bottom: 0; padding-top: var(--e-2); font-size: var(--t-texte); }
+.hud .cartel-titre { margin-bottom: var(--e-1); font-size: var(--t-chapeau); }
+.hud .cartel-date { margin-bottom: var(--e-2); }
 .hud .cartel-ecoute {
   display: block; margin: var(--e-2) 0 0; padding: 0; border: 0; background: none; color: var(--lampe);
   font: inherit; font-size: var(--t-mention); text-align: left;
