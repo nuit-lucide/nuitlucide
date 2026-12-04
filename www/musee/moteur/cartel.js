@@ -18,16 +18,20 @@ export function texteMentions(oeuvre) {
   return m.join(' · ');
 }
 
-export function monterCartel(element, { cible = globalThis.window, duree = 8000, minuterie = globalThis } = {}) {
+// ecoute(oeuvre) : la ligne d'aide de l'audiodescription (« L : écouter… »), ou null s'il n'y en a pas
+export function monterCartel(element, { cible = globalThis.window, duree = 8000, minuterie = globalThis, ecoute: aideEcoute = () => null } = {}) {
   const titre = element.querySelector('[data-cartel="titre"]');
   const annee = element.querySelector('[data-cartel="annee"]');
   const resume = element.querySelector('[data-cartel="resume"]');
   const qui = element.querySelector('[data-cartel="qui"]');
   const mentions = element.querySelector('[data-cartel="mentions"]');
+  const ligneEcoute = element.querySelector('[data-cartel="ecoute"]');
   let delai = null;
+  let courante = null;
   const cacher = () => {
     delete element.dataset.etat;
     delai = null;
+    courante = null;
   };
   const montrer = (o) => {
     titre.textContent = o.titre;
@@ -36,13 +40,27 @@ export function monterCartel(element, { cible = globalThis.window, duree = 8000,
     if (qui) qui.textContent = o.qui ?? '';
     if (mentions) mentions.textContent = texteMentions(o);
     element.classList.toggle('cartel-futur', o.type === 'futur');
+    if (ligneEcoute) {
+      const aide = aideEcoute(o);
+      ligneEcoute.textContent = aide ?? '';
+      ligneEcoute.hidden = !aide;
+    }
+    courante = o.id ?? null;
     element.dataset.etat = 'reveille';
     if (delai !== null) minuterie.clearTimeout(delai);
     delai = minuterie.setTimeout(cacher, duree);
   };
   const ecoute = (e) => montrer(e.detail);
   cible.addEventListener('souvenir-reveille', ecoute);
-  return { montrer, cacher, detacher: () => cible.removeEventListener('souvenir-reveille', ecoute) };
+  return {
+    montrer,
+    cacher,
+    // l'œuvre du cartel affiché (null s'il est caché)
+    get oeuvre() {
+      return courante;
+    },
+    detacher: () => cible.removeEventListener('souvenir-reveille', ecoute),
+  };
 }
 
 // « 3 / 6 souvenirs réveillés » : le nombre s'allume quand il monte

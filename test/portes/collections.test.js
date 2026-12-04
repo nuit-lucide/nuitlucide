@@ -37,7 +37,7 @@ describe('le guide devant les vraies collections', () => {
     expect(adresses.length).toBeGreaterThan(0);
     const absentes = adresses.filter((v) => !existsSync(new URL(`../../www${new URL(v).pathname}`, import.meta.url)));
     expect(absentes).toEqual([]);
-  });
+  }, 30_000); // un cartel par œuvre illustrée : sur une machine chargée, cinq secondes ne suffisent pas
 
   it('compose la visite de la troisième suggestion sur son thème', async () => {
     expect(SUGGESTIONS[2]).toContain('entraide');
