@@ -73,6 +73,7 @@ export const EN = {
   'Lucioles retrouvées : {n} / {t}': 'Fireflies found: {n} / {t}',
   'Le hall': 'The hall',
   'Y aller': 'Go there',
+  'Retour au musée · Échap': 'Back to the museum · Esc',
   'Prochain souvenir : ici, {n} à réveiller.': 'Next memory: right here, {n} to wake up.',
   'Prochain souvenir : {salle}, {n} à réveiller.': 'Next memory: {salle}, {n} to wake up.',
   'Tous les souvenirs sont réveillés. Reste les lucioles : {n} / {t}.': 'Every memory is awake. Fireflies left: {n} / {t}.',

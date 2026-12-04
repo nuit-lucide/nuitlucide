@@ -140,6 +140,23 @@
 .nl-table td { color: var(--lune); }
 .nl-commandes-bouton { margin-right: auto; }
 
+/* ---- l'écran du musée : une page du site dans le jeu, une barre de lumière en haut */
+.nl-ecran {
+  width: min(76rem, calc(100vw - 2 * var(--e-3))); height: min(88dvh, 52rem); padding: 0;
+  display: none; flex-direction: column; border-top: var(--trait-focus) solid var(--lampe);
+}
+.nl-ecran[open] { display: flex; }
+.nl-ecran-barre {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) var(--e-4);
+  background: var(--nuit-700); border-bottom: var(--filet);
+}
+.nl-ecran-titre {
+  margin: 0; font-family: var(--police-titre); font-size: var(--t-texte); font-weight: var(--graisse-reveillee);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nl-ecran-barre .bouton { min-height: var(--cible); padding: 0 var(--e-4); white-space: nowrap; }
+.nl-ecran-page { flex: 1 1 auto; width: 100%; border: 0; background: var(--nuit-800); }
+
 /* ---- la reprise de la visite : une question, deux réponses */
 .nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
 .nl-reprise-texte { margin: 0; max-width: var(--mesure); }
