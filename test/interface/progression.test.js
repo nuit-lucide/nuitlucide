@@ -86,7 +86,7 @@ describe('la question « Reprendre ta visite ? »', () => {
     const r = monterReprise({ doc: document, visite, nomDe: () => 'Santé', surReprendre });
     Object.defineProperty(document, 'pointerLockElement', { value: null, configurable: true });
     expect(document.exitPointerLock).toHaveBeenCalled();
-    expect(r.dialogue.querySelector('.nl-reprise-texte').textContent).toContain('« Santé », avec 2 souvenirs réveillés');
+    expect(r.dialogue.querySelector('.nl-reprise-texte').textContent).toContain('«\u00a0Santé\u00a0», avec 2 souvenirs réveillés');
     r.dialogue.querySelector('[data-reprendre]').click();
     r.dialogue.querySelector('[data-reprendre]').click();
     expect(surReprendre).toHaveBeenCalledTimes(1);
