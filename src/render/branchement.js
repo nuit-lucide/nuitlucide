@@ -27,6 +27,13 @@ export const INVITES_EN_CLAIR = {
   trois_heures_du_matin: 'un souvenir s’efface dans le noir : à toi de le retenir',
 };
 
+export const RESSOURCES_EN_CLAIR = {
+  'musee://plan': 'les salles et le nombre d’œuvres, en JSON',
+  'musee://compteur': 'les souvenirs réveillés par les visiteurs, en JSON',
+  'musee://exposition': 'le mur de la nuit, en texte',
+  'musee://oeuvre/{id}': 'chaque cartel du musée, en texte',
+};
+
 export const QUESTIONS = [
   'Qu’a-t-on réussi pour l’océan ? Cite la source réelle.',
   'Compose-moi une visite de trois souvenirs sur la santé.',
@@ -61,6 +68,8 @@ ${bloc('Commande d’essai', essai(site).join('\n'))}
 ${nommes(OUTILS_EN_CLAIR)}
 <h2>Les invites toutes prêtes</h2>
 ${nommes(INVITES_EN_CLAIR)}
+<h2>Les ressources à lire</h2>
+${nommes(RESSOURCES_EN_CLAIR)}
 <h2>À lui demander</h2>
 ${liste(QUESTIONS.map((q) => `<li>${typo(q)}</li>`))}
 <p><a class="bouton" href="/musee/">Entrer dans le musée</a></p>`, { url: `${site}/mcp`, description: INTRO });
@@ -76,6 +85,7 @@ export function texteBranchement(site) {
       { titre: 'Essayer au terminal', brut: essai(site) },
       { titre: 'Les huit outils', liste: enLignes(OUTILS_EN_CLAIR) },
       { titre: 'Les invites toutes prêtes', liste: enLignes(INVITES_EN_CLAIR) },
+      { titre: 'Les ressources à lire', liste: enLignes(RESSOURCES_EN_CLAIR) },
       { titre: 'À lui demander', liste: QUESTIONS },
       { texte: SANS_CLIENT },
     ],
