@@ -169,6 +169,22 @@ describe('table de blackjack (Durable Object)', () => {
     expect(alarme()).toBeNull();
   });
 
+  it('tirer sans sauter garde la main, et relance le compte à rebours du tour', async () => {
+    const { asseoir, preparer, jouer, alarme } = table();
+    const a = await asseoir();
+    // A : 2 + 3, croupier 10 + 7 ; A tire un 4 (9), puis un 10 (19), et reste
+    await preparer([1, 2, DIX, SEPT, 3, DIX]);
+    await jouer(a, { t: 'miser', m: 2 });
+    await jouer(a, { t: 'tirer' });
+    expect(etat(a)).toMatchObject({ phase: 'jeu', tour: 1 });
+    expect(etat(a).places[0]).toMatchObject({ statut: 'joue', total: 9 });
+    expect(alarme()).toBe(1_000_000 + DELAIS.tour);
+    await jouer(a, { t: 'tirer' });
+    expect(etat(a).places[0]).toMatchObject({ statut: 'joue', total: 19 });
+    await jouer(a, { t: 'rester' });
+    expect(a.dernier('resultat')).toMatchObject({ total: 17, gains: { 1: 2 } });
+  });
+
   it('un départ pendant les mises lance la donne si tous les autres ont misé', async () => {
     const { asseoir, preparer, jouer, partir } = table();
     const a = await asseoir();
