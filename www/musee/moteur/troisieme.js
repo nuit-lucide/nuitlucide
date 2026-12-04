@@ -108,7 +108,9 @@ export function distanceLibre(depart, arrivee, boites, marge = VUE.marge) {
 }
 
 // le gestionnaire : le personnage dans la scène, la caméra à l'épaule, la position de la lanterne
+// calme : un booléen, ou une fonction relue à chaque image (le réglage « mouvement réduit » change à chaud)
 export function creerTroisieme({ scene, torche, calme = false, epaule = 1 }) {
+  const estCalme = typeof calme === 'function' ? calme : () => calme;
   const st = { actif: false, phase: 0, epaule, pret: false };
   let racine = creerSilhouette(torche);
   let parties = partiesDe(racine);
@@ -158,7 +160,7 @@ export function creerTroisieme({ scene, torche, calme = false, epaule = 1 }) {
       }
       racine.position.set(pos.x, 0, pos.z);
       racine.rotation.y = etat.yaw + Math.PI;
-      animer(parties, st, vitesse, dt, calme);
+      animer(parties, st, vitesse, dt, estCalme());
       const c = Math.cos(etat.pitch);
       avant.set(-Math.sin(etat.yaw) * c, Math.sin(etat.pitch), -Math.cos(etat.yaw) * c);
       droite.set(Math.cos(etat.yaw), 0, -Math.sin(etat.yaw));
