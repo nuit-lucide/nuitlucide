@@ -245,7 +245,7 @@ function creerTerre() {
           // sur la terre ferme seulement : sous un alpha nul, l'encodeur WebP sans perte peut laisser n'importe quoi
           lumieres = smoothstep(uSeuilLumieres.x, uSeuilLumieres.y, mq.r) * terre * (1.0 - smoothstep(0.84, 0.88, abs(p.y)));
           // sans carte des nuages : des bandes étirées d'est en ouest, comme les vrais systèmes nuageux
-          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.6, 0.86, fbm(p * vec3(6.0, 15.0, 6.0) + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.7;
+          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.62, 0.9, fbm(p * vec3(6.0, 15.0, 6.0) + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.45;
         }
         #else
         {
