@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
 import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
-import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
+import { PHASE_CALME, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
 const reponse = (corps, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => corps });
@@ -220,6 +220,47 @@ describe('creerModuleMonde', () => {
     localStorage.removeItem('lang');
     m.demonter();
     expect(el.isConnected).toBe(false);
+  });
+
+  it('suit le réglage « Mouvement réduit » de l’interface : orbite, nuages et aurore arrêtés, puis relâchés', async () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(m.etat.calme).toBe(false);
+    m.surImage(1, ctx);
+    const theta = m.etat.orbite.etat.theta;
+    const temps = m.etat.tempsCiel;
+    expect(temps).toBe(1);
+    m.etat.evenements.declencher('vaisseau');
+    document.documentElement.dataset.mouvement = 'reduit';
+    await attendre();
+    expect(m.etat.calme).toBe(true);
+    expect(m.etat.evenements.courant).toBeNull();
+    m.surImage(5, ctx);
+    expect(m.etat.orbite.etat.theta).toBe(theta);
+    expect(m.etat.tempsCiel).toBe(temps);
+    expect(m.etat.ciel.terre.material.uniforms.uTemps.value).toBe(temps);
+    delete document.documentElement.dataset.mouvement;
+    await attendre();
+    expect(m.etat.calme).toBe(false);
+    m.surImage(1, ctx);
+    expect(m.etat.orbite.etat.theta).not.toBe(theta);
+    m.demonter();
+    // démonté : le réglage n'a plus d'effet
+    document.documentElement.dataset.mouvement = 'reduit';
+    await attendre();
+    delete document.documentElement.dataset.mouvement;
+  });
+
+  it('réglage déjà posé au montage : le ciel part figé juste après le lever', () => {
+    document.documentElement.dataset.mouvement = 'reduit';
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(m.etat.calme).toBe(true);
+    expect(m.etat.orbite.etat.theta).toBe(PHASE_CALME);
+    m.demonter();
+    delete document.documentElement.dataset.mouvement;
   });
 
   it('la Terre guérit à mesure que l’on réveille des souvenirs, sans saut', () => {

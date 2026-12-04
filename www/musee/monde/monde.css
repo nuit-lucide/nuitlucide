@@ -71,6 +71,13 @@
 .monde-borne-question legend { margin: 0 0 var(--e-3); padding: 0; font-size: var(--t-chapeau); }
 .monde-borne-choix { display: grid; gap: var(--e-2); }
 .monde-borne-option { width: 100%; min-height: var(--cible); text-align: left; }
+/* dans la borne, le focus est le curseur de la manette : toujours visible, même quand il bouge sans le clavier
+   (bouton du téléphone-manette, ouverture au doigt) */
+.monde-borne button:focus {
+  outline: var(--trait-focus) solid var(--lampe);
+  outline-offset: var(--decalage-focus);
+  box-shadow: 0 0 0 calc(var(--decalage-focus) * 2) var(--lampe-voile);
+}
 .monde-borne-actions { display: flex; flex-wrap: wrap; gap: var(--e-3); }
 .monde-borne-erreur { margin: 0 0 var(--e-4); color: var(--signal); }
 .monde-borne .cartel { margin: 0 0 var(--e-5); }
