@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import module, { appliquerLecture, chargerStyle, creerInterface, NOM, toucheJeu, URL_STYLE } from '../../www/musee/interface/interface.js';
 import { creerReglages } from '../../www/musee/interface/reglages.js';
 
-const memoire = () => {
-  const m = new Map();
+const memoire = (depart = {}) => {
+  const m = new Map(Object.entries(depart));
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
 };
 
@@ -185,6 +185,46 @@ describe('le module interface', () => {
     document.body.classList.remove('visite-express');
     i.surImage(60, ctx);
     expect(i.didacticiel.etape).toBe('oeuvre');
+    i.demonter();
+  });
+
+  it('une fenêtre modale ouverte retient les touches du jeu, même quand le focus est retombé sur la page', () => {
+    const ctx = { ui: document.querySelector('.calque-modules'), joueur: { position: { x: 0, z: 5 }, cap: 0 } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    // le jeu (moteur, casino) écoute sur window : E assoit le visiteur
+    const jeu = vi.fn();
+    window.addEventListener('keydown', jeu);
+    const touche = (cible, key) => cible.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    for (const ouvrir of [() => i.panneau.ouvrir(), () => i.carte.ouvrir(), () => i.aide.ouvrir()]) {
+      ouvrir();
+      document.activeElement?.blur?.();
+      touche(document.body, 'e');
+      expect(jeu).not.toHaveBeenCalled();
+      document.querySelector('dialog.nl-dialogue[open]').close();
+    }
+    // fenêtres fermées : le jeu retrouve ses touches
+    touche(document.body, 'e');
+    expect(jeu).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', jeu);
+    i.demonter();
+  });
+
+  it('la question de la reprise retient E, focus dedans ou non', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="voile" class="voile leve"></div>');
+    const visite = JSON.stringify({ v: 1, quand: Date.now(), x: -8, z: -15, cap: 0, zone: 'sante', visitees: ['hall', 'sante'], reveillees: ['a'] });
+    const ctx = { ui: document.querySelector('.calque-modules'), joueur: { position: { x: 0, z: 5 }, cap: 0 } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire({ 'nl-visite': visite }) });
+    i.monter(ctx);
+    i.surImage(0.1, ctx);
+    expect(i.reprise.repondu).toBe(false);
+    const jeu = vi.fn();
+    window.addEventListener('keydown', jeu);
+    i.reprise.dialogue.querySelector('[data-reprendre]').dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+    document.activeElement?.blur?.();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+    expect(jeu).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', jeu);
     i.demonter();
   });
 
