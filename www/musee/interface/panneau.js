@@ -2,7 +2,7 @@
 // aussitôt dans le magasin de réglages ; le moteur applique, l'interface pose la lecture. Une vraie fenêtre modale
 // (<dialog>) : le focus y reste, Échap la ferme, les touches tapées dedans ne font pas marcher le visiteur.
 
-import { tr } from './textes.js';
+import { avecTouche, tr } from './textes.js';
 
 const pourcent = (v) => `${Math.round(v * 100)} %`;
 
@@ -58,7 +58,7 @@ export const GROUPES = [
     controles: [
       {
         cle: 'vue',
-        libelle: 'Caméra',
+        libelle: 'Caméra · V',
         type: 'choix',
         options: [
           ['1re', 'À la 1re personne'],
@@ -141,10 +141,10 @@ export function monterReglages({
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-reglages-bouton';
-  bouton.textContent = T('Réglages');
-  if (!tactile) bouton.title = T('Réglages (Échap)');
+  avecTouche(doc, bouton, T('Réglages'), tactile ? null : 'R');
+  if (!tactile) bouton.title = T('Réglages (R ou Échap)');
   bouton.setAttribute('aria-haspopup', 'dialog');
-  if (!tactile) bouton.setAttribute('aria-keyshortcuts', 'Escape');
+  if (!tactile) bouton.setAttribute('aria-keyshortcuts', 'R O Escape');
   conteneur.append(bouton);
 
   const dialogue = doc.createElement('dialog');
@@ -217,7 +217,22 @@ export function monterReglages({
       surCommandes();
     });
   }
-  dialogue.addEventListener('keydown', (e) => e.stopPropagation());
+  // R ou O referment, comme ils ont ouvert (sauf dans un champ, où la lettre n'a pas de sens)
+  dialogue.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    const k = String(e.key ?? '').toLowerCase();
+    if ((k === 'r' || k === 'o') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault?.();
+      fermer();
+      if (!tactile) {
+        try {
+          canvas?.requestPointerLock?.()?.catch?.(() => {});
+        } catch {
+          // un clic sur la scène la reprendra
+        }
+      }
+    }
+  });
 
   const ouvert = () => Boolean(dialogue.open);
   const ouvrir = () => {

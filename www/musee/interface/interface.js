@@ -12,7 +12,7 @@ import { monterPhoto } from './photo.js';
 import { creerProgression, lireVisite, monterReprise, pointDeReprise, vautReprise } from './progression.js';
 import { creerReglages } from './reglages.js';
 import { creerSuivi } from './suivi.js';
-import { langueVisiteur } from './textes.js';
+import { avecTouche, langueVisiteur, tr } from './textes.js';
 
 export const NOM = 'interface';
 export const URL_STYLE = '/musee/interface/interface.css';
@@ -104,6 +104,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     } else if ((k === 'p' || (k === 'escape' && photo?.actif)) && photo && libre) {
       e.preventDefault?.();
       photo.touche(k);
+    } else if ((k === 'r' || k === 'o') && panneau && libre && !photo?.actif) {
+      e.preventDefault?.();
+      panneau.ouvrir();
     } else if ((k === 'h' || k === '?') && aide && libre && !photo?.actif) {
       // la carte des commandes remplace le didacticiel : il a tout dit
       e.preventDefault?.();
@@ -155,6 +158,18 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
       aide = monterAide({ doc, lang, vue: Boolean(ctx.vue) });
+      // sur ordinateur, un bouton « Aide · H » à côté des autres : la carte des commandes se trouve sans la deviner
+      if (!doc.body?.classList?.contains('tactile')) {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'nl-aide-bouton';
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.setAttribute('aria-keyshortcuts', 'H');
+        b.title = tr(lang, 'Toutes les commandes (H)');
+        avecTouche(doc, b, tr(lang, 'Aide'), 'H');
+        b.addEventListener('click', () => aide.ouvrir());
+        ligne.append(b);
+      }
       // la mini-carte, sur ordinateur, si le visiteur l'a choisie dans les Réglages
       if (!doc.body?.classList?.contains('tactile')) {
         mini = monterMiniCarte({ doc, conteneur: ctx.ui ?? doc.body, suivi, planDe, joueur, stockage: local, surClic: () => carte?.ouvrir() });
