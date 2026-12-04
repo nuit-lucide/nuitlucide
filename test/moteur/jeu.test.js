@@ -190,6 +190,17 @@ describe('lancerJeu : boucle', () => {
     expect(recus[0]).toMatchObject({ titre: ocean.titre, trouvees: 1 });
     expect(jeu.reveil.trouvees).toBe(1);
     expect(document.querySelector('[data-cartel="titre"]').textContent).toBe(ocean.titre);
+    // tant qu'on l'éclaire, le cartel reste ; la lampe détournée, il se referme une seconde après
+    const cartel = document.querySelector('#cartel');
+    images(60);
+    expect(cartel.dataset.etat).toBe('reveille');
+    const p = jeu.moteur.camera.position;
+    jeu.teleporter(p.x, p.z, jeu.etat.yaw + Math.PI, 0);
+    images(30);
+    expect(cartel.dataset.etat).toBe('reveille');
+    // la lampe suit le regard avec un peu de retard : elle quitte l'œuvre, puis une seconde passe
+    images(240);
+    expect(cartel.dataset.etat).toBeUndefined();
     expect(document.querySelector('#compteur-nombre').textContent).toBe('1');
     // le total suit le musée complet, une fois /api/musee lu (ici le repli : le hall et la salle de l’Espace)
     await jeu.fiches;
