@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS, PORTEE_TERRE } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, TERRE_ATELIER, entreeMonde, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS, PORTEE_TERRE, RELIRE_REGION } from '../../www/musee/monde/monde.js';
 import { PHASE_CALME, PHASE_JOUR, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -226,6 +226,14 @@ describe('creerModuleMonde', () => {
     m.surImage(0.016, ctx);
     expect(el.textContent).toMatch(/^Par la baie d’observation : la Terre de 2046/);
     expect(el.textContent).toContain('en plein jour');
+    // la Terre tourne : quand une autre région passe devant la vitre, la phrase change (sans la présentation)
+    const avant = el.textContent;
+    m.etat.orbite.etat.rotation += Math.PI;
+    m.surImage(0.016, ctx);
+    expect(el.textContent).toBe(avant);
+    m.surImage(RELIRE_REGION, ctx);
+    expect(el.textContent).toMatch(/^La Terre, côté .*, en plein jour\.$/);
+    expect(el.textContent).not.toBe(avant);
     // un cargo passe : il est dit
     m.etat.evenements.declencher('vaisseau');
     m.surImage(0.016, ctx);
