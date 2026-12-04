@@ -137,9 +137,9 @@ export function suivreLucioles(doc = document, {
 // 3 ter) La bande-annonce : sur notre domaine de médias, créée seulement au clic, jamais
 // lue toute seule. Les noms de fichiers changent avec leur contenu (cache d'un an).
 export const BANDE_ANNONCE = {
-  video: 'https://medias.nuitlucide.fr/videos/trailer.faa6f6aae1.mp4',
+  video: 'https://medias.nuitlucide.fr/videos/trailer.9af149feb7.mp4',
   affiche: 'https://medias.nuitlucide.fr/videos/trailer-affiche.021cc3d5bb.jpg',
-  sousTitres: 'https://medias.nuitlucide.fr/videos/trailer.d2bef734f3.vtt',
+  sousTitres: 'https://medias.nuitlucide.fr/videos/trailer.ffcb353cbf.vtt',
 };
 
 export function ouvrirBandeAnnonce(doc, media = BANDE_ANNONCE) {
