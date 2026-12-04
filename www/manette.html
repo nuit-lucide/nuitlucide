@@ -29,9 +29,13 @@
       .pupitre-centre { align-self: center; gap: var(--e-2); }
     }
     /* Petit téléphone couché : chaque rangée de pixels compte. */
-    @media (orientation: landscape) and (max-height: 22rem) {
+    @media (orientation: landscape) and (max-height: 24rem) {
       .page-manette.en-jeu main { padding-block: var(--e-1) max(var(--e-2), env(safe-area-inset-bottom)); }
       .page-manette.en-jeu #etat { margin-bottom: 0; }
+      .pupitre, .pupitre-centre, .pupitre-signes { gap: var(--e-1) var(--e-2); }
+      .pupitre button:not(.stick) { min-width: var(--cible); min-height: var(--cible); padding-inline: var(--e-2); }
+      .pupitre .touche-a { width: var(--bouton-hauteur); height: var(--bouton-hauteur); }
+      .stick { width: calc(var(--bouton-hauteur) * 2); }
     }
   </style>
 </head>
@@ -61,6 +65,7 @@
         <div class="pupitre-rang" role="group" aria-label="Réglages">
           <button type="button" data-bouton="son" aria-label="Son : couper ou remettre">Son</button>
           <button type="button" data-bouton="menu" aria-label="Menu du musée">Menu</button>
+          <button type="button" data-bouton="vue" aria-label="Vue : première ou troisième personne">Vue</button>
           <button type="button" id="plein-ecran" aria-pressed="false" hidden>Plein écran</button>
         </div>
       </div>

@@ -293,7 +293,7 @@ describe('les boutons', () => {
   it('propose tout ce que la manette doit faire, avec les noms des signes du musée', () => {
     monter();
     const ids = [...document.querySelectorAll('[data-bouton]')].map((b) => b.dataset.bouton);
-    expect(ids).toEqual(['lampe', 'a', 'courir', 'signe-1', 'signe-2', 'signe-3', 'signe-4', 'son', 'menu']);
+    expect(ids).toEqual(['lampe', 'a', 'courir', 'signe-1', 'signe-2', 'signe-3', 'signe-4', 'son', 'menu', 'vue']);
     expect(EMOTES.map((_, i) => document.querySelector(`[data-bouton="signe-${i + 1}"]`).textContent)).toEqual(EMOTES.map((e) => TEXTES_EMOTES[e]));
     for (const id of ids) expect(nettoyer(JSON.stringify({ t: 'b', id, appui: true }))).toEqual({ t: 'b', id, appui: true });
   });
