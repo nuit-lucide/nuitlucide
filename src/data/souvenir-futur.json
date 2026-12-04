@@ -4,7 +4,7 @@
   "etapes": [
     {
       "id": "domaine",
-      "question": "Dans quel domaine ?",
+      "question": "Dans quel domaine ?",
       "choix": [
         { "id": "ocean", "libelle": "Les océans" },
         { "id": "foret", "libelle": "Les forêts" },
@@ -16,7 +16,7 @@
     },
     {
       "id": "porteurs",
-      "question": "Qui l’a réussi ?",
+      "question": "Qui l’a réussi ?",
       "choix": [
         { "id": "cm2-brest", "libelle": "Une classe de CM2 de Brest" },
         { "id": "pecheuses-senegal", "libelle": "Des pêcheuses du Sénégal" },
@@ -30,7 +30,7 @@
     },
     {
       "id": "reussite",
-      "question": "Qu’ont-ils réussi ?",
+      "question": "Qu’ont-ils réussi ?",
       "parDomaine": {
         "ocean": [
           { "id": "poissons", "libelle": "ont fait revenir les poissons" },
@@ -96,7 +96,7 @@
     },
     {
       "id": "annee",
-      "question": "En quelle année ?",
+      "question": "En quelle année ?",
       "choix": [
         { "id": "2030", "libelle": "2030" },
         { "id": "2032", "libelle": "2032" },
@@ -153,7 +153,7 @@
       "porteurs": "pecheuses-senegal",
       "qui": "Des pêcheuses du Sénégal",
       "annee": 2042,
-      "texte": "Les mots de la mer se perdaient avec les anciennes. Des pêcheuses du Sénégal ont enregistré chaque nom de poisson, de vent et de nœud dans leur langue, puis l’ont appris aux enfants en chantant sur la plage. Tout le dictionnaire tient sur une carte mémoire, glissée dans la conque exposée ici. Approche l’oreille : on dit qu’on entend la marée."
+      "texte": "Les mots de la mer se perdaient avec les anciennes. Des pêcheuses du Sénégal ont enregistré chaque nom de poisson, de vent et de nœud dans leur langue, puis l’ont appris aux enfants en chantant sur la plage. Tout le dictionnaire tient sur une carte mémoire, glissée dans la conque exposée ici. Approche l’oreille : on dit qu’on entend la marée."
     },
     {
       "id": "foret-nuit-2046",
