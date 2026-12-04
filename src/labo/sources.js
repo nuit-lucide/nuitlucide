@@ -9,7 +9,7 @@ export const PREUVES = {
   'https://www.nobelprize.org/prizes/medicine/2023/press-release/': ['Karikó', 'Weissman', 'mRNA'],
   'https://www.nobelprize.org/prizes/chemistry/2024/press-release/': ['Hassabis', 'Jumper', 'AlphaFold2'],
   'https://www.who.int/news/item/06-10-2021-who-recommends-groundbreaking-malaria-vaccine-for-children-at-risk': ['Ghana', 'Kenya', 'Malawi'],
-  'https://unfccc.int/process-and-meetings/the-paris-agreement': ['Paris Agreement', '196', '2015'],
+  'https://unfccc.int/process-and-meetings/the-paris-agreement': ['Paris Agreement', '12 December 2015', '4 November 2016'],
   'https://www.nobelprize.org/prizes/chemistry/2019/press-release/': ['Goodenough', 'Whittingham', 'Yoshino'],
   'https://www.iea.org/reports/world-energy-outlook-2020': ['solar', 'electricity', '2020'],
   'https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition': ['National Ignition Facility', 'Lawrence Livermore', 'ignition'],

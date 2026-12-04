@@ -3,22 +3,22 @@
   "id": "courbe-redescend-2033",
   "source": "https://unfccc.int/process-and-meetings/the-paris-agreement",
   "le": "2026-12-04",
-  "verdict": "partielle",
+  "verdict": "confirmee",
   "preuves": [
    {
     "texte": "Paris Agreement",
     "trouvee": true
    },
    {
-    "texte": "2015",
+    "texte": "12 December 2015",
     "trouvee": true
    },
    {
-    "texte": "196",
-    "trouvee": false
+    "texte": "4 November 2016",
+    "trouvee": true
    }
   ],
-  "note": "La page parle aujourd’hui de 195 Parties à l’adoption ; le cartel en annonce 196."
+  "note": "La page date l’adoption, à la COP21, du 12 décembre 2015 et l’entrée en vigueur du 4 novembre 2016, comme le cartel."
  },
  {
   "id": "ligne-electrique-iles-2038",
