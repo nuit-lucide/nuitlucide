@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIGNES, monterAide } from '../../www/musee/interface/aide.js';
+import { LIGNES, LIGNES_VUE, monterAide } from '../../www/musee/interface/aide.js';
 import { EN } from '../../www/musee/interface/textes.js';
 import { creerInterface } from '../../www/musee/interface/interface.js';
 import { creerDidacticiel } from '../../www/musee/interface/didacticiel.js';
@@ -58,6 +58,17 @@ describe('la carte des commandes', () => {
     a.dialogue.querySelector('[data-fermer]').click();
     expect(a.ouvert).toBe(false);
     expect(a.fermer()).toBe(false);
+  });
+
+  it('avec la vue du jeu, ajoute V et C ; le bouton du téléphone garde son nom en anglais', () => {
+    const a = monterAide({ doc: document, vue: true, lang: 'en' });
+    const lignes = [...a.dialogue.querySelectorAll('tbody tr')];
+    expect(lignes).toHaveLength(LIGNES.length + LIGNES_VUE.length);
+    const vue = lignes.find((r) => r.querySelector('th').textContent === 'Switch view');
+    expect([...vue.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['V', 'Vue']);
+    const lampe = lignes.find((r) => r.querySelector('th').textContent === 'Turn your torch on or off');
+    expect(lampe.querySelectorAll('td')[1].textContent).toBe('Lampe');
+    for (const ligne of LIGNES_VUE) for (const c of ligne.filter((x) => x.length > 2)) expect(EN[c], c).toBeTruthy();
   });
 
   it('se replie sans <dialog> natif', () => {

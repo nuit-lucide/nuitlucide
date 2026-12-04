@@ -121,6 +121,9 @@ export const EN = {
   'Ces commandes': 'These controls',
   'H ou ?': 'H or ?',
   'Réglages, puis Commandes': 'Settings, then Controls',
+  'Changer de vue': 'Switch view',
+  'Changer d’épaule': 'Switch shoulder',
+  'Réglages, puis Vue': 'Settings, then View',
   // la photo
   Photo: 'Photo',
   'Photo souvenir (P)': 'Souvenir photo (P)',

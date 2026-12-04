@@ -16,8 +16,15 @@ export const LIGNES = [
   ['Réglages', 'Échap, souris libre', '—', 'Bouton Réglages'],
   ['Ces commandes', 'H ou ?', '—', 'Réglages, puis Commandes'],
 ];
+// la vue à la troisième personne, quand le jeu l'a
+export const LIGNES_VUE = [
+  ['Changer de vue', 'V', 'Vue', 'Réglages, puis Vue'],
+  ['Changer d’épaule', 'C', '—', '—'],
+];
+// les boutons du téléphone gardent le nom écrit dessus (sa page est en français)
+export const BOUTONS_TELEPHONE = new Set(['Lampe', 'A', 'Menu', 'Vue', 'Courir']);
 
-export function monterAide({ doc = globalThis.document, tactile = Boolean(doc?.body?.classList?.contains('tactile')), lang = 'fr' } = {}) {
+export function monterAide({ doc = globalThis.document, tactile = Boolean(doc?.body?.classList?.contains('tactile')), lang = 'fr', vue = false } = {}) {
   const T = (phrase) => tr(lang, phrase);
   const colonnes = tactile ? [['Écran tactile', 3]] : [['Clavier et souris', 1], ['Téléphone-manette', 2]];
   const d = doc.createElement('dialog');
@@ -39,7 +46,7 @@ export function monterAide({ doc = globalThis.document, tactile = Boolean(doc?.b
     entete.append(th);
   }
   const corps = d.querySelector('tbody');
-  for (const ligne of LIGNES) {
+  for (const ligne of vue ? [...LIGNES, ...LIGNES_VUE] : LIGNES) {
     const rangee = doc.createElement('tr');
     const th = doc.createElement('th');
     th.scope = 'row';
@@ -47,7 +54,7 @@ export function monterAide({ doc = globalThis.document, tactile = Boolean(doc?.b
     rangee.append(th);
     for (const [, k] of colonnes) {
       const td = doc.createElement('td');
-      td.textContent = T(ligne[k]);
+      td.textContent = k === 2 && BOUTONS_TELEPHONE.has(ligne[k]) ? ligne[k] : T(ligne[k]);
       rangee.append(td);
     }
     corps.append(rangee);
