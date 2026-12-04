@@ -30,6 +30,7 @@ export const GROUPES = [
           ['essentielles', 'Essentielles'],
           ['aucune', 'Aucune'],
         ],
+        precision: 'Essentielles : les œuvres qui se réveillent, l’accueil et le final.',
       },
     ],
   },
@@ -110,6 +111,15 @@ function poserControle(doc, c, T = (x) => x) {
       f.append(o);
     });
     bloc.append(f);
+    // une précision courte sous le choix, lue avec lui
+    if (c.precision) {
+      const p = doc.createElement('p');
+      p.id = idDe(c.cle, '-precision');
+      p.className = 'nl-precision';
+      p.textContent = T(c.precision);
+      f.setAttribute('aria-describedby', p.id);
+      bloc.append(p);
+    }
   }
   for (const i of bloc.querySelectorAll('input')) i.dataset.cle = c.cle;
   return bloc;

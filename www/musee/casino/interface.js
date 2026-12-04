@@ -65,11 +65,17 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   let boutons = [];
   let choix = -1;
   let surChoix = () => {};
+  // ce qui avait le focus avant de s'asseoir : il le retrouve quand le visiteur se lève
+  let retour = null;
 
   function focaliser(i) {
     if (!boutons.length) return;
     choix = (i + boutons.length) % boutons.length;
-    boutons.forEach((b, k) => b.classList.toggle('choisi', k === choix));
+    // barre d'outils à tabulation itinérante : Tab entre dans la barre sur le bouton choisi, les flèches s'y déplacent
+    boutons.forEach((b, k) => {
+      b.classList.toggle('choisi', k === choix);
+      b.tabIndex = k === choix ? 0 : -1;
+    });
     boutons[choix].focus?.({ preventScroll: true });
   }
 
@@ -77,6 +83,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     racine,
     ouvrir(nom, ligneAide, quandLever = () => {}) {
       surLever = quandLever;
+      const actif = doc.activeElement;
+      if (actif && !racine.contains(actif)) retour = actif;
       // le lecteur d'écran annonce où l'on s'est assis, pas seulement « Casino »
       racine.setAttribute('aria-label', nom ? `Casino des souvenirs, ${typo(nom)}` : 'Casino des souvenirs');
       titre.textContent = typo(nom);
@@ -84,6 +92,12 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       racine.hidden = false;
     },
     fermer() {
+      // le focus ne reste pas perdu dans un panneau caché
+      if (racine.contains(doc.activeElement)) {
+        if (retour?.isConnected && retour !== doc.body) retour.focus?.({ preventScroll: true });
+        else doc.activeElement.blur?.();
+      }
+      retour = null;
       racine.hidden = true;
       resultat.hidden = true;
       message.textContent = '';

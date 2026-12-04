@@ -84,6 +84,17 @@ export function tourner(etat, dx, dy, sensibilite = 0.0022) {
   etat.pitch = Math.max(-TANGAGE_MAX, Math.min(TANGAGE_MAX, etat.pitch - dy * sensibilite));
 }
 
+// la souris inversée (réglage « inverser ») : PointerLockControls lit movementY, on lui passe l'axe retourné ;
+// le réglage est relu à chaque mouvement
+export function inverserSouris(souris, inverser = () => false) {
+  const bouger = souris?._onMouseMove;
+  if (typeof bouger !== 'function') return false;
+  souris.disconnect();
+  souris._onMouseMove = (e) => bouger(inverser() ? { movementX: e.movementX, movementY: -e.movementY } : e);
+  souris.connect(souris.domElement);
+  return true;
+}
+
 // manette du téléphone (v2) : le stick droit donne une vitesse de rotation. Zone morte, courbe douce (précise au
 // centre) et lissage : les à-coups du réseau ne se voient pas.
 export const REGARD_MANETTE = { mort: 0.1, lacet: 2.2, tangage: 1.4, lissage: 10 };
@@ -114,7 +125,7 @@ export function regarderManette(etat, stick, lisse, dt, r = REGARD_MANETTE) {
 export function actionBouton(id) {
   if (id === 'lampe' || id === 'b') return 'lampe';
   if (id === 'a') return 'interagir';
-  if (id === 'courir' || id === 'son' || id === 'menu') return id;
+  if (id === 'courir' || id === 'son' || id === 'menu' || id === 'vue') return id;
   const signe = /^signe-([1-4])$/.exec(id ?? '');
   return signe ? `signe-${signe[1]}` : null;
 }

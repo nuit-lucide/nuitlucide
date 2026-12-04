@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { aiguiller, cleDurable } from '../../edge/aiguillage.js';
 import { creerSite } from '../../edge/site.js';
 
 const NAVIGATEUR = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8', 'user-agent': 'Mozilla/5.0 Chrome/131' };
@@ -318,5 +319,67 @@ describe('site à l’edge : manette', () => {
     const { demander, versOrigine } = monter({ env: { MANETTE: 'origine' } });
     await demander(...socket('/manette/ws?role=ecran'));
     expect(new URL(versOrigine.mock.calls[0][0].url).pathname).toBe('/manette/ws');
+  });
+});
+
+describe('preuve du service par l’edge (/edge.json)', () => {
+  const ACCUEIL = cleDurable(new URL('/', 'https://nuitlucide.fr'), false);
+  const INSTANCES = { idFromName: (n) => n, get: (n) => ({ fetch: async () => Response.json({ n: n === 'instance-1' ? 3 : 0 }) }) };
+
+  function monterEtat(origine) {
+    let t = Date.UTC(2026, 11, 4, 4, 30);
+    const cache = fauxCache();
+    const versOrigine = vi.fn(async (requete) => {
+      t += 42; // l'origine met 42 ms à répondre
+      return origine(requete);
+    });
+    const servir = creerSite({ versOrigine, cacheSecours: () => cache, horloge: () => t });
+    const taches = [];
+    const demander = async (env) => {
+      const requete = new Request('https://nuitlucide.fr/edge.json', { headers: { 'user-agent': 'curl/8.5.0', accept: '*/*' } });
+      Object.defineProperty(requete, 'cf', { value: { colo: 'CDG' } });
+      const r = await servir(requete, { ORIGINE: 'https://nuitlucide.fr', VERSION_SITE: 'abc1234', INSTANCES, ...env }, { waitUntil: (p) => taches.push(p) });
+      await Promise.all(taches);
+      return r;
+    };
+    return { demander, versOrigine };
+  }
+
+  it('dit qui répond et quelle version, et mesure l’origine, la copie de secours et les lucioles', async () => {
+    const kv = fauxKv();
+    await kv.put(ACCUEIL, 'copie', { metadata: { type: 'text/html', quand: '2026-12-04T04:15:00.000Z' } });
+    const { demander, versOrigine } = monterEtat(async () => new Response('ok'));
+    const r = await demander({ SECOURS: kv });
+    expect(r.headers.get('content-type')).toContain('application/json');
+    expect(r.headers.get('x-nuitlucide-edge')).toBe('etat');
+    expect(r.headers.get('x-nuitlucide-version')).toBe('abc1234');
+    expect(await r.json()).toEqual({
+      servi_par: 'Cloudflare Workers',
+      centre: 'CDG',
+      version: 'abc1234',
+      origine: { statut: 200, ms: 42 },
+      copie_de_secours_accueil: '2026-12-04T04:15:00.000Z',
+      lucioles_en_ligne: 3,
+      heure: '2026-12-04T04:30:00.042Z',
+    });
+    expect(new URL(versOrigine.mock.calls[0][0].url).pathname).toBe('/sante');
+    expect(versOrigine.mock.calls[0][0].headers.get('user-agent')).toMatch(/bot/); // hors de l'audience du serveur
+    // gardé 5 s par centre de données : pas de nouvel appel à l'origine
+    expect((await (await demander({ SECOURS: kv })).json()).origine.ms).toBe(42);
+    expect(versOrigine).toHaveBeenCalledTimes(1);
+  });
+
+  it('dit aussi quand l’origine est tombée, sans copie de secours ni instances', async () => {
+    const { demander } = monterEtat(async () => {
+      throw new Error('tunnel coupé');
+    });
+    const corps = await (await demander({ INSTANCES: undefined })).json();
+    expect(corps).toMatchObject({ origine: { statut: 0, ms: 42 }, copie_de_secours_accueil: null, lucioles_en_ligne: 0 });
+  });
+
+  it('est servie par l’edge, même pour curl (l’adresse a une extension), en lecture seulement', () => {
+    const route = (methode, ua = 'curl/8.5.0') => aiguiller({ methode, url: new URL('https://nuitlucide.fr/edge.json'), entetes: new Headers({ 'user-agent': ua, accept: '*/*' }) }).type;
+    expect([route('GET'), route('HEAD'), route('GET', NAVIGATEUR['user-agent'])]).toEqual(['etat', 'etat', 'etat']);
+    expect(route('POST')).toBe('origine');
   });
 });

@@ -165,3 +165,26 @@ body:has(#resume-perf) .hud .cartel { bottom: 5.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .hud .cartel, .voile, .aide { transition-duration: 150ms; }
 }
+
+/* la visite express : le texte de l'étape, un filet d'avancée (lampe), « Reprendre la main » ; en haut, entre le
+   compteur et le coin de l'interface */
+.express {
+  --avance: 0;
+  position: fixed; left: 50%; top: max(var(--e-4), env(safe-area-inset-top)); translate: -50% 0; z-index: 5;
+  display: flex; align-items: center; gap: var(--e-3);
+  width: max-content; max-width: min(36rem, calc(100vw - 2 * 22rem));
+  padding: var(--e-2) var(--e-3); background: var(--nuit-voile); border-bottom: var(--trait) solid var(--nuit-500);
+}
+.express::after {
+  content: ''; position: absolute; left: 0; bottom: calc(-1 * var(--trait)); height: var(--trait);
+  width: calc(var(--avance) * 100%); background: var(--lampe);
+}
+.express[hidden] { display: none; }
+.express-texte { margin: 0; color: var(--lune); }
+.express .bouton-second { flex: none; min-height: var(--cible); padding: 0 var(--e-3); white-space: nowrap; }
+@media (max-width: 64rem) {
+  .express { max-width: calc(100vw - 2 * var(--e-3)); top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--bouton-hauteur) + var(--cible) + 2 * var(--e-2) + var(--e-3)); }
+}
+@media (max-width: 40rem) {
+  .express { flex-direction: column; align-items: stretch; width: auto; top: calc(max(var(--e-3), env(safe-area-inset-top)) + 2 * var(--cible) + var(--e-2) + var(--e-3)); }
+}

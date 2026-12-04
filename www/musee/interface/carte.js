@@ -168,13 +168,15 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
 // est cachée.
 export const PERIODE_MINI = 0.25;
 
-export function monterMiniCarte({ doc = globalThis.document, conteneur, suivi, planDe = () => null, joueur = () => null, stockage = globalThis.localStorage } = {}) {
+export function monterMiniCarte({ doc = globalThis.document, conteneur, suivi, planDe = () => null, joueur = () => null, stockage = globalThis.localStorage, surClic = null } = {}) {
   if (!conteneur || !suivi) return null;
   const toile = doc.createElement('canvas');
   toile.className = 'nl-mini';
   toile.setAttribute('aria-hidden', 'true');
   toile.hidden = true;
   conteneur.append(toile);
+  // un clic (souris libre) ouvre le plan complet ; au clavier, c'est M
+  if (typeof surClic === 'function') toile.addEventListener('click', () => surClic());
   let attente = 0;
   let zones = null;
   let couleurs = null;
