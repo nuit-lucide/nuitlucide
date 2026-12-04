@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
 import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
+import { creerDescription, decrireBaie, momentDe } from './description.js';
+import { langueVisiteur } from '../interface/textes.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
@@ -235,6 +237,21 @@ export function creerModuleMonde({
     return true;
   }
 
+  // la phrase de la baie : seulement quand le moment change (lever, jour, coucher, nuit) ou qu'un événement commence ;
+  // à l'arrivée, elle dit aussi ce qu'est cette Terre
+  function decrire(o, ev) {
+    const moment = momentDe(o.theta);
+    const nom = ev?.nom ?? null;
+    const nouvelEvenement = nom !== null && nom !== st.evenementDecrit;
+    st.evenementDecrit = nom;
+    if (moment === st.momentDecrit && !nouvelEvenement) return false;
+    const arrivee = st.momentDecrit === null;
+    st.momentDecrit = moment;
+    st.ciel.pointFaceBaie(st.point);
+    const langue = langueVisiteur(doc, fenetre?.localStorage);
+    return st.description.annoncer(decrireBaie({ moment, lat: st.point.lat, lon: st.point.lon, evenement: nom, arrivee, langue }));
+  }
+
   // une texture de la Terre au GPU par image ; toutes envoyées : la Terre les prend
   function envoyerUneTexture(ctx) {
     const t = st.aEnvoyer.shift();
@@ -456,6 +473,11 @@ export function creerModuleMonde({
         calque,
         css,
         sousTitre: creerSousTitre(calque, { doc }),
+        // la vue de la baie en mots, pour les lecteurs d'écran
+        description: creerDescription(calque, { doc }),
+        momentDecrit: null,
+        evenementDecrit: null,
+        point: { lat: 0, lon: 0 },
         voix: creerVoix({ sons: ctx.sons }),
         suite: creerSuite(indexerRepliques(null)),
         assis: null,
@@ -537,15 +559,19 @@ export function creerModuleMonde({
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       st.ciel.maj(o, ctx.camera, ev, st.temps);
       st.flaque?.maj(o);
+      const dedans = dansLaBaie(pos, st.baie);
+      // pour les lecteurs d'écran : la vue en mots, à l'arrivée, puis à chaque moment et à chaque événement
+      if (dedans) decrire(o, ev);
+      else st.momentDecrit = null;
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
-      if (dansLaBaie(pos, st.baie)) {
+      if (dedans) {
         st.prochainMur -= dt;
         if (st.prochainMur <= 0) {
           st.prochainMur = INTERVALLE_MUR;
           void rafraichirMur();
         }
       }
-      if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
+      if (!st.dejaVenu && dedans) {
         st.dejaVenu = true;
         st.orbite.recaler(8);
         // la révélation, sous-titrée (la voix seulement si le visiteur a mis le son) ; elle ne se répète pas
@@ -562,6 +588,7 @@ export function creerModuleMonde({
       st.panneau?.fermer();
       st.voix.arreter();
       st.sousTitre.element.remove();
+      st.description.element.remove();
       st.css.remove();
       doc.removeEventListener('souvenir-reveille', st.surReveil);
       st.ciel.groupe.userData.retire = true;
