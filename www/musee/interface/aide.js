@@ -12,6 +12,7 @@ export const LIGNES = [
   ['Agir, s’asseoir', 'E', 'A', 'Le bouton qui apparaît'],
   ['Se lever, dire non', 'Échap', 'Menu', 'Le bouton Se lever'],
   ['Le plan du musée', 'M', '—', 'Bouton Plan'],
+  ['Mini-carte', 'Réglages, puis Affichage', '—', '—'],
   ['Photo souvenir', 'P', '—', 'Bouton Photo'],
   ['Réglages', 'Échap, souris libre', '—', 'Bouton Réglages'],
   ['Ces commandes', 'H ou ?', '—', 'Réglages, puis Commandes'],
