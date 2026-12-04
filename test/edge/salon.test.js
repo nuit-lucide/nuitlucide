@@ -130,6 +130,19 @@ describe('salon de manette (Durable Object)', () => {
     expect(tel.fermeture).toEqual({ code: 1009, raison: 'message trop gros' });
   });
 
+  it('limite aussi l’écran à 60 messages par seconde : une page boguée n’inonde pas les téléphones', async () => {
+    const { s, ouvrir, avancer } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const avant = tel.recus.length;
+    for (let i = 0; i < 100; i++) s.webSocketMessage(ecran, '{"t":"v","ms":20}');
+    expect(tel.recus.length - avant).toBe(60);
+    avancer(1000);
+    s.webSocketMessage(ecran, '{"t":"ctx","mode":"libre"}');
+    expect(tel.recus.at(-1)).toEqual({ t: 'ctx', mode: 'libre', titre: '', actions: [] });
+    expect(ecran.fermeture).toBeNull();
+  });
+
   it('prévient l’écran quand un téléphone part, et les téléphones quand l’écran part', async () => {
     const { s, ouvrir } = salon();
     const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });

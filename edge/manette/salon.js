@@ -83,14 +83,15 @@ export class SalonManette {
   webSocketMessage(ws, donnees) {
     const qui = ws.deserializeAttachment();
     if (tropGros(donnees, qui?.role === 'ecran' ? TAILLE_MAX_ECRAN : TAILLE_MAX_MESSAGE)) return fermer(ws, 1009, 'message trop gros');
+    // 60 messages par seconde au plus, écran compris : une page boguée n'inonde pas les téléphones
+    if (!this.debits.has(ws)) this.debits.set(ws, debit(undefined, this.horloge));
+    if (!this.debits.get(ws)()) return undefined;
     if (qui?.role === 'ecran') {
       // une vibration, ou les boutons de la manette contextuelle, pour chaque téléphone du salon
       const message = lireEcran(donnees);
       if (message) for (const tel of this.telephones()) envoyer(tel, message);
       return undefined;
     }
-    if (!this.debits.has(ws)) this.debits.set(ws, debit(undefined, this.horloge));
-    if (!this.debits.get(ws)()) return undefined;
     const message = lireTelephone(donnees);
     const ecran = this.ecran();
     if (message && ecran) envoyer(ecran, { ...message, n: qui.numero });
