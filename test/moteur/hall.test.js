@@ -272,13 +272,32 @@ describe('dessins', () => {
     expect(appelsDe(ctx, 'fillRect')).toHaveLength(1 + 14);
   });
 
-  it('dessinerEnseigne : le nom en capitales espacées, centré', () => {
+  // largeur mesurée : 0,6 × la taille de police par caractère
+  const mesurant = () => {
     const ctx = fauxContexte();
+    ctx.measureText = (t) => ({ width: t.length * 0.6 * Number(/(\d+)px/.exec(ctx.font)[1]) });
+    return ctx;
+  };
+
+  it('dessinerEnseigne : le nom en capitales espacées, centré', () => {
+    const ctx = mesurant();
     dessinerEnseigne(ctx, 1024, 128, 'Espace');
     expect(appelsDe(ctx, 'fillText')).toEqual([['fillText', ['E S P A C E', 512, 64]]]);
     expect(ctx.font).toContain(`${Math.round(128 * 0.42)}px`);
     expect(ctx.textAlign).toBe('center');
     expect(ctx.textBaseline).toBe('middle');
+  });
+
+  it('dessinerEnseigne : un nom long tient entier, serré puis en police réduite', () => {
+    const moyen = mesurant();
+    dessinerEnseigne(moyen, 1024, 128, '20 ans de Nuit de l’Info');
+    expect(appelsDe(moyen, 'fillText')[0][1][0]).toBe('20 ANS DE NUIT DE L’INFO');
+    expect(moyen.font).toContain(`${Math.round(128 * 0.42)}px`);
+    const long = mesurant();
+    dessinerEnseigne(long, 1024, 128, 'Le labo de vérification des données ouvertes');
+    const [texte] = appelsDe(long, 'fillText')[0][1];
+    expect(long.measureText(texte).width).toBeLessThanOrEqual(1024 * 0.9);
+    expect(texte).toBe('LE LABO DE VÉRIFICATION DES DONNÉES OUVERTES');
   });
 
   it('dessinerHalo : un dégradé radial qui s’éteint au bord', () => {
