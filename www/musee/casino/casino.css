@@ -79,16 +79,17 @@ body:has(.casino-panneau:not([hidden])) .sous-titre {
   .casino-panneau {
     left: max(var(--e-3), env(safe-area-inset-left)); right: auto;
     top: calc(max(var(--e-4), env(safe-area-inset-top)) + 2.5rem); bottom: var(--e-3);
-    width: min(22rem, 46vw); max-height: none; align-content: start;
+    width: min(18rem, 40vw); max-height: none; align-content: start;
     gap: var(--e-1); padding: var(--e-2) var(--e-3); font-size: var(--t-mention);
   }
   .casino-titre, .casino-oeuvre { font-size: var(--t-texte); }
-  .casino-tete { order: -2; }
+  .casino-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .casino-tete { order: -2; align-items: center; gap: var(--e-2); }
   .casino-menu { order: -1; }
   .casino-sous-titres,
   body:has(.casino-panneau:not([hidden])) .sous-titre {
     top: auto; bottom: var(--e-3); transform: none; translate: none;
-    left: calc(min(22rem, 46vw) + 2 * var(--e-3)); right: 8.5rem; max-width: none; font-size: var(--t-mention);
+    left: calc(min(18rem, 40vw) + 2 * var(--e-3)); right: 8.5rem; max-width: none; font-size: var(--t-mention);
   }
 }
 @media (hover: none) {
