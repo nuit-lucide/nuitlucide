@@ -74,7 +74,15 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 }
 .hud .cartel[data-etat='reveille'] { opacity: 1; transition: opacity var(--duree-reveil) var(--courbe-reveil); }
 .hud .cartel-reveil { margin-bottom: 0; }
-.hud .cartel-ecoute { margin: var(--e-2) 0 0; color: var(--lampe); font-size: var(--t-mention); }
+.hud .cartel-ecoute {
+  display: block; margin: var(--e-2) 0 0; padding: 0; border: 0; background: none; color: var(--lampe);
+  font: inherit; font-size: var(--t-mention); text-align: left;
+}
+/* au doigt : la ligne d'écoute se touche (le reste du cartel laisse passer le regard) */
+.tactile .hud .cartel[data-etat='reveille'] .cartel-ecoute {
+  pointer-events: auto; min-height: var(--cible); text-decoration: underline; text-underline-offset: 0.2em;
+}
+.hud .cartel-ecoute:focus-visible { outline: var(--trait) solid var(--lampe); outline-offset: var(--e-1); }
 .hud .cartel-ecoute[hidden] { display: none; }
 
 /* ---- téléphone */
