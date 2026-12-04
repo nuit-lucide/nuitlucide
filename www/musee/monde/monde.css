@@ -21,6 +21,10 @@
   z-index: 30;
 }
 .monde-sous-titre[hidden] { display: none; }
+/* téléphone : sous la rangée de boutons de l'interface (Plan, Réglages, Photo) */
+@media (max-width: 720px) {
+  .monde-sous-titre { top: calc(var(--e-7) + var(--e-6) + var(--e-2)); }
+}
 /* borne ouverte : le sous-titre se range à gauche du panneau */
 body:has(.monde-borne) .monde-sous-titre {
   right: auto;
