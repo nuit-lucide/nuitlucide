@@ -185,6 +185,22 @@ describe('table de blackjack (Durable Object)', () => {
     expect(a.dernier('resultat')).toMatchObject({ total: 17, gains: { 1: 2 } });
   });
 
+  it('un joueur qui part hors de son tour : la main continue ; une erreur de socket vaut un départ', async () => {
+    const { t, asseoir, preparer, jouer, partir, stock } = table();
+    const a = await asseoir();
+    const b = await asseoir();
+    await preparer([DIX, SIX, DIX, SEPT, DIX, HUIT]);
+    await jouer(a, { t: 'miser', m: 2 });
+    await jouer(b, { t: 'miser', m: 2 });
+    expect(etat(a).tour).toBe(1);
+    await partir(b);
+    expect(etat(a)).toMatchObject({ phase: 'jeu', tour: 1 });
+    expect(etat(a).places.map((p) => p.n)).toEqual([1]);
+    a.readyState = 3;
+    await t.webSocketError(a);
+    expect(stock.get('table').places).toEqual({});
+  });
+
   it('un départ pendant les mises lance la donne si tous les autres ont misé', async () => {
     const { asseoir, preparer, jouer, partir } = table();
     const a = await asseoir();
