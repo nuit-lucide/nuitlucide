@@ -70,8 +70,11 @@ export function soleilParLaBaie(theta, rayon = RAYON_TERRE) {
   return visibiliteSoleil(theta, rayon) * (1 - lisse(40 * DEG, 50 * DEG, elevation));
 }
 
-// l'horloge du ciel ; calme (prefers-reduced-motion) : rien ne tourne, phase figée juste après le lever
-export function creerOrbite({ periode = PERIODE, theta = 0, calme = false } = {}) {
+// l'horloge du ciel ; calme (prefers-reduced-motion) : rien ne tourne, phase figée juste après le lever.
+// calmer(oui) : le mouvement réduit demandé en cours de visite arrête le ciel là où il est (sans saut), et le relâcher
+// le fait repartir
+export function creerOrbite({ periode = PERIODE, theta = 0, calme: calmeDepart = false } = {}) {
+  let calme = calmeDepart;
   const etat = {
     theta: calme ? PHASE_CALME : theta,
     // rotation de la Terre sur elle-même (radians)
@@ -106,6 +109,13 @@ export function creerOrbite({ periode = PERIODE, theta = 0, calme = false } = {}
       etat.theta = angleNormalise(RAYON_TERRE - omega * dans);
       calculer();
       return etat;
+    },
+    get calme() {
+      return calme;
+    },
+    calmer(oui) {
+      calme = Boolean(oui);
+      return calme;
     },
     // secondes avant le prochain lever
     avantLever() {
@@ -145,8 +155,9 @@ export const EVENEMENTS = {
 
 // alea : fonction qui rend un nombre dans [0, 1[ ; attente : entre deux événements (s)
 // propice(nom) : l'événement peut-il commencer maintenant ? (l'aurore attend que le pôle soit visible et dans la nuit)
-// calme : pas de vaisseau qui traverse l'écran, l'aurore (un fondu lent) reste
-export function creerEvenements({ alea, attente = [150, 400], calme = false, propice = () => true } = {}) {
+// calme : pas de vaisseau qui traverse l'écran, l'aurore (un fondu lent) reste ; calmer(oui) en cours de visite
+export function creerEvenements({ alea, attente = [150, 400], calme: calmeDepart = false, propice = () => true } = {}) {
+  let calme = calmeDepart;
   const tirerAttente = () => attente[0] + alea() * (attente[1] - attente[0]);
   const st = { avant: tirerAttente(), courant: null, prevu: null };
   const choisir = () => (calme || alea() < 0.5 ? 'aurore' : 'vaisseau');
@@ -182,6 +193,17 @@ export function creerEvenements({ alea, attente = [150, 400], calme = false, pro
         st.avant = tirerAttente();
       }
       return null;
+    },
+    // mouvement réduit demandé : un cargo en route s'efface tout de suite, l'aurore va à son terme
+    calmer(oui) {
+      calme = Boolean(oui);
+      if (!calme) return calme;
+      if (st.courant?.nom === 'vaisseau') {
+        st.courant = null;
+        st.avant = tirerAttente();
+      }
+      if (st.prevu === 'vaisseau') st.prevu = null;
+      return calme;
     },
     // pour les essais et la mise au point (?monde=aurore)
     declencher(nom) {

@@ -102,6 +102,21 @@ describe('creerOrbite', () => {
     expect(o.etat.visible).toBe(1);
     expect(o.etat.rotation).toBe(0);
   });
+  it('le mouvement réduit demandé en cours de visite arrête le ciel où il est, sans saut, puis le relâche', () => {
+    const o = creerOrbite({ theta: 0.5 });
+    expect(o.calme).toBe(false);
+    o.maj(10);
+    const theta = o.etat.theta;
+    const rotation = o.etat.rotation;
+    expect(o.calmer(true)).toBe(true);
+    o.maj(30);
+    o.recaler(5);
+    expect(o.etat.theta).toBe(theta);
+    expect(o.etat.rotation).toBe(rotation);
+    expect(o.calmer(false)).toBe(false);
+    o.maj(10);
+    expect(o.etat.theta).toBeGreaterThan(theta);
+  });
   it('n’alloue rien à chaque image : le même tableau du Soleil est mis à jour', () => {
     const o = creerOrbite();
     const s = o.etat.soleil;
@@ -164,6 +179,22 @@ describe('creerEvenements', () => {
   it('en mouvement réduit, aucun vaisseau ne traverse l’écran', () => {
     const ev = creerEvenements({ alea: suite([0, 0.2]), attente: [1, 1], calme: true });
     expect(ev.maj(2).nom).toBe('aurore');
+  });
+  it('calmer en cours de visite efface le cargo en route, laisse l’aurore et ne tire plus que des aurores', () => {
+    const ev = creerEvenements({ alea: suite([0, 0.8]), attente: [1, 1] });
+    ev.declencher('vaisseau');
+    expect(ev.calmer(true)).toBe(true);
+    expect(ev.courant).toBeNull();
+    expect(ev.maj(2).nom).toBe('aurore');
+    expect(ev.calmer(true)).toBe(true);
+    expect(ev.courant.nom).toBe('aurore');
+    expect(ev.calmer(false)).toBe(false);
+    // un vaisseau prévu mais pas encore propice est oublié
+    const attente = creerEvenements({ alea: suite([0, 0.8]), attente: [1, 1], propice: () => false });
+    attente.maj(2);
+    attente.calmer(true);
+    attente.calmer(false);
+    expect(creerEvenements({ alea: suite([0]), attente: [1, 1] }).calmer(false)).toBe(false);
   });
   it('un événement attend son moment, puis on rechoisit au bout d’une minute', () => {
     let ok = false;

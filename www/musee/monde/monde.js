@@ -237,6 +237,19 @@ export function creerModuleMonde({
     return true;
   }
 
+  // le réglage de lecture de l'interface
+  function mouvementReduit() {
+    return doc?.documentElement?.dataset?.mouvement === 'reduit';
+  }
+
+  // mouvement réduit en cours de visite : l'orbite, les nuages et l'aurore s'arrêtent là où ils sont, le cargo s'efface
+  function calmer(oui) {
+    if (!st || st.calme === oui) return;
+    st.calme = oui;
+    st.orbite.calmer(oui);
+    st.evenements.calmer(oui);
+  }
+
   // la phrase de la baie : seulement quand le moment change (lever, jour, coucher, nuit) ou qu'un événement commence ;
   // à l'arrivée, elle dit aussi ce qu'est cette Terre
   function decrire(o, ev) {
@@ -398,7 +411,8 @@ export function creerModuleMonde({
     monter(ctx) {
       const debut = globalThis.performance?.now?.() ?? 0;
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
-      const calme = ctx.calme ?? Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      // mouvement réduit : la préférence du système, ou le réglage de l'interface (data-mouvement sur <html>)
+      const calme = Boolean(ctx.calme ?? fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) || mouvementReduit();
       const orbite = creerOrbite({ calme });
       const baie = trouverBaie(ctx.plan);
       const amenagement = amenagerBaie(baie);
@@ -485,6 +499,9 @@ export function creerModuleMonde({
         choix: null,
         ouverture: false,
         temps: 0,
+        // l'horloge des nuages et de l'aurore : arrêtée en mouvement réduit
+        tempsCiel: 0,
+        calme,
         cible: guerison(0, TOTAL_SOUVENIRS),
         dejaVenu: false,
         bancsDits: new Set(),
@@ -515,6 +532,12 @@ export function creerModuleMonde({
         st.cartelTerre?.maj(n);
       };
       doc.addEventListener('souvenir-reveille', st.surReveil);
+      // le réglage « Mouvement réduit » de l'interface, suivi en cours de visite
+      const Observateur = fenetre?.MutationObserver ?? globalThis.MutationObserver;
+      if (Observateur && doc.documentElement) {
+        st.observateur = new Observateur(() => calmer(mouvementReduit()));
+        st.observateur.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-mouvement'] });
+      }
       void chargerRepliques(envoyer).then((index) => {
         if (st) st.suite = creerSuite(index);
       });
@@ -557,7 +580,8 @@ export function creerModuleMonde({
       // que les pixels vus par une ouverture)
       st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
-      st.ciel.maj(o, ctx.camera, ev, st.temps);
+      if (!st.calme) st.tempsCiel += dt;
+      st.ciel.maj(o, ctx.camera, ev, st.tempsCiel);
       st.flaque?.maj(o);
       const dedans = dansLaBaie(pos, st.baie);
       // pour les lecteurs d'écran : la vue en mots, à l'arrivée, puis à chaque moment et à chaque événement
@@ -587,6 +611,7 @@ export function creerModuleMonde({
       const { ctx } = st;
       st.panneau?.fermer();
       st.voix.arreter();
+      st.observateur?.disconnect();
       st.sousTitre.element.remove();
       st.description.element.remove();
       st.css.remove();
