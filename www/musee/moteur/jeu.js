@@ -32,6 +32,7 @@ import { creerTroisieme } from './troisieme.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
+import { PARCOURS_EXPRESS, creerExpress, monterBandeauExpress, preparerParcours } from './express.js';
 import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
 import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
@@ -70,6 +71,7 @@ export function lancerJeu({
   importerModule = (url) => import(/* @vite-ignore */ url),
   audio = null,
   importerSucces = () => import(/* @vite-ignore */ URL_SUCCES),
+  express: demandeExpress = false,
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -199,6 +201,38 @@ export function lancerJeu({
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
   });
+  // ---- la visite express (bouton de l'entrée, ou ?visite=express) : un trajet en données, joué en 90 s environ
+  const resoudreEtape = (e) => {
+    const places = salles?.plan.places ?? [];
+    if (e.salle) return entreeDeSalle(places.find((s) => s.id === e.salle));
+    const expo = salles?.plan.exposition ?? [];
+    if (e.phare) {
+      const o = expo.find((x) => x.salle.id === e.phare)?.oeuvres[0];
+      return o ? devant(o) : null;
+    }
+    const o = [...exposees, ...expo.flatMap((x) => x.oeuvres)].find((x) => x.id === e.oeuvre);
+    return o ? devant(o) : null;
+  };
+  let reprendreMain = () => false;
+  const bandeauExpress = monterBandeauExpress(doc, () => reprendreMain());
+  const express = creerExpress({
+    surEtape: (p) => bandeauExpress.texte(p.texte),
+    // la main reprise (ou la fin) : on reste où l'on est, la caméra garde son regard
+    surFin: () => {
+      bandeauExpress.cacher();
+      Object.assign(etat, { vx: 0, vz: 0 });
+      imposerRegard();
+    },
+  });
+  reprendreMain = () => express.arreter('main');
+  const lancerExpress = (parcours = PARCOURS_EXPRESS) => {
+    modules.assise.rendre();
+    const points = preparerParcours(parcours, resoudreEtape);
+    if (!express.lancer(points)) return false;
+    if (!torche.allumee) basculerLampe();
+    bandeauExpress.montrer(points[0].texte);
+    return true;
+  };
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
   if (moteur.renderer.initTexture) monde.kit.envoyer = (tex) => void moteur.file.ajouter('texture', () => moteur.renderer.initTexture(tex));
@@ -335,7 +369,11 @@ export function lancerJeu({
     if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
+  // un clic ou un doigt sur la scène rend la main pendant la visite express
+  canvas.addEventListener('pointerdown', () => reprendreMain());
   fenetre.addEventListener('keydown', (e) => {
+    // la visite express s'arrête au moindre geste ; la lampe, la vue et l'épaule se règlent sans l'arrêter
+    if (express.actif && !['KeyF', 'KeyV', 'KeyC', 'ShiftLeft', 'ShiftRight'].includes(e.code)) reprendreMain();
     if (e.code === 'KeyV' && !e.repeat) basculerVue();
     else if (e.code === 'KeyC' && !e.repeat && troisieme.actif) troisieme.changerEpaule();
     else if (e.code === 'Enter') guidage.accepter() || final.suivant();
@@ -410,6 +448,17 @@ export function lancerJeu({
     // PointerLockControls émet lock et unlock avant de changer isLocked : on suit l'événement, pas l'état
     souris.addEventListener('lock', () => aide?.classList.remove('visible'));
     souris.addEventListener('unlock', () => aide?.classList.add('visible'));
+    // Échap libère la souris : il rend aussi la main pendant la visite express ; bouger franchement la souris aussi
+    souris.addEventListener('unlock', () => reprendreMain());
+    let elan = 0;
+    doc.addEventListener('mousemove', (e) => {
+      if (!express.actif || !souris.isLocked) {
+        elan = 0;
+        return;
+      }
+      elan += Math.abs(e.movementX ?? 0) + Math.abs(e.movementY ?? 0);
+      if (elan > 240) reprendreMain();
+    });
     aide?.classList.toggle('visible', !souris.isLocked);
   } else {
     const joy = doc.querySelector('#joystick');
@@ -486,6 +535,7 @@ export function lancerJeu({
   };
   fenetre.addEventListener('manette', (e) => {
     const d = e.detail;
+    if (express.actif && ((d.type === 'bouton' && d.appui && !['lampe', 'b', 'vue'].includes(d.id)) || (d.type === 'joystick' && Math.hypot(d.x, d.y) > 0.3))) reprendreMain();
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     // un bouton de la manette d'un module lui revient (appui et relâché) ; sinon, le jeu
@@ -523,8 +573,18 @@ export function lancerJeu({
     }
     if (souris?.isLocked) lireCamera(camera, etat);
     if (regarderManette(etat, stick, stickLisse, dt, reglesRegard)) moteur.signalerMouvement?.();
+    // visite express : la pose du trajet remplace la marche et le regard
+    const guide = express.maj(dt);
+    let vitesseGuide = 0;
+    if (guide) {
+      vitesseGuide = dt > 0 ? Math.hypot(guide.x - pos.x, guide.z - pos.z) / dt : 0;
+      Object.assign(pos, { x: guide.x, z: guide.z });
+      Object.assign(etat, { yaw: guide.yaw, pitch: guide.pitch, vx: 0, vz: 0 });
+      bandeauExpress.avancer(express.duree ? express.ecoule / express.duree : 1);
+      moteur.signalerMouvement?.();
+    }
     // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
-    const { dx, dz } = modules.assise.assis ? { dx: 0, dz: 0 } : avancer(etat, dt);
+    const { dx, dz } = modules.assise.assis || guide ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)
     const fov = champDeVision(FOV_BASE, etat, calme);
     if (Math.abs(camera.fov - fov) > 0.05) {
@@ -542,7 +602,7 @@ export function lancerJeu({
     camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
     // troisième personne : la caméra recule à l'épaule, la lampe part de la lanterne du Veilleur
-    const lanterne = troisieme.maj(dt, { pos, etat, camera, vitesse: Math.hypot(etat.vx, etat.vz), boites: monde.boites, assis: modules.assise.assis });
+    const lanterne = troisieme.maj(dt, { pos, etat, camera, vitesse: guide ? vitesseGuide : Math.hypot(etat.vx, etat.vz), boites: monde.boites, assis: modules.assise.assis });
     if (lanterne && (dx || dz)) moteur.signalerMouvement?.();
     camera.updateMatrixWorld();
     camera.getWorldDirection(regard);
@@ -615,6 +675,8 @@ export function lancerJeu({
       moteur.pret();
       voile?.classList.add('leve');
       if (params.get('final') === '1') final.lancer();
+      // la visite express part une fois le plan des salles connu
+      if (demandeExpress || params.get('visite') === 'express') void fiches.then(() => lancerExpress()).catch(() => {});
       // les assets de l'atelier (salles cuites, œuvres en volume), une fois le musée jouable ; pas sur téléphone
       if (avecAssets) {
         manifeste
@@ -656,6 +718,8 @@ export function lancerJeu({
     final,
     reglages,
     troisieme,
+    express,
+    lancerExpress,
     erreursModules,
   };
 }

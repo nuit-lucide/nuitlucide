@@ -161,6 +161,20 @@ describe('entrer dans le musée', () => {
     expect(canvas).toBeDefined();
   });
 
+  it('« Visite express » entre avec le son et demande la visite express au jeu', async () => {
+    const { doc } = page();
+    document.body.insertAdjacentHTML('beforeend', '<button id="entrer-express" type="button">Visite express</button>');
+    const { charger, lancerJeu } = jeuSimule();
+    class FauxContexte {
+      resume = vi.fn(() => Promise.resolve());
+    }
+    monterEntree({ doc, fenetre: { ...souris, AudioContext: FauxContexte }, charger });
+    document.querySelector('#entrer-express').click();
+    await flush();
+    expect(lancerJeu.mock.calls[0][0]).toMatchObject({ express: true });
+    expect(lancerJeu.mock.calls[0][0].audio).toBeInstanceOf(FauxContexte);
+  });
+
   it('charge jeu.js à la demande par défaut', async () => {
     const { doc, canvas } = page();
     const { lancerJeu } = await import('../../www/musee/moteur/jeu.js');
