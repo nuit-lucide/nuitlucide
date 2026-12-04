@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
-import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
+import { chargerStyle, creerInterface, nomTouche, pluriel, toucheDe, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, lectureTable, ligneEtat, mainEnMots, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
 import { caisseMemoire, fauxCtx, fauxWS, hasardAGraine, MUSEE } from './aides.js';
@@ -65,7 +65,7 @@ describe('les machines à sous', () => {
     expect(c.assis).toEqual({ type: 'machine', i: 0 });
     // l'aide affichée suit la typographie française (insécable avant les deux-points)
     expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(typo(AIDE.machine));
-    expect(ctx.ui.querySelector('.casino-aide').textContent).toContain('Entrée\u00a0:');
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toContain('Espace\u00a0:');
     expect(boutons(ctx)).toEqual(['moins', 'tirer', 'plus']);
     // un second geste pendant qu'on est assis ne rassoit pas
     c.asseoirTable(0);
@@ -169,6 +169,60 @@ describe('la table de blackjack', () => {
     c.maj(0.1);
     expect(ctx.ui.querySelector('.casino-sous-titres').textContent).toMatch(/Plus de jetons/);
   });
+  it('les raccourcis affichés : 2 pour miser 2 jetons, T pour tirer, Q pour se lever', async () => {
+    const { ctx, c } = await monter();
+    c.asseoirTable(0);
+    const bouton = (id) => ctx.ui.querySelector(`.casino-action[data-action="${id}"]`);
+    expect(bouton('miser-2').textContent).toBe(`Miser 2\u00a0jetons · 2`);
+    expect(bouton('miser-10').getAttribute('aria-keyshortcuts')).toBe('0');
+    expect(ctx.ui.querySelector('.casino-lever').textContent).toBe('Se lever · Échap ou Q');
+    const touche = (key, code = '') => {
+      const e = new KeyboardEvent('keydown', { key, code, cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    // AZERTY : la touche 2 de la rangée du haut donne « é »
+    expect(touche('é', 'Digit2')).toBe(true);
+    c.maj(0.1);
+    expect(c.table.vue.places[0].mise).toBe(2);
+    expect(bouton('tirer').textContent).toBe('Tirer une carte · T');
+    const avant = c.table.vue.places[0].cartes.length;
+    if (c.table.vue.places[0].etat === 'joue') {
+      expect(touche('t')).toBe(true);
+      c.maj(0.1);
+      expect(c.table.vue.places[0].cartes.length).toBe(avant + 1);
+    }
+    // une touche sans bouton ne fait rien ; Ctrl+T reste au navigateur
+    expect(touche('w')).toBe(false);
+    const ctrl = new KeyboardEvent('keydown', { key: 't', ctrlKey: true, cancelable: true });
+    window.dispatchEvent(ctrl);
+    expect(ctrl.defaultPrevented).toBe(false);
+    expect(touche('q')).toBe(true);
+    expect(ctx.assises).toContain('libere');
+  });
+  it('à la machine, Espace tire le levier et son relâchement ne clique pas le bouton choisi', async () => {
+    const { ctx, c, caisse } = await monter();
+    c.asseoirMachine(0);
+    const tirer = ctx.ui.querySelector('.casino-action[data-action="tirer"]');
+    expect(tirer.textContent).toBe(`Tirer le levier, 1\u00a0jeton · Espace`);
+    expect(ctx.ui.querySelector('.casino-action[data-action="plus"]').textContent).toBe('Miser + · +');
+    // + puis − : la mise monte puis redescend
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    expect(c.machines.mise).toBe(2);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '-', code: 'Digit6' }));
+    expect(c.machines.mise).toBe(1);
+    const bas = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    window.dispatchEvent(bas);
+    expect(bas.defaultPrevented).toBe(true);
+    expect(caisse.jetons).toBe(9);
+    const haut = new KeyboardEvent('keyup', { key: ' ', cancelable: true });
+    window.dispatchEvent(haut);
+    expect(haut.defaultPrevented).toBe(true);
+    // un relâchement suivant, sans raccourci pris, est laissé au navigateur
+    const encore = new KeyboardEvent('keyup', { key: ' ', cancelable: true });
+    window.dispatchEvent(encore);
+    expect(encore.defaultPrevented).toBe(false);
+  });
   it('au clavier : flèches pour choisir, Entrée pour valider', async () => {
     const { ctx, c } = await monter();
     c.asseoirTable(0);
@@ -235,6 +289,22 @@ describe('le carnet de succès', () => {
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { titre: 'X', jetons: 1 } }));
     expect(ctx.ui.querySelector('.casino-message').textContent).toBe('');
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: null }));
+  });
+});
+
+describe('les touches du clavier', () => {
+  it('la même touche en AZERTY et en QWERTY, et son nom sur le bouton', () => {
+    expect(toucheDe({ key: '&', code: 'Digit1' })).toBe('1');
+    expect(toucheDe({ key: '5', code: 'Numpad5' })).toBe('5');
+    expect(toucheDe({ key: '-', code: 'Digit6' })).toBe('-');
+    expect(toucheDe({ key: '-', code: 'NumpadSubtract' })).toBe('-');
+    expect(toucheDe({ key: '=', code: 'Equal' })).toBe('+');
+    expect(toucheDe({ key: '+', code: 'NumpadAdd' })).toBe('+');
+    expect(toucheDe({ key: ' ', code: 'Space' })).toBe(' ');
+    expect(toucheDe({ key: 'T', code: 'KeyT' })).toBe('t');
+    expect(toucheDe({ key: 'Shift', code: 'ShiftLeft' })).toBeNull();
+    expect(toucheDe({ key: 'r' })).toBe('r');
+    expect([' ', '-', '+', 't', '0'].map(nomTouche)).toEqual(['Espace', '−', '+', 'T', '0']);
   });
 });
 

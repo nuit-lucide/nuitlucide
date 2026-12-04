@@ -8,7 +8,7 @@ import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
 import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
-import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from './interface.js';
+import { chargerStyle, creerInterface, pluriel, toucheDe, typo, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
 import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
@@ -26,9 +26,9 @@ export const NOM = 'casino';
 export const MANIFESTE_VOIX = 'https://medias.nuitlucide.fr/audio/croupier/croupier.b1bff7dad3.json';
 export const RAYON_INVITE = 1.1;
 export const AIDE = {
-  machine: 'E, A ou Entrée : tirer le levier · Échap ou B : se lever',
-  table: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever',
-  poker: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever avec son tapis',
+  machine: 'Espace : tirer le levier · − et + : la mise · Échap ou Q : se lever',
+  table: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever',
+  poker: 'Touche sur chaque bouton · Flèches et Entrée : choisir · Échap ou Q : se lever avec son tapis',
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
@@ -288,8 +288,29 @@ export function creerModuleCasino({
     }
 
     // Repli clavier tant que le moteur ne route pas les entrées vers le module assis.
+    // Espace déclenche un raccourci : son relâchement ne doit pas aussi cliquer le bouton qui a le focus
+    let espacePrise = false;
+    const surRelache = (e) => {
+      if (e.key === ' ' && espacePrise) {
+        espacePrise = false;
+        e.preventDefault();
+      }
+    };
     const surTouche = (e) => {
-      if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES) || gesteDAssise(e)) return;
+      if (!assis || ctx.assise?.routeEntrees || gesteDAssise(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      // les raccourcis affichés sur les boutons (T, R, 1, 2, 5, Espace…), et Q pour se lever
+      const touche = toucheDe(e);
+      if (touche === 'q') {
+        e.preventDefault();
+        liberer();
+        return;
+      }
+      if (touche && ui.raccourci(touche)) {
+        e.preventDefault();
+        espacePrise = touche === ' ';
+        return;
+      }
+      if (!(e.key in TOUCHES)) return;
       // Entrée et Espace sur un bouton ou un lien le cliquent déjà : on les lui laisse ; E et les flèches restent au casino
       if ((e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('button, a, input, textarea')) return;
       e.preventDefault();
@@ -298,6 +319,7 @@ export function creerModuleCasino({
       else ui.valider();
     };
     fenetre?.addEventListener('keydown', surTouche);
+    fenetre?.addEventListener('keyup', surRelache);
     // la manette du téléphone : bouton A = valider, stick gauche = choisir, Menu = se lever
     let stick = 0;
     const surManette = (e) => {
@@ -425,6 +447,7 @@ export function creerModuleCasino({
       },
       jeter() {
         fenetre?.removeEventListener('keydown', surTouche);
+        fenetre?.removeEventListener('keyup', surRelache);
         fenetre?.removeEventListener('manette', surManette);
         doc?.removeEventListener('succes-debloque', surSucces);
         for (const b of boites) if (b) ctx.collisions?.retirer?.(b);
